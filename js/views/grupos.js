@@ -5,6 +5,8 @@ import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLecto
 import { campo, lista as listaEd, activarListas, leerFormulario } from '../form.js';
 import { TIPOS_DIA } from '../catalogos.js';
 import { distanciaKm } from '../geo.js';
+import { imprimirVarias, icsVarios } from '../export.js';
+import { compartirArchivo, normaliza } from '../util.js';
 
 export function lista(_, __, main) {
   const gs = gruposVisibles();
@@ -46,6 +48,8 @@ export async function detalle(id, _p, main = $('#vista')) {
         <a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
       ${gest ? h`<button class="btn" id="b-invitar" type="button">${ico('compartir')}<span>Enlace de invitación</span></button>
         <button class="btn danger" id="b-borrar" type="button">${ico('borrar')}<span>Borrar</span></button>` : ''}
+      ${prox.length ? h`<button class="btn" type="button" id="b-tourbook">${ico('imprimir')}<span>Tour book (PDF)</span></button>
+        <button class="btn" type="button" id="b-icsgira">${ico('calendario')}<span>Fechas al calendario</span></button>` : ''}
       ${!deOficina ? h`<button class="btn ghost danger" id="b-salir" type="button">${ico('salir')}<span>Salir de la banda</span></button>` : ''}
     </div>
     <div class="rejilla">
@@ -70,6 +74,8 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${g.notas ? h`<section class="caja"><h2>Notas</h2><p class="pre">${g.notas}</p></section>` : ''}
     </div></div>`);
 
+  $('#b-tourbook')?.addEventListener('click', () => imprimirVarias(prox, `${g.nombre} — Tour book`));
+  $('#b-icsgira')?.addEventListener('click', () => compartirArchivo(`${normaliza(g.nombre).replace(/[^a-z0-9]+/g, '-')}-fechas.ics`, icsVarios(prox), 'text/calendar'));
   if ($('#b-salir')) {
     $('#b-salir').onclick = async () => {
       if (!await confirmar('Salir de la banda', `Dejarás de ver las hojas de ruta de «${g.nombre}». Para volver necesitarás otra vez el enlace.`, 'Salir', 'danger')) return;

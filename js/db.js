@@ -311,8 +311,21 @@ export async function actualizarEvento(ev, parcial) {
 }
 export async function borrarEvento(ev) {
   const ps = [F.deleteDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id))];
-  if (editaOf(ev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)));
+  if (editaOf(ev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
   await escribir(Promise.all(ps));
+}
+// Advance (checklist de producción): detalle privado + resumen visible en la hoja
+export async function leerProduccion(ev) {
+  if (!gestiona(ev) || !ev.id) return null;
+  try { const s = await F.getDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')); return s.exists() ? s.data() : null; }
+  catch (e) { console.warn('produccion', e); return null; }
+}
+export async function guardarProduccion(ev, items) {
+  const hechos = items.filter((i) => i.hecho).length;
+  await escribir(Promise.all([
+    F.setDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion'), { items, ...firma() }),
+    F.updateDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id), { avance: { hechos, total: items.length }, ...firma() })
+  ]));
 }
 export async function leerFinanzas(ev) {
   if (!gestiona(ev) || !ev.id) return null;

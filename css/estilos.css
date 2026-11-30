@@ -336,6 +336,8 @@ details pre { background: var(--card-2); padding: 10px; border-radius: 8px; max-
   #print .p-grid th { width: auto; background: #eee; }
   #print .p-horario th { width: 60px; font-family: var(--mono); font-size: 11pt; color: #000; }
   #print section { break-inside: avoid; }
+  #print .p-hoja + .p-hoja, #print .p-portada + .p-hoja { break-before: page; }
+  #print .p-portada { text-align: center; padding-top: 40mm; } #print .p-portada .p-mt { margin: 0 auto 12px; } #print .p-portada ol { text-align: left; display: inline-block; margin-top: 16px; }
   .p-head { display: flex; gap: 16px; align-items: center; border-bottom: 4px solid #ff5a1f; padding-bottom: 10px; }
   .p-logo { max-height: 60px; max-width: 140px; }
   .p-mt { width: 60px; height: 60px; background: #111; color: #fff; font-weight: 900; font-size: 22pt; display: grid; place-items: center; border-radius: 10px; }
@@ -405,3 +407,32 @@ body.ver-print .p-foot { margin-top: 18px; font-size: 11px; color: #555; border-
 .tabla.importar input.falta { border-color: var(--aviso); }
 .lista-dir { max-height: 50vh; overflow-y: auto; margin-top: 8px; } .lista-dir .opcion { text-align: left; background: var(--card-2); color: var(--txt); font: inherit; width: 100%; flex-direction: column; gap: 2px; }
 @media (max-width: 420px) { .nav a span { font-size: .62rem; } }
+
+/* ---------- v2.4: hoy, calendario, novedades, tiempo, advance, liquidación ---------- */
+.banner-hoy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--radio); background: color-mix(in srgb, var(--acento) 14%, var(--card)); border: 1px solid var(--acento); color: var(--txt); }
+.banner-hoy > div { display: flex; flex-direction: column; min-width: 0; flex: 1; } .banner-hoy small { color: var(--txt-2); }
+.banner-hoy .hoy-sig { flex: 0 0 auto; align-items: flex-end; text-align: right; } .hoy-sig time { font-family: var(--mono); font-weight: 800; font-size: 1.3rem; color: var(--acento); }
+.b-nuevo { background: #2f8cff; color: #fff; border-color: #2f8cff; }
+.aviso-cambio { padding: 10px 14px; margin-bottom: 10px; border-radius: var(--radio-s); background: color-mix(in srgb, #2f8cff 14%, var(--card)); border: 1px solid #2f8cff; font-size: .9rem; }
+.tiempo { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 10px; border-radius: var(--radio-s); background: var(--card); border: 1px solid var(--borde); font-size: .95rem; }
+.tiempo > div { display: flex; flex-direction: column; } .tiempo small { color: var(--txt-3); font-size: .75rem; } .t-icono { font-size: 1.8rem; }
+.calendario { background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px; }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .cal-cab h2 { font-size: 1.05rem; margin: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-dia-sem { text-align: center; font-size: .72rem; font-weight: 700; color: var(--txt-3); padding: 4px 0; }
+.cal-celda { min-height: 74px; border-radius: 8px; background: var(--card-2); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-celda.vacia { background: transparent; } .cal-celda.pasado { opacity: .55; } .cal-celda.hoy { outline: 2px solid var(--acento); }
+.cal-num { font-size: .75rem; font-weight: 700; color: var(--txt-2); font-family: var(--mono); }
+.cal-ev { display: block; font-size: .68rem; line-height: 1.25; padding: 2px 4px; border-radius: 4px; background: color-mix(in srgb, var(--gc) 22%, transparent); border-left: 3px solid var(--gc); color: var(--txt); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev.e-cancelado { text-decoration: line-through; opacity: .6; } .cal-ev.e-provisional { border-left-style: dashed; }
+@media (min-width: 700px) { .cal-celda { min-height: 96px; } .cal-ev { font-size: .75rem; } }
+.barra-progreso { height: 8px; border-radius: 99px; background: var(--card-2); overflow: hidden; margin-bottom: 10px; } .barra-progreso span { display: block; height: 100%; background: var(--ok); transition: width .3s; }
+.checklist { list-style: none; padding: 0; margin: 0 0 10px; } .checklist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--borde); }
+.checklist li.hecho span { text-decoration: line-through; color: var(--txt-3); } .checklist .ico-btn { width: 30px; height: 30px; flex: none; }
+.liquidacion tr.sub th, .liquidacion tr.sub td { border-top: 2px solid var(--borde); }
+.num.neg, strong.neg { color: var(--error); } .num.pos, strong.pos { color: var(--ok); }
+.barras { display: grid; gap: 6px; margin: 6px 0 14px; } .barra-fila { display: grid; grid-template-columns: minmax(0, 9em) 1fr auto; gap: 10px; align-items: center; font-size: .9rem; }
+.barra { height: 12px; background: var(--card-2); border-radius: 99px; overflow: hidden; } .barra i { display: block; height: 100%; background: var(--gc); border-radius: 99px; }
+.tabla.resumen { min-width: 560px; }
+#sin-conexion { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--safe-b)); z-index: 60; background: #6b4e00; color: #fff; font-size: .78rem; text-align: center; padding: 6px 10px; }
+@media (min-width: 900px) { #sin-conexion { bottom: 0; left: 96px; } }

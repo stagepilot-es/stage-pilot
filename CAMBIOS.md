@@ -1,5 +1,21 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.4.0 — 30/11/2026 — Mejoras tras investigar apps profesionales (Master Tour, Daysheets…)
+- **Advance por bolo:** checklist de lo que hay que confirmar con la sala o el promotor (contrato, riders, horarios, carga, backline, catering, invitados, liquidación, hotel, viaje…), con plantilla de 14 tareas y tareas propias. El progreso aparece en la lista («Advance 8/11»). Solo lo ve la oficina.
+- **Liquidación del bolo:** entradas × precio × % de taquilla, merchandising, gastos y resultado.
+- **Resumen económico:** por banda o para toda la oficina, entre dos fechas, con totales, gráfico por banda y exportación a CSV para Excel.
+- **Calendario mensual** en «Hojas de ruta», como alternativa a la lista.
+- **Hoy:** banner con el bolo del día y la siguiente actividad del horario, con cuenta atrás.
+- **Novedades:** las hojas nuevas o cambiadas desde tu última visita se marcan como «Nueva» o «Actualizada», con aviso de quién y cuándo. Se guarda por persona.
+- **Tiempo previsto** para el día del bolo (Open-Meteo, gratis y sin clave, hasta 16 días).
+- **Documentos** enlazados en cada hoja (contrato, setlist, plano, acreditaciones).
+- **Tour book en PDF** de una banda (portada y una hoja por página) y **todas las fechas de la gira al calendario** en un solo .ics, con estado confirmado, provisional o cancelado.
+- **Copia de seguridad** de la oficina en JSON (solo el responsable y el administrador).
+- **Aviso de «Sin conexión»** mientras se trabaja con los datos guardados.
+- **Revisión: 184 pruebas superadas.** Incluye 4 pruebas unitarias de liquidación y 21 de las funciones nuevas en navegador; se han repetido todas las anteriores.
+- **Corregido:** al editar una hoja se perdía el resumen del advance. Las «novedades» de varias personas en un mismo dispositivo se mezclaban; ahora se guardan por persona.
+
+
 ## v2.3.0 — 24/11/2026 — Directorio e importación de Google Maps
 - **Directorio por oficina** (menú «Directorio»): hoteles, salas, festivales, locales de ensayo, restaurantes y otros. Cada ficha guarda contacto, teléfono, email, web, enlace de Google Maps, aforo, fechas, precio, valoración, etiquetas, información técnica y notas.
 - **Bitácora de notas** en cada ficha, con fecha y autor.

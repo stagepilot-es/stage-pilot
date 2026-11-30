@@ -42,30 +42,35 @@ function plegar(linea) { // RFC 5545: líneas de máx. 75 octetos
   while (s.length > 73) { out.push(s.slice(0, 73)); s = ' ' + s.slice(73); }
   out.push(s); return out.join('\r\n');
 }
-export function icsEvento(ev) {
+export function icsEvento(ev) { return icsVarios([ev]); }
+function veventoDe(ev) {
   const f = (ev.fecha || '').replace(/-/g, '');
   const sig = new Date(ev.fecha + 'T12:00:00'); sig.setDate(sig.getDate() + 1);
   const f2 = `${sig.getFullYear()}${String(sig.getMonth() + 1).padStart(2, '0')}${String(sig.getDate()).padStart(2, '0')}`;
   const ahora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const lugar = [ev.venue?.nombre, ev.venue?.direccion, ev.ciudad].filter(Boolean).join(', ');
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stage Pilot//Hojas de ruta//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${ev.id}@stage-pilot`, `DTSTAMP:${ahora}`,
     `DTSTART;VALUE=DATE:${f}`, `DTEND;VALUE=DATE:${f2}`,
     plegar(`SUMMARY:${icsEsc((ev.titulo || 'Evento') + (nombresGrupos(ev) ? ' — ' + nombresGrupos(ev) : ''))}`),
     plegar(`LOCATION:${icsEsc(lugar)}`),
     plegar(`DESCRIPTION:${icsEsc(textoHoja(ev))}`),
-    'END:VEVENT', 'END:VCALENDAR'
+    `STATUS:${ev.estado === 'cancelado' ? 'CANCELLED' : ev.estado === 'provisional' ? 'TENTATIVE' : 'CONFIRMED'}`,
+    'END:VEVENT'
   ].join('\r\n');
+}
+export function icsVarios(evs) {
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stage Pilot//Hojas de ruta//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Stage Pilot',
+    ...evs.map(veventoDe), 'END:VCALENDAR'].join('\r\n');
 }
 
 // ---------- Impresión / PDF ----------
-export function imprimir(ev) {
+function htmlHoja(ev) {
   const aj = oficinaDe(ev);
   const sec = (t, cont) => cont ? h`<section><h2>${t}</h2>${cont}</section>` : '';
   const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
   const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
-  setHTML($('#print'), h`
+  return h`<div class="p-hoja">
     <header class="p-head">
       <div>
         ${aj.logoUrl ? h`<img src="${aj.logoUrl}" alt="" class="p-logo">` : h`<div class="p-mt">SP</div>`}
@@ -95,7 +100,21 @@ export function imprimir(ev) {
     ${ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${l.direccion}</td></tr>`)}</table>`) : ''}
     ${ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : ''}
     <footer class="p-foot">${aj.nombre}${aj.contacto ? ' · ' + aj.contacto : ''} · Hoja generada con Stage Pilot</footer>
-  `);
+  </div>`;
+}
+
+export function imprimir(ev) {
+  setHTML($('#print'), htmlHoja(ev));
+  lanzarImpresion();
+}
+
+// Tour book: varias hojas de ruta en un solo documento (una por página)
+export function imprimirVarias(evs, titulo) {
+  setHTML($('#print'), h`${titulo ? h`<div class="p-portada"><div class="p-mt">SP</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map(htmlHoja)}`);
+  lanzarImpresion();
+}
+
+function lanzarImpresion() {
   // En pantalla #print está oculto; en @media print solo se ve #print (no hace falta limpiar después,
   // lo que evita problemas en iPhone/iPad, donde window.print() no bloquea).
   const img = $('#print img');

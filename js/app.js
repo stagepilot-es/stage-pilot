@@ -12,6 +12,7 @@ import * as Gmail from './views/gmail.js';
 import * as Oficina from './views/oficina.js';
 import * as Usuarios from './views/usuarios.js';
 import * as Directorio from './views/directorio.js';
+import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
 
 // ---------- Tema ----------
@@ -45,6 +46,7 @@ const RUTAS = [
   { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
+  { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/viajes$/, v: Viajes.vista, nav: 'viajes' },
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
@@ -54,7 +56,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios)$/;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas)$/;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -134,6 +136,7 @@ function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? 'Crea oficinas y nombra a su personal' : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Tema, combustible, instalación, privacidad']
   ].filter(Boolean);
@@ -218,6 +221,17 @@ function bandaDemo() {
   $('#demo-cambiar').onclick = () => { d.remove(); document.body.classList.remove('con-demo'); salir(); };
   $('#demo-reset').onclick = async () => { const m = await import('./demo/firebase-firestore.js'); m.reiniciarDemo(); };
 }
+
+// ---------- Aviso sin conexión ----------
+function avisoConexion() {
+  let a = $('#sin-conexion');
+  if (navigator.onLine) { a?.remove(); document.body.classList.remove('offline'); return; }
+  if (!a) { a = document.createElement('div'); a.id = 'sin-conexion'; a.textContent = 'Sin conexión · trabajando con los datos guardados en este dispositivo. Los cambios se enviarán al volver la cobertura.'; document.body.appendChild(a); }
+  document.body.classList.add('offline');
+}
+window.addEventListener('online', () => { avisoConexion(); toast('Conexión recuperada: sincronizando'); });
+window.addEventListener('offline', avisoConexion);
+avisoConexion();
 
 iniciar(onAuth);
 

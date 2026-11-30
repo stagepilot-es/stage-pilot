@@ -26,6 +26,15 @@ export const PLANTILLA_HORARIO = [
   ['', 'Salida hacia hotel']
 ];
 
+// Advance de un bolo: lo que hay que confirmar con la sala / el promotor antes del día
+export const ADVANCE_PLANTILLA = [
+  'Contrato firmado', 'Rider técnico enviado', 'Input list y plano de escenario enviados', 'Rider de hospitality enviado',
+  'Dirección, acceso de carga y parking confirmados', 'Horarios confirmados (carga, prueba, puertas, show, curfew)',
+  'Backline y escenario confirmados', 'Catering y dietas confirmados', 'Merchandising: espacio y condiciones',
+  'Lista de invitados enviada', 'Contacto de liquidación y forma de pago', 'Hotel reservado', 'Viaje reservado',
+  'Hoja de ruta enviada a la banda'
+];
+
 // Campos de las listas editables de cada formulario
 export const LISTAS = {
   horario: [{ k: 'hora', label: 'Hora', type: 'time', w: 'xs' }, { k: 'actividad', label: 'Actividad', w: 'lg' }],
@@ -53,5 +62,6 @@ export const LISTAS = {
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'funcion', label: 'Función / instrumento', w: 'sm' },
     { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' }
   ],
-  enlaces: [{ k: 'titulo', label: 'Título (rider, input list…)', w: 'md' }, { k: 'url', label: 'Enlace', type: 'url', w: 'lg' }]
+  enlaces: [{ k: 'titulo', label: 'Título (rider, input list…)', w: 'md' }, { k: 'url', label: 'Enlace', type: 'url', w: 'lg' }],
+  documentos: [{ k: 'titulo', label: 'Documento (contrato, setlist, plano…)', w: 'md' }, { k: 'url', label: 'Enlace (Drive, Dropbox…)', type: 'url', w: 'lg' }]
 };

@@ -21,7 +21,7 @@ export const ADMIN_EMAILS = [
 ];
 
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "2.3.0";
+export const APP_VERSION = "2.4.0";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

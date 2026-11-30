@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.3';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.4';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);

@@ -1,14 +1,17 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas } from '../db.js';
+import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerProduccion, guardarProduccion } from '../db.js';
+import { liquidar } from '../liquidacion.js';
+import { ADVANCE_PLANTILLA } from '../catalogos.js';
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO } from '../catalogos.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
-import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar } from '../geo.js';
+import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 
-const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false });
+const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
+let mesCal = todayISO().slice(0, 7);
 const colorGrupo = (ev) => state.grupos[ev.grupoId]?.color || 'var(--acento)';
 const nombresGrupos = (ev) => [state.grupos[ev.grupoId]?.nombre].filter(Boolean);
 const puedeCrear = () => gruposVisibles().some(puedeEditar);
@@ -34,9 +37,12 @@ export function lista(_, __, main) {
     porMes.at(-1).items.push(e);
   });
 
+  const deHoy = eventosVisibles().filter((e) => e.fecha === hoy && e.estado !== 'cancelado');
   setHTML(main, h`<div class="pagina">
     <div class="titulo-fila"><h1 class="titulo">Hojas de ruta</h1>
-      ${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}</div>
+      <div class="fila-btn sin-margen"><div class="segmentado" id="f-vista"><button type="button" data-v="lista" class="${filtros.vista !== 'cal' ? 'on' : ''}">Lista</button><button type="button" data-v="cal" class="${filtros.vista === 'cal' ? 'on' : ''}">Calendario</button></div>
+      ${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}</div></div>
+    ${deHoy.map(bannerHoy)}
     <div class="filtros">
       <label class="buscador">${ico('buscar')}<input id="f-texto" type="search" placeholder="Buscar ciudad, recinto, banda…" value="${filtros.texto}"></label>
       ${grupos.length > 1 ? h`<select id="f-grupo"><option value="">Todas las bandas</option>${grupos.map((g) => h`<option value="${g.id}" ${filtros.grupo === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select>` : ''}
@@ -46,9 +52,12 @@ export function lista(_, __, main) {
     </div>
     ${!state.listo ? h`<div class="vacio">Cargando…</div>` :
       !evs.length ? h`<div class="vacio">${ico('eventos', 'xl')}<p>No hay hojas de ruta${filtros.pasados ? '' : ' próximas'}.</p>${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">Crear la primera</a>` : !enVistaLector() && state.oficinas[state.vista] && editaOf(state.vista) ? h`<a class="btn primary" href="#/grupo/nuevo">Crea primero una banda</a>` : state.esSuper && !Object.keys(state.oficinas).length ? h`<a class="btn primary" href="#/oficina">Crea tu primera oficina</a>` : ''}</div>` :
+      filtros.vista === 'cal' ? calendario(eventosVisibles().filter((e) => (!filtros.grupo || e.grupoId === filtros.grupo) && (!filtros.estado || e.estado === filtros.estado) && (!filtros.tipo || e.tipo === filtros.tipo) && (!t || normaliza([e.titulo, e.ciudad, e.venue?.nombre, ...nombresGrupos(e)].join(' ')).includes(t)))) :
       porMes.map((g) => h`<section class="mes"><h2 class="mes-tit">${fmtMes(g.fecha)}</h2>
         <div class="tarjetas">${g.items.map(tarjeta)}</div></section>`)}
   </div>`);
+  $('#f-vista').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { filtros.vista = b.dataset.v; guardar(); } };
+  $('#cal-nav')?.addEventListener('click', (e) => { const b = e.target.closest('[data-mes]'); if (b) { mesCal = desplazarMes(mesCal, +b.dataset.mes); lista(_, __, main); } });
 
   const guardar = () => { store.set('filtrosEventos', filtros); lista(_, __, main); };
   $('#f-texto').addEventListener('input', (e) => { filtros.texto = e.target.value; clearTimeout(lista._t); lista._t = setTimeout(() => { guardar(); const i = $('#f-texto'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); });
@@ -66,7 +75,9 @@ function tarjeta(e) {
     <div class="t-cuerpo">
       <div class="t-top"><span class="badge">${TIPOS_DIA[e.tipo] || 'Evento'}</span>
         ${e.estado && e.estado !== 'confirmado' ? h`<span class="badge b-${e.estado}">${ESTADOS[e.estado]}</span>` : ''}
-        ${temp === 'hoy' ? h`<span class="badge b-hoy">HOY</span>` : ''}</div>
+        ${temp === 'hoy' ? h`<span class="badge b-hoy">HOY</span>` : ''}
+        ${novedad(e) ? h`<span class="badge b-nuevo">${novedad(e)}</span>` : ''}
+        ${gestiona(e) && e.avance?.total && temp !== 'pasado' ? h`<span class="badge ${e.avance.hechos === e.avance.total ? 'b-confirmado' : 'b-provisional'}" title="Advance">Advance ${e.avance.hechos}/${e.avance.total}</span>` : ''}</div>
       <h3>${e.titulo || 'Sin título'}</h3>
       <p>${[e.venue?.nombre, e.ciudad].filter(Boolean).join(' · ')}</p>
       <p class="t-grupos">${nombresGrupos(e).join(' · ')}${show?.hora ? h` <span class="t-hora">Show ${show.hora}</span>` : ''}</p>
@@ -87,6 +98,9 @@ export async function detalle(id, _p, main = $('#vista')) {
   const tel = (t) => t ? h`<a href="${telHref(t)}" class="link-ico">${ico('tel')}${t}</a>` : '';
   const mail = (m) => m ? h`<a href="mailto:${m}" class="link-ico">${ico('mail')}${m}</a>` : '';
   const dato = (k, val) => val ? h`<div class="dato"><span>${k}</span><div>${val}</div></div>` : '';
+  const cambiada = novedad(ev);
+  marcarVisto(ev);
+  const dias = Math.round((new Date(ev.fecha + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5);
 
   setHTML(main, h`<div class="pagina ficha" style="--gc:${colorGrupo(ev)}">
     <a href="#/eventos" class="volver">${ico('atras')} Hojas de ruta</a>
@@ -100,6 +114,8 @@ export async function detalle(id, _p, main = $('#vista')) {
       </div>
     </header>
 
+    ${cambiada ? h`<div class="aviso-cambio">🔔 ${cambiada === 'Nueva' ? 'Hoja de ruta nueva' : 'Esta hoja de ruta ha cambiado desde tu última visita'} · ${ev.updatedBy || ''}${ev.updatedAt?.toDate ? ', ' + ev.updatedAt.toDate().toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</div>` : ''}
+    ${v.lat && dias >= 0 && dias <= 15 ? h`<div class="tiempo" id="tiempo">Consultando el tiempo…</div>` : ''}
     <div class="acciones">
       ${puedeEditar(ev) ? h`<a class="btn primary" href="#/evento/${ev.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       <button class="btn" data-acc="compartir" type="button">${ico('compartir')}<span>Compartir</span></button>
@@ -154,7 +170,9 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${ev.lugares?.length ? h`<section class="caja"><h2>Lugares guardados</h2>
         <ul class="contactos">${ev.lugares.map((l) => h`<li><strong>${l.nombre}</strong> <span class="muted">${l.categoria}</span><div><a target="_blank" rel="noopener" class="link-ico" href="${safeUrl(gmapsLugar(l))}">${ico('mapa')}${l.direccion || 'Ver en Google Maps'}</a></div></li>`)}</ul></section>` : ''}
 
+      ${ev.documentos?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${ev.documentos.map((d) => safeUrl(d.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(d.url)}">📎 ${d.titulo || d.url}</a></li>` : '')}</ul></section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
+      ${gestiona(ev) ? h`<section class="caja ancha privado" id="advance"><h2>✅ Advance (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
       ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
     </div>
     <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
@@ -172,17 +190,29 @@ export async function detalle(id, _p, main = $('#vista')) {
     }
   };
 
+  if (v.lat && dias >= 0 && dias <= 15) {
+    tiempo(v.lat, v.lng, ev.fecha).then((t) => {
+      const box = $('#tiempo'); if (!box) return;
+      setHTML(box, h`<span class="t-icono">${t.icono}</span><div><span><strong>${t.texto}</strong> · ${Math.round(t.min)}° / ${Math.round(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}</span><small>Previsión para ${v.nombre || ev.ciudad || 'el recinto'} · Datos: Open-Meteo</small></div>`);
+    }).catch(() => { $('#tiempo')?.remove(); });
+  }
+  if (gestiona(ev)) pintarAdvance(ev);
   if (gestiona(ev)) {
     try {
       const fz = await leerFinanzas(ev);
       const box = $('#finanzas'); if (!box || !location.hash.endsWith(ev.id)) return;
       const gastos = fz?.gastos || [];
-      const totalG = gastos.reduce((s, g) => s + (Number(g.importe) || 0), 0);
-      setHTML(box, h`<h2>🔒 Finanzas (solo producción)</h2>${!fz ? h`<p class="muted">Sin datos económicos.</p>` : h`
-        ${dato('Caché', fz.cache ? fmtEuro(fz.cache) : '')}${dato('Condiciones', fz.condiciones)}
-        ${gastos.length ? h`<table class="tabla"><tbody>${gastos.map((g) => h`<tr><td>${g.concepto}</td><td class="num">${fmtEuro(g.importe)}</td></tr>`)}</tbody>
-          <tfoot><tr><th>Total gastos</th><th class="num">${fmtEuro(totalG)}</th></tr>
-          ${fz.cache ? h`<tr><th>Resultado</th><th class="num">${fmtEuro((Number(fz.cache) || 0) - totalG)}</th></tr>` : ''}</tfoot></table>` : ''}
+      const L = liquidar(fz || {});
+      setHTML(box, h`<h2>🔒 Finanzas y liquidación (solo producción)</h2>${!fz ? h`<p class="muted">Sin datos económicos. Añádelos en «Editar».</p>` : h`
+        ${dato('Condiciones', fz.condiciones)}
+        <table class="tabla liquidacion"><tbody>
+          ${L.cache ? h`<tr><td>Caché</td><td class="num">${fmtEuro(L.cache)}</td></tr>` : ''}
+          ${L.taquillaBruta ? h`<tr><td>Taquilla: ${fz.entradas} entradas × ${fmtEuro(fz.precio)} = ${fmtEuro(L.taquillaBruta)} · ${fz.porcentaje || 0} % para la banda</td><td class="num">${fmtEuro(L.taquilla)}</td></tr>` : ''}
+          ${L.merch ? h`<tr><td>Merchandising</td><td class="num">${fmtEuro(L.merch)}</td></tr>` : ''}
+          <tr class="sub"><th>Ingresos</th><th class="num">${fmtEuro(L.ingresos)}</th></tr>
+          ${gastos.map((g) => h`<tr><td>− ${g.concepto}</td><td class="num">−${fmtEuro(g.importe)}</td></tr>`)}
+          ${gastos.length ? h`<tr class="sub"><th>Gastos</th><th class="num">−${fmtEuro(L.gastos)}</th></tr>` : ''}
+        </tbody><tfoot><tr><th>Resultado</th><th class="num ${L.resultado < 0 ? 'neg' : 'pos'}">${fmtEuro(L.resultado)}</th></tr></tfoot></table>
         ${fz.notas ? h`<p class="pre">${fz.notas}</p>` : ''}`}`);
     } catch (e) { console.warn(e); }
   }
@@ -266,12 +296,17 @@ export async function editar(id, params = {}, main = $('#vista')) {
       <fieldset><legend>Lista de invitados</legend>${listaEd('invitados', ev.invitados || [], '+ Añadir invitado')}</fieldset>
       <fieldset><legend>Contactos del día</legend>${listaEd('contactos', ev.contactos || [], '+ Añadir contacto')}</fieldset>
       <fieldset><legend>Lugares guardados</legend>${listaEd('lugares', ev.lugares || [], '+ Añadir lugar')}</fieldset>
+      <fieldset><legend>Documentos</legend>${listaEd('documentos', ev.documentos || [], '+ Añadir documento')}<p class="muted mini">Enlaces a Drive, Dropbox… (contrato, setlist, plano, acreditaciones). Los ve la banda.</p></fieldset>
       <fieldset><legend>Notas</legend>${campo('Notas generales', 'notas', ev.notas, { type: 'textarea', full: true, rows: 4 })}</fieldset>
 
       ${verFz ? h`<fieldset class="privado"><legend>🔒 Finanzas — solo producción (los grupos no lo ven)</legend><div class="campos">
         ${campo('Caché (€)', 'fz.cache', fz.cache ?? '', { type: 'number' })}
         ${campo('Condiciones', 'fz.condiciones', fz.condiciones, { ph: 'Fijo, porcentaje, taquilla…' })}
-      </div>${listaEd('gastos', fz.gastos || [], '+ Añadir gasto')}
+        ${campo('Entradas vendidas', 'fz.entradas', fz.entradas ?? '', { type: 'number' })}
+        ${campo('Precio medio entrada (€)', 'fz.precio', fz.precio ?? '', { type: 'number' })}
+        ${campo('% de taquilla para la banda', 'fz.porcentaje', fz.porcentaje ?? '', { type: 'number' })}
+        ${campo('Ingresos de merchandising (€)', 'fz.merch', fz.merch ?? '', { type: 'number' })}
+      </div><h3 class="sub3">Gastos</h3>${listaEd('gastos', fz.gastos || [], '+ Añadir gasto')}
       ${campo('Notas privadas', 'fz.notas', fz.notas, { type: 'textarea', full: true, rows: 2 })}</fieldset>` : ''}
 
       <div class="barra-guardar"><a class="btn ghost" href="#${id ? '/evento/' + id : '/eventos'}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar</span></button></div>
@@ -329,11 +364,12 @@ export async function editar(id, params = {}, main = $('#vista')) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
     d.venue.lat = d.venue.lat === '' ? null : Number(d.venue.lat);
     d.venue.lng = d.venue.lng === '' ? null : Number(d.venue.lng);
-    const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, notas: d.fz.notas, gastos: d.gastos || [] } : null;
+    const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas'];
+    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas'];
     const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
+    if (id && orig?.avance) limpio.avance = orig.avance; // conservar el resumen del advance
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const nuevoId = await guardarEvento(id ? orig : null, d.grupoId, limpio, fzData);
@@ -379,4 +415,71 @@ async function elegirDelDirectorio(cats) {
       box.querySelector('[data-i="0"]').click();
     });
   });
+}
+
+// ---------- Novedades (cambios desde la última visita, guardado en este dispositivo) ----------
+// Se guarda por persona (en un dispositivo compartido cada uno tiene sus propias novedades)
+let vistosDe = null, vistos = {};
+function cargarVistos() { if (vistosDe !== state.email) { vistosDe = state.email; vistos = store.get('vistos:' + state.email, {}); } }
+function novedad(ev) {
+  cargarVistos();
+  const t = ev.updatedAt?.seconds;
+  if (!t || ev.updatedBy === state.email) return '';
+  if (vistos[ev.id] === undefined) return (ev.createdAt?.seconds || t) > Date.now() / 1000 - 7 * 864e2 && ev.createdBy !== state.email ? 'Nueva' : '';
+  return t > vistos[ev.id] ? 'Actualizada' : '';
+}
+function marcarVisto(ev) { cargarVistos(); if (ev.updatedAt?.seconds) { vistos[ev.id] = ev.updatedAt.seconds; store.set('vistos:' + state.email, vistos); } }
+
+// ---------- Hoy ----------
+function bannerHoy(ev) {
+  const ahora = new Date(), min = ahora.getHours() * 60 + ahora.getMinutes();
+  const items = (ev.horario || []).filter((x) => /^\d{1,2}:\d{2}$/.test(x.hora || '')).map((x) => ({ ...x, m: Number(x.hora.split(':')[0]) * 60 + Number(x.hora.split(':')[1]) }));
+  const sig = items.find((x) => x.m >= min);
+  const falta = sig ? sig.m - min : null;
+  return h`<a class="banner-hoy" href="#/evento/${ev.id}" style="--gc:${colorGrupo(ev)}">
+    <span class="badge b-hoy">HOY</span><div><strong>${ev.titulo}</strong><small>${[nombresGrupos(ev)[0], ev.venue?.nombre, ev.ciudad].filter(Boolean).join(' · ')}</small></div>
+    ${sig ? h`<div class="hoy-sig"><time>${sig.hora}</time><span>${sig.actividad}</span><small>${falta < 60 ? `en ${falta} min` : `en ${Math.floor(falta / 60)} h ${String(falta % 60).padStart(2, '0')} min`}</small></div>` : ''}
+  </a>`;
+}
+
+// ---------- Calendario mensual ----------
+function desplazarMes(ym, d) { const [y, m] = ym.split('-').map(Number); const f = new Date(y, m - 1 + d, 1); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}`; }
+function calendario(evs) {
+  const [y, m] = mesCal.split('-').map(Number);
+  const primero = new Date(y, m - 1, 1), diasMes = new Date(y, m, 0).getDate();
+  const hueco = (primero.getDay() + 6) % 7; // semana empieza en lunes
+  const hoy = todayISO();
+  const celdas = [];
+  for (let i = 0; i < hueco; i++) celdas.push(null);
+  for (let d = 1; d <= diasMes; d++) celdas.push(`${mesCal}-${String(d).padStart(2, '0')}`);
+  return h`<section class="calendario">
+    <div class="cal-cab" id="cal-nav"><button type="button" class="ico-btn" data-mes="-1" aria-label="Mes anterior">‹</button><h2>${fmtMes(mesCal + '-01')}</h2><button type="button" class="ico-btn" data-mes="1" aria-label="Mes siguiente">›</button></div>
+    <div class="cal-grid">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => h`<div class="cal-dia-sem">${d}</div>`)}
+      ${celdas.map((f) => !f ? h`<div class="cal-celda vacia"></div>` : h`<div class="cal-celda ${f === hoy ? 'hoy' : ''} ${f < hoy ? 'pasado' : ''}"><span class="cal-num">${Number(f.slice(-2))}</span>
+        ${evs.filter((e) => e.fecha === f).map((e) => h`<a class="cal-ev e-${e.estado || 'confirmado'}" href="#/evento/${e.id}" style="--gc:${colorGrupo(e)}" title="${e.titulo}">${nombresGrupos(e)[0] || ''}${e.ciudad ? ' · ' + e.ciudad : ''}</a>`)}</div>`)}
+    </div></section>`;
+}
+
+// ---------- Advance (checklist de producción) ----------
+async function pintarAdvance(ev) {
+  const box = $('#advance'); if (!box) return;
+  const prod = await leerProduccion(ev);
+  let items = prod?.items || [];
+  const pintar = () => {
+    const hechos = items.filter((i) => i.hecho).length;
+    setHTML(box, h`<h2>✅ Advance (solo producción) <small class="muted">${items.length ? `${hechos} de ${items.length}` : ''}</small></h2>
+      ${items.length ? h`<div class="barra-progreso"><span style="width:${items.length ? Math.round(hechos / items.length * 100) : 0}%"></span></div>
+      <ul class="checklist">${items.map((it, i) => h`<li class="${it.hecho ? 'hecho' : ''}"><label class="chk"><input type="checkbox" data-i="${i}" ${it.hecho ? 'checked' : ''}> <span>${it.texto}</span></label>
+        <button type="button" class="ico-btn danger" data-quitar="${i}" aria-label="Quitar">✕</button></li>`)}</ul>`
+      : h`<p class="muted">Lista de lo que hay que confirmar con la sala o el promotor antes del bolo.</p><button class="btn sm primary" type="button" id="adv-plantilla">Crear checklist de advance</button>`}
+      <form class="con-btn" id="adv-nuevo"><input name="t" placeholder="Añadir otra tarea de advance…" autocomplete="off"><button class="btn sm" type="submit">Añadir</button></form>`);
+  };
+  const guardar = async () => { pintar(); try { await guardarProduccion(ev, items); } catch (e) { toast(e.message, 'error'); } };
+  pintar();
+  box.onclick = (e) => {
+    if (e.target.closest('#adv-plantilla')) { items = ADVANCE_PLANTILLA.map((texto) => ({ texto, hecho: false })); guardar(); return; }
+    const q = e.target.closest('[data-quitar]'); if (q) { items.splice(+q.dataset.quitar, 1); guardar(); }
+  };
+  box.onchange = (e) => { const c = e.target.closest('input[data-i]'); if (c) { items[+c.dataset.i].hecho = c.checked; guardar(); } };
+  box.onsubmit = (e) => { e.preventDefault(); const t = e.target.elements.t.value.trim(); if (t) { items.push({ texto: t, hecho: false }); guardar(); } };
 }

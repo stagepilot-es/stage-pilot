@@ -1,6 +1,8 @@
 // Oficinas: el administrador crea oficinas; el responsable de cada oficina gestiona su equipo y sus roles.
 import { h, setHTML, $, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
+import { leerFinanzas } from '../db.js';
+import { compartirArchivo, normaliza } from '../util.js';
 import { state, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
@@ -60,6 +62,8 @@ export function vista(_, __, main) {
       <ol class="simple"><li>Ve a <a href="#/grupos">Bandas</a> y abre la banda.</li><li>Pulsa <strong>Enlace de invitación</strong> → <strong>Enviar</strong> (WhatsApp, correo…).</li>
       <li>Cada miembro abre el enlace y entra con su cuenta de Google: queda unido a esa banda como <strong>lector</strong>. Desde la banda puedes hacerle <strong>Editor de banda</strong>.</li></ol>
     </section>
+    ${resp ? h`<section class="caja"><h2>Copia de seguridad</h2><p class="muted mini">Descarga todos los datos de ${of.nombre} (bandas, hojas de ruta, finanzas, directorio y equipo) en un archivo JSON. Guárdalo en un sitio seguro: contiene datos privados.</p>
+      <button class="btn sm" type="button" id="b-copia">${ico('guardar')} Descargar copia</button></section>` : ''}
     ${state.esSuper ? h`<section class="caja privado"><h2>Zona peligrosa</h2><button class="btn danger sm" type="button" id="b-borrar-of">${ico('borrar')} Borrar la oficina ${of.nombre}</button></section>` : ''}`}
   </div>`);
 
@@ -98,6 +102,18 @@ export function vista(_, __, main) {
     if (adminEmails().map((x) => x.toLowerCase()).includes(email)) return toast('Ese correo es el administrador: ya tiene acceso a todo', 'error');
     try { await añadirStaff(of.id, email, f.elements.nombre.value.trim(), f.elements.rol.value); toast(`Añadido a ${of.nombre} como ${ROLES_OFICINA[f.elements.rol.value]}`); setTimeout(() => vista(_, __, main), 300); }
     catch (er) { toast(er.message, 'error'); }
+  });
+  $('#b-copia')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const bandas = Object.values(state.grupos).filter((g) => g.oficinaId === of.id);
+      const evs = state.eventos.filter((x) => x.oficinaId === of.id);
+      const hojas = [];
+      for (const x of evs) hojas.push({ ...x, finanzas: await leerFinanzas(x) });
+      const copia = { app: 'Stage Pilot', fecha: new Date().toISOString(), oficina: of, equipo: state.staff[of.id] || [], bandas, hojas, directorio: state.directorio[of.id] || [] };
+      compartirArchivo(`stage-pilot-${normaliza(of.nombre).replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(copia, null, 2), 'application/json');
+      toast('Copia de seguridad lista');
+    } catch (er) { toast(er.message, 'error'); } finally { b.disabled = false; }
   });
   $('#b-borrar-of')?.addEventListener('click', async () => {
     if (!await confirmar('Borrar oficina', `Se borrarán «${of.nombre}», todas sus bandas, hojas de ruta y accesos. No se puede deshacer.`, 'Borrar todo', 'danger')) return;

@@ -158,3 +158,30 @@ export function gmapsRuta(origen, destino, paradas = [], modo = 'driving') {
 export function gmapsEmbed(texto) {
   return `https://maps.google.com/maps?q=${encodeURIComponent(texto)}&z=15&output=embed`;
 }
+
+// ---------- Tiempo previsto (Open-Meteo: gratis, sin clave, hasta 16 días) ----------
+const WMO = { 0: ['☀️', 'Despejado'], 1: ['🌤️', 'Casi despejado'], 2: ['⛅', 'Nubes y claros'], 3: ['☁️', 'Nublado'], 45: ['🌫️', 'Niebla'], 48: ['🌫️', 'Niebla'],
+  51: ['🌦️', 'Llovizna'], 53: ['🌦️', 'Llovizna'], 55: ['🌧️', 'Llovizna intensa'], 61: ['🌧️', 'Lluvia débil'], 63: ['🌧️', 'Lluvia'], 65: ['🌧️', 'Lluvia fuerte'],
+  66: ['🌧️', 'Lluvia helada'], 67: ['🌧️', 'Lluvia helada'], 71: ['🌨️', 'Nieve débil'], 73: ['🌨️', 'Nieve'], 75: ['❄️', 'Nieve fuerte'], 77: ['🌨️', 'Granizo fino'],
+  80: ['🌦️', 'Chubascos'], 81: ['🌧️', 'Chubascos'], 82: ['⛈️', 'Chubascos fuertes'], 85: ['🌨️', 'Chubascos de nieve'], 86: ['🌨️', 'Chubascos de nieve'], 95: ['⛈️', 'Tormenta'], 96: ['⛈️', 'Tormenta con granizo'], 99: ['⛈️', 'Tormenta con granizo'] };
+const cacheTiempo = new Map();
+export async function tiempo(lat, lng, fecha) {
+  const clave = `${lat.toFixed(2)},${lng.toFixed(2)},${fecha}`;
+  if (cacheTiempo.has(clave)) return cacheTiempo.get(clave);
+  let d;
+  if (DEMO) {
+    const n = Math.abs(Math.round(lat * 10 + lng * 10 + Number(fecha.slice(-2)))) % 5;
+    d = { codigo: [0, 2, 3, 61, 80][n], max: 14 + n * 2, min: 4 + n, lluvia: [5, 15, 30, 70, 55][n] };
+  } else {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${fecha}&end_date=${fecha}`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('Previsión no disponible');
+    const j = await r.json();
+    const dd = j.daily || {};
+    d = { codigo: dd.weather_code?.[0], max: dd.temperature_2m_max?.[0], min: dd.temperature_2m_min?.[0], lluvia: dd.precipitation_probability_max?.[0] };
+  }
+  const [icono, texto] = WMO[d.codigo] || ['🌡️', 'Previsión'];
+  const res = { ...d, icono, texto };
+  cacheTiempo.set(clave, res);
+  return res;
+}

@@ -59,9 +59,16 @@ export function semilla() {
       invitados: [{ nombre: 'Familia de Luis', plazas: 3 }, { nombre: 'Radio Valladolid', plazas: 2 }],
       contactos: [{ nombre: 'Nacho', funcion: 'Jefe de sala', telefono: '633 222 111', email: '' }, { nombre: 'Pedro', funcion: 'Tour manager', telefono: '622 333 444', email: 'pedro@mt.demo' }],
       lugares: [{ nombre: 'Bar La Sepia', categoria: 'Restaurantes', direccion: 'Calle Jesús 5', url: '' }],
-      notas: 'Llevar acreditaciones impresas. Prueba de sonido corta: hay telonero.', ...firma, createdAt: t, createdBy: 'resp@mt.demo'
+      notas: 'Llevar acreditaciones impresas. Prueba de sonido corta: hay telonero.', avance: { hechos: 7, total: 11 },
+      documentos: [{ titulo: 'Contrato firmado (PDF)', url: 'https://drive.google.com' }, { titulo: 'Setlist', url: 'https://docs.google.com' }], ...firma, createdAt: t, createdBy: 'resp@mt.demo'
     },
-    [`oficinas/${MT}/grupos/${A}/eventos/e1/privado/finanzas`]: { cache: 1500, condiciones: 'Fijo + 70 % de taquilla a partir de 300 entradas', gastos: [{ concepto: 'Gasoil', importe: 45 }, { concepto: 'Hotel', importe: 160 }, { concepto: 'Dietas', importe: 80 }], notas: 'Factura a Producciones Duero a 30 días.', ...firma },
+    [`oficinas/${MT}/grupos/${A}/eventos/e1/privado/produccion`]: { items: [
+      { texto: 'Contrato firmado', hecho: true }, { texto: 'Rider técnico enviado', hecho: true }, { texto: 'Input list y plano de escenario enviados', hecho: true },
+      { texto: 'Rider de hospitality enviado', hecho: true }, { texto: 'Dirección, acceso de carga y parking confirmados', hecho: true },
+      { texto: 'Horarios confirmados (carga, prueba, puertas, show, curfew)', hecho: false }, { texto: 'Backline y escenario confirmados', hecho: false },
+      { texto: 'Catering y dietas confirmados', hecho: true }, { texto: 'Lista de invitados enviada', hecho: false }, { texto: 'Hotel reservado', hecho: true },
+      { texto: 'Hoja de ruta enviada a la banda', hecho: false }], ...firma },
+    [`oficinas/${MT}/grupos/${A}/eventos/e1/privado/finanzas`]: { cache: 1500, entradas: 380, precio: 15, porcentaje: 30, merch: 640, condiciones: 'Fijo + 70 % de taquilla a partir de 300 entradas', gastos: [{ concepto: 'Gasoil', importe: 45 }, { concepto: 'Hotel', importe: 160 }, { concepto: 'Dietas', importe: 80 }], notas: 'Factura a Producciones Duero a 30 días.', ...firma },
     [`oficinas/${MT}/grupos/${A}/eventos/e2`]: {
       oficinaId: MT, grupoId: A, titulo: 'Festival Sonorama — escenario Ribera', fecha: dia(10), ciudad: 'Aranda de Duero', tipo: 'festival', estado: 'provisional',
       venue: { nombre: 'Recinto Sonorama', direccion: 'Aranda de Duero', lat: 41.6704, lng: -3.6892 },
