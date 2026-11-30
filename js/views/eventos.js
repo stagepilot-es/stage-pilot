@@ -45,7 +45,7 @@ export function lista(_, __, main) {
       <label class="chk"><input type="checkbox" id="f-pasados" ${filtros.pasados ? 'checked' : ''}> Ver pasados</label>
     </div>
     ${!state.listo ? h`<div class="vacio">Cargando…</div>` :
-      !evs.length ? h`<div class="vacio">${ico('eventos', 'xl')}<p>No hay hojas de ruta${filtros.pasados ? '' : ' próximas'}.</p>${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">Crear la primera</a>` : !enVistaLector() && editaOf(state.vista) ? h`<a class="btn primary" href="#/grupo/nuevo">Crea primero una banda</a>` : ''}</div>` :
+      !evs.length ? h`<div class="vacio">${ico('eventos', 'xl')}<p>No hay hojas de ruta${filtros.pasados ? '' : ' próximas'}.</p>${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">Crear la primera</a>` : !enVistaLector() && state.oficinas[state.vista] && editaOf(state.vista) ? h`<a class="btn primary" href="#/grupo/nuevo">Crea primero una banda</a>` : state.esSuper && !Object.keys(state.oficinas).length ? h`<a class="btn primary" href="#/oficina">Crea tu primera oficina</a>` : ''}</div>` :
       porMes.map((g) => h`<section class="mes"><h2 class="mes-tit">${fmtMes(g.fecha)}</h2>
         <div class="tarjetas">${g.items.map(tarjeta)}</div></section>`)}
   </div>`);
