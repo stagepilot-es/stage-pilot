@@ -91,6 +91,10 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 ### 5.8 Ajustes
 **Seguridad:** bloqueo opcional con biometría del dispositivo (WebAuthn, autenticador de plataforma, verificación de usuario obligatoria), al abrir y tras X minutos sin uso, ocultando los datos antes de pintarlos. Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta.
 
+### 5.9 Guía interactiva y personalización
+- Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
+- Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
+
 ## 6. Diseño
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
 

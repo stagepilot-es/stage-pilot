@@ -360,7 +360,7 @@ export async function guardarGrupo(oid, gid, datos) {
   const of = state.oficinas[oid];
   const ref = gid ? refGrupo(oid, gid) : F.doc(F.collection(db, 'oficinas', oid, 'grupos'));
   // Se copian nombre y contacto de la oficina: los miembros de la banda no pueden leer la oficina
-  const extra = of ? { oficinaNombre: of.nombre || '', oficinaContacto: of.contacto || '', oficinaLogo: of.logoUrl || '' } : {};
+  const extra = of ? { oficinaNombre: of.nombre || '', oficinaContacto: of.contacto || '', oficinaLogo: of.logoUrl || '', oficinaMarca: of.marca || {} } : {};
   await escribir(F.setDoc(ref, { ...datos, oficinaId: oid, ...extra, ...firma() }, { merge: !!gid }));
   return ref.id;
 }
@@ -460,9 +460,9 @@ export async function guardarOficina(oid, datos) {
   await escribir(F.setDoc(F.doc(db, 'oficinas', oid), { ...datos, ...firma() }, { merge: true }));
   // Actualiza la copia de los datos de la oficina en sus bandas
   const gs = Object.values(state.grupos).filter((g) => g.oficinaId === oid);
-  if (gs.length && ('nombre' in datos || 'contacto' in datos || 'logoUrl' in datos)) {
+  if (gs.length && ('nombre' in datos || 'contacto' in datos || 'logoUrl' in datos || 'marca' in datos)) {
     const b = F.writeBatch(db);
-    gs.forEach((g) => b.update(refGrupo(oid, g.id), { oficinaNombre: datos.nombre ?? g.oficinaNombre ?? '', oficinaContacto: datos.contacto ?? g.oficinaContacto ?? '', oficinaLogo: datos.logoUrl ?? g.oficinaLogo ?? '', ...firma() }));
+    gs.forEach((g) => b.update(refGrupo(oid, g.id), { oficinaNombre: datos.nombre ?? g.oficinaNombre ?? '', oficinaContacto: datos.contacto ?? g.oficinaContacto ?? '', oficinaLogo: datos.logoUrl ?? g.oficinaLogo ?? '', oficinaMarca: datos.marca ?? g.oficinaMarca ?? {}, ...firma() }));
     await escribir(b.commit());
   }
 }

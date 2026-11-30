@@ -4,6 +4,7 @@ import { ico } from '../iconos.js';
 import { leerFinanzas } from '../db.js';
 import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud } from '../db.js';
+import { editorMarca, activarEditor } from '../marca.js';
 import { state, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
@@ -61,13 +62,17 @@ export function vista(_, __, main) {
         <fieldset class="sin-borde" ${resp ? '' : 'disabled'}><div class="campos">
           <label class="campo full"><span>Nombre de la oficina</span><input id="o-nombre" value="${of.nombre || ''}"></label>
           <label class="campo full"><span>Contacto (teléfono, email, web)</span><input id="o-contacto" value="${of.contacto || ''}"></label>
-          <label class="campo full"><span>Enlace al logo (imagen https, opcional)</span><input id="o-logo" type="url" value="${of.logoUrl || ''}"></label>
           ${resp ? h`<label class="campo full"><span>Clave Google Places (opcional)</span><input id="o-key" type="password" autocomplete="off" value="${of.placesKey || ''}"></label>` : ''}
         </div></fieldset>
         ${resp ? h`<p class="muted mini">La clave de Google Places da resultados de Google en el buscador de lugares (cupo gratuito mensual, pero exige cuenta de facturación). Restríngela a tu dominio. Las bandas no la ven.</p>
         <button class="btn primary sm" type="button" id="b-guardar">${ico('guardar')} Guardar</button>` : ''}
       </section>
     </div>
+    ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
+      <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
+      ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', titulo: 'Logo y estética' })}
+      <button class="btn primary sm" type="button" id="b-guardar-marca">${ico('guardar')} Guardar imagen y estética</button>
+    </section>` : ''}
     <section class="caja"><h2>Cómo dar acceso a una banda</h2>
       <ol class="simple"><li>Ve a <a href="#/grupos">Bandas</a> y abre la banda.</li><li>Pulsa <strong>Enlace de invitación</strong> → <strong>Enviar</strong> (WhatsApp, correo…).</li>
       <li>Cada miembro abre el enlace y entra con su cuenta de Google: queda unido a esa banda como <strong>lector</strong>. Desde la banda puedes hacerle <strong>Editor de banda</strong>.</li></ol>
@@ -116,12 +121,16 @@ export function vista(_, __, main) {
     try { const oid = await crearOficina(nombre); toast('Oficina creada'); cambiarVista(oid); } catch (er) { toast(er.message, 'error'); }
   });
   $('#b-guardar')?.addEventListener('click', async () => {
-    const logo = $('#o-logo').value.trim();
-    if (logo && !/^https:\/\//.test(safeUrl(logo))) return toast('El logo debe ser un enlace https', 'error');
     const nombre = $('#o-nombre').value.trim();
     if (!nombre) return toast('Pon el nombre de la oficina', 'error');
-    try { await guardarOficina(of.id, { nombre, contacto: $('#o-contacto').value.trim(), logoUrl: logo, placesKey: $('#o-key').value.trim() }); toast('Oficina guardada'); }
+    try { await guardarOficina(of.id, { nombre, contacto: $('#o-contacto').value.trim(), placesKey: $('#o-key').value.trim() }); toast('Oficina guardada'); }
     catch (er) { toast(er.message, 'error'); }
+  });
+  const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '' }) : null;
+  $('#b-guardar-marca')?.addEventListener('click', async (e) => {
+    const v = leerMarca(); e.currentTarget.disabled = true;
+    try { await guardarOficina(of.id, { logoUrl: v.logo, marca: v.marca }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
+    catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); } finally { e.currentTarget.disabled = false; }
   });
   $('#f-staff')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();

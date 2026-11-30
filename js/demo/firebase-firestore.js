@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.4';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.7';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -10,7 +10,11 @@ function cargar() {
       const m = new Map(Object.entries(JSON.parse(t)));
       // Nueva versión de la demo: se añaden los datos de ejemplo nuevos sin tocar lo que ya hayas cambiado
       if (localStorage.getItem(KEY_VER) !== VER_DATOS) {
-        Object.entries(semilla()).forEach(([k, v]) => { if (!m.has(k)) m.set(k, v); });
+        Object.entries(semilla()).forEach(([k, v]) => {
+          if (!m.has(k)) m.set(k, v);
+          // v2.7: imagen y estética de ejemplo para bandas que ya existían
+          else if (/\/grupos\/[^/]+$/.test(k) && v.marca && !m.get(k).marca) m.set(k, { ...m.get(k), logo: v.logo, portada: v.portada, marca: v.marca });
+        });
         localStorage.setItem(KEY_VER, VER_DATOS);
         localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(m)));
       }

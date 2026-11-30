@@ -1,4 +1,5 @@
 // MODO DEMO: datos de ejemplo (inventados) para ver la app funcionando.
+import { LOGO_ACOPLES, PORTADA_ACOPLES } from './imagenes.js';
 const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const t = { seconds: Math.floor(Date.now() / 1000) };
 const firma = { updatedAt: t, updatedBy: 'admin@demo.stagepilot' };
@@ -21,6 +22,7 @@ export function semilla() {
     // Bandas
     [`oficinas/${MT}/grupos/${A}`]: {
       oficinaId: MT, ...ofMT, nombre: 'Los Acoples', estilo: 'Rock', color: '#ff5a1f',
+      logo: LOGO_ACOPLES, portada: PORTADA_ACOPLES, marca: { estetica: 'directo', acento: '#ff5a1f', titulos: 'cartel' },
       contacto: 'Tour manager: Pedro · 622 333 444',
       miembros: [
         { nombre: 'Ana', funcion: 'Voz', telefono: '600 111 001', dieta: 'Vegetariana' },

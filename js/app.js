@@ -16,6 +16,9 @@ import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
+import { aplicarGlobal, imgSrc } from './marca.js';
+import { iniciarTour, tourPendiente } from './tour.js';
+import { gruposVisibles } from './db.js';
 
 // ---------- Tema ----------
 aplicarTema();
@@ -72,9 +75,10 @@ function puedeRepintarFormulario(path) {
   const v = $('#vista');
   if (!v) return false;
   if (!v.querySelector('form, input, textarea') && /Cargando…/.test(v.textContent)) return true;
+  if (v.querySelector('[data-cambiado]')) return false; // imagen o estética elegida sin guardar
   if (/^\/(oficina|usuarios)$/.test(path)) {
     const enUso = v.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-    const escrito = [...v.querySelectorAll('input, textarea')].some((i) => i.type !== 'search' && i.value !== i.defaultValue);
+    const escrito = [...v.querySelectorAll('input, textarea')].some((i) => !['search', 'color', 'file'].includes(i.type) && !i.closest('.editor-marca') && i.value !== i.defaultValue);
     return !enUso && !escrito;
   }
   return false;
@@ -119,6 +123,22 @@ function pintarCabecera() {
     : h`<small>${of?.nombre || (enVistaLector() ? 'Mis bandas' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : '')}</small>`);
   const sel = $('#sel-vista');
   if (sel) sel.onchange = () => { cambiarVista(sel.value); ir('/eventos'); };
+  aplicarMarcaActiva();
+}
+// La estética de la oficina activa (o de la banda, para sus miembros) se aplica a toda la app
+function aplicarMarcaActiva() {
+  let marca = null, logo = '';
+  if (enVistaLector()) {
+    const g = gruposVisibles()[0];
+    if (g) { marca = g.marca?.estetica ? g.marca : g.oficinaMarca; logo = g.logo || g.oficinaLogo || ''; }
+  } else { const of = oficinaActiva(); marca = of?.marca; logo = of?.logoUrl || ''; }
+  aplicarGlobal(marca || {}, logo);
+  const l = $('.cab .logo');
+  if (l) {
+    const src = imgSrc(logo);
+    if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
+    else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`<span>SP</span>`); }
+  }
 }
 function montarShell() {
   const items = esStaff()
@@ -128,11 +148,13 @@ function montarShell() {
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio"><span>SP</span></a>
       <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
     </header>
     <nav class="nav">${items.map(([k, href, txt]) => h`<a href="#${href}" data-nav="${k}">${ico(k)}<span>${txt}</span></a>`)}</nav>
     <main id="vista" tabindex="-1"></main>`);
   pintarCabecera();
+  $('#cab-ayuda').onclick = () => iniciarTour(true);
 }
 
 function vistaMas(_, __, main) {
@@ -141,14 +163,16 @@ function vistaMas(_, __, main) {
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
-    ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación']
+    ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
+    ['ayuda', '#tour', 'Guía paso a paso', 'Un recorrido por la app adaptado a tu rol']
   ].filter(Boolean);
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Más</h1>
-    <div class="menu-lista">${items.map(([i, href, t, s]) => h`<a class="menu-item" href="#${href}">${ico(i)}<div><strong>${t}</strong><small>${s}</small></div></a>`)}
+    <div class="menu-lista">${items.map(([i, href, t, s]) => href === '#tour' ? h`<button class="menu-item" type="button" id="b-tour">${ico(i)}<div><strong>${t}</strong><small>${s}</small></div></button>` : h`<a class="menu-item" href="#${href}">${ico(i)}<div><strong>${t}</strong><small>${s}</small></div></a>`)}
       <button class="menu-item" id="btn-salir" type="button">${ico('salir')}<div><strong>Cerrar sesión</strong><small>${state.email}</small></div></button>
     </div></div>`);
   $('#btn-salir').onclick = () => salir();
+  $('#b-tour').onclick = () => iniciarTour(true);
 }
 
 // ---------- Pantallas de acceso ----------
@@ -206,10 +230,12 @@ function onAuth(estado, extra) {
   } else if (estado === 'dentro') {
     dentro = true;
     montarShell();
-    vigilar(state.email, { onSalir: () => salir() });
+    vigilar(state.email, { onSalir: () => salir(), onUnlock: () => { if (tourPendiente()) setTimeout(() => iniciarTour(), 400); } });
     if (DEMO) bandaDemo();
     if (extra?.nombre) toast(`Te has unido a «${extra.nombre}»`);
     pintar();
+    // La primera vez que alguien entra, arranca la guía (si la app no está bloqueada)
+    if (tourPendiente()) setTimeout(() => { if (!document.documentElement.classList.contains('bloqueada')) iniciarTour(); }, 1200);
   }
 }
 

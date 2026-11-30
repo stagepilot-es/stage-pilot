@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.7.0 — 30/11/2026 — Guía interactiva y personalización
+- **Guía interactiva paso a paso dentro de la app:** aparece sola la primera vez que alguien entra (cada persona en su dispositivo). Va cambiando de pantalla y resalta cada parte con una tarjeta explicativa; tiene Atrás, Siguiente, Salir y teclado (← → Esc). Se adapta al rol: administrador 14 pasos, responsable 13, miembro de banda 8. Se vuelve a abrir con el botón **?** de la cabecera o desde *Más → Guía paso a paso*.
+- **Imagen corporativa de cada banda:** logo y portada subidos desde el móvil u ordenador. Se reducen en el dispositivo (logo ≤ 256 px, portada ≤ 1200 px, en WebP) y se guardan en la propia ficha, sin servicios de pago. La portada encabeza la ficha de la banda, el logo sale en las tarjetas, en cada hoja de ruta y en la hoja impresa.
+- **Estética de oficinas y bandas:** 8 estéticas (Gira, Neón, Festival, Clásico, Bosque, Hielo, Directo, Minimal), color de acento libre y títulos tipo cartel o sobrios, con vista previa en directo. La oficina cambia toda la app, su logo sustituye a «SP» en la cabecera y sus bandas la heredan. Cada banda puede tener la suya propia, y sus miembros ven la app con la estética y el logo de su banda.
+- El texto sobre el color de acento se calcula para que siempre se lea (oscuro o claro según el color).
+- **Revisión:** 26 pruebas nuevas (guía por rol, navegación, reabrir, subir imágenes, compresión, estética aplicada a la app y a la ficha, herencia, impresión y archivos no válidos). Se han repetido las pruebas anteriores y todo está en verde.
+
 ## v2.6.0 — 30/11/2026 — Solicitudes de oficina, bloqueo biométrico y seguridad
 - **Solicitar una oficina:** quien entra sin acceso puede pedir una oficina nueva (nombre, su nombre y una nota). Ve «Solicitud pendiente» hasta que el administrador responde, y puede corregirla o cancelarla. Cuando se aprueba, la app se abre sola.
 - **Aprobación por el administrador:** en *Más → Oficinas y personal* aparecen las solicitudes pendientes, con un contador en «Más» y un aviso al llegar. **Aprobar** crea la oficina y nombra responsable a quien la pidió, todo de una vez. **Rechazar** permite indicar un motivo, y la persona puede volver a enviarla.

@@ -7,6 +7,13 @@ import { TIPOS_DIA } from '../catalogos.js';
 import { distanciaKm } from '../geo.js';
 import { imprimirVarias, icsVarios } from '../export.js';
 import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
+import { editorMarca, activarEditor, estiloInline, imgSrc } from '../marca.js';
+
+// Estética propia de la banda (o la de su oficina para quien no ve la oficina)
+export const estiloBanda = (g) => (g.marca?.estetica ? estiloInline(g.marca) : '');
+export const avatarBanda = (g, grande = false) => (imgSrc(g.logo)
+  ? h`<div class="avatar con-img ${grande ? 'grande' : ''}"><img src="${imgSrc(g.logo)}" alt=""></div>`
+  : h`<div class="avatar ${grande ? 'grande' : ''}">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>`);
 
 export function lista(_, __, main) {
   const gs = gruposVisibles();
@@ -20,7 +27,7 @@ export function lista(_, __, main) {
       ${gs.map((g) => {
         const evs = state.eventos.filter((e) => e.grupoId === g.id && e.fecha >= hoy);
         return h`<a class="tarjeta grupo" href="#/grupo/${g.id}" style="--gc:${g.color || '#F4C430'};--gt:${tintaSobre(g.color || '#F4C430')}">
-          <div class="avatar">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
+          ${avatarBanda(g)}
           <div class="t-cuerpo"><h3>${g.nombre}</h3><p>${[g.estilo, enVistaLector() ? g.oficinaNombre : ''].filter(Boolean).join(', ')}</p>
           <p class="t-grupos">${evs.length} fecha${evs.length === 1 ? '' : 's'} próxima${evs.length === 1 ? '' : 's'}${evs[0] ? h` · siguiente: ${fmtFecha(evs[0].fecha, { day: 'numeric', month: 'short' })} ${evs[0].ciudad || ''}` : ''}</p></div></a>`;
       })}</div>`}
@@ -38,9 +45,10 @@ export async function detalle(id, _p, main = $('#vista')) {
   let kmGira = 0;
   prox.forEach((e, i) => { const a = prox[i - 1]?.venue, b = e.venue; if (a?.lat && b?.lat) kmGira += distanciaKm(a, b); });
 
-  setHTML(main, h`<div class="pagina ficha" style="--gc:${g.color || '#F4C430'};--gt:${tintaSobre(g.color || '#F4C430')}">
+  setHTML(main, h`<div class="pagina ficha banda-marca" style="--gc:${g.color || '#F4C430'};--gt:${tintaSobre(g.color || '#F4C430')};${estiloBanda(g)}">
     <a href="#/grupos" class="volver">${ico('atras')} ${deOficina ? 'Bandas' : 'Mis bandas'}</a>
-    <header class="ficha-cab"><div class="avatar grande">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
+    ${imgSrc(g.portada) ? h`<div class="portada"><img src="${imgSrc(g.portada)}" alt="Portada de ${g.nombre}"></div>` : ''}
+    <header class="ficha-cab ${imgSrc(g.portada) ? 'sobre-portada' : ''}">${avatarBanda(g, true)}
       <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
         ${!deOficina ? h`<p>Tu rol: <span class="rol rol-${state.rolBanda[id] === 'editor' ? 'editor' : 'lector'}">${ROLES_BANDA[state.rolBanda[id] || 'lector']}</span></p>` : ''}</div></header>
     <div class="acciones">
@@ -148,6 +156,8 @@ export function editar(id, _p, main = $('#vista')) {
         ${campo('Color', 'color', g.color || '#ff5a1f', { type: 'color' })}
         ${campo('Contacto principal (manager, tour manager…)', 'contacto', g.contacto, { type: 'textarea', full: true, rows: 2 })}
       </div></fieldset>
+      ${editorMarca({ id: 'em-gr', marca: g.marca || {}, logo: g.logo || '', portada: g.portada || '', titulo: 'Imagen corporativa y estética' })}
+      <p class="muted mini">Si no eliges estética, la banda usa la de su oficina.</p>
       <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}</fieldset>
       <fieldset><legend>Técnico y hospitality</legend><div class="campos">
         ${campo('Rider técnico (resumen)', 'rider', g.rider, { type: 'textarea', full: true, rows: 4 })}
@@ -159,11 +169,17 @@ export function editar(id, _p, main = $('#vista')) {
     </form></div>`);
   const form = $('#f-gr');
   activarListas(form);
+  const leerMarca = activarEditor($('#em-gr'), { marca: g.marca || {}, logo: g.logo || '', portada: g.portada || '' });
+  let tocada = !!g.marca?.estetica;
+  $('#em-gr').addEventListener('click', (e) => { if (e.target.closest('[data-estetica]')) tocada = true; });
+  $('#em-gr').addEventListener('input', () => { tocada = true; });
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
     if (!d.nombre) return toast('Pon el nombre de la banda', 'error');
     d.enlaces = (d.enlaces || []).filter((l) => safeUrl(l.url)).map((l) => ({ ...l, url: safeUrl(l.url) }));
+    const m = leerMarca();
+    Object.assign(d, { logo: m.logo, portada: m.portada, marca: tocada ? m.marca : {} });
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try { const nid = await guardarGrupo(g.oficinaId, id, d); toast('Banda guardada'); ir('/grupo/' + nid); }
     catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }

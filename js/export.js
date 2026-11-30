@@ -1,11 +1,13 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
+import { imgSrc } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
 import { TIPOS_DIA, TIPOS_VIAJE } from './catalogos.js';
 
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
-const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: g.oficinaLogo || '' }; };
+// En la hoja impresa manda el logo de la banda; si no tiene, el de la oficina
+const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: imgSrc(g.logo) || imgSrc(g.oficinaLogo) }; };
 
 export function textoHoja(ev) {
   const L = [];

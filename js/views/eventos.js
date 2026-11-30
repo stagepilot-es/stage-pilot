@@ -9,6 +9,7 @@ import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } 
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
+import { estiloInline, imgSrc } from '../marca.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
 let mesCal = todayISO().slice(0, 7);
@@ -102,8 +103,10 @@ export async function detalle(id, _p, main = $('#vista')) {
   marcarVisto(ev);
   const dias = Math.round((new Date(ev.fecha + 'T12:00:00') - new Date(todayISO() + 'T12:00:00')) / 864e5);
 
-  setHTML(main, h`<div class="pagina ficha" style="--gc:${colorGrupo(ev)}">
+  const gB = state.grupos[ev.grupoId] || {};
+  setHTML(main, h`<div class="pagina ficha" style="--gc:${colorGrupo(ev)};${gB.marca?.estetica ? estiloInline(gB.marca) : ''}">
     <a href="#/eventos" class="volver">${ico('atras')} Hojas de ruta</a>
+    ${imgSrc(gB.logo) ? h`<a class="banda-firma" href="#/grupo/${gB.id}"><img src="${imgSrc(gB.logo)}" alt=""><span>${gB.nombre}</span></a>` : ''}
     <header class="ficha-cab">
       <div class="fecha-bloque grande"><small>${diaSemana(ev.fecha)}</small><strong>${diaNum(ev.fecha)}</strong><small>${mesCorto(ev.fecha)}</small></div>
       <div>
