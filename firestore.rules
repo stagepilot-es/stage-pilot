@@ -1,0 +1,126 @@
+rules_version = '2';
+// =====================================================================
+//  Stage Pilot — reglas de seguridad de Firestore
+//
+//  ROLES
+//   · Administrador general (correo de abajo): puede hacerlo TODO y dar cualquier rol.
+//   · Oficina (oficinas/{oid}/staff/{email}.rol):
+//       responsable → todo en su oficina + añadir/quitar compañeros y cambiar roles de la oficina
+//       editor      → bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda
+//       consulta    → solo ver las bandas y hojas de su oficina (sin finanzas)
+//   · Banda (oficinas/{oid}/grupos/{gid}/lectores/{email}.rol):
+//       lector (por defecto) → solo leer su banda
+//       editor              → además editar la ficha y las hojas de ruta de su banda (sin finanzas)
+//
+//  El correo del administrador (en minúsculas) debe coincidir con js/config.js.
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function dentro()  { return request.auth != null && request.auth.token.email_verified == true; }
+    function correo()  { return request.auth.token.email.lower(); }
+    function esSuper() { return dentro() && correo() in ['martinezmartinguillermo@gmail.com']; }
+    function nuevo()   { return request.resource.data; }
+    function firmado() { return nuevo().updatedBy == correo(); }
+
+    // --- Oficina ---
+    function rutaStaff(oid) { return /databases/$(database)/documents/oficinas/$(oid)/staff/$(correo()); }
+    function enOficina(oid) { return dentro() && exists(rutaStaff(oid)); }
+    function rolOf(oid)     { return get(rutaStaff(oid)).data.rol; }
+    function veOficina(oid) { return esSuper() || enOficina(oid); }
+    function editaOf(oid)   { return esSuper() || (enOficina(oid) && rolOf(oid) in ['responsable', 'editor']); }
+    function respOf(oid)    { return esSuper() || (enOficina(oid) && rolOf(oid) == 'responsable'); }
+    function rolOficinaValido() { return nuevo().rol in ['responsable', 'editor', 'consulta']; }
+
+    // --- Banda ---
+    function rutaMiembro(oid, gid) { return /databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/lectores/$(correo()); }
+    function enBanda(oid, gid)     { return dentro() && exists(rutaMiembro(oid, gid)); }
+    function editaBanda(oid, gid)  { return editaOf(oid) || (enBanda(oid, gid) && get(rutaMiembro(oid, gid)).data.get('rol', 'lector') == 'editor'); }
+
+    // ---------- Índice de personal de oficina (para saber a qué oficinas entra cada uno) ----------
+    // id del documento: "<email>__<oficina>"
+    match /staffIdx/{id} {
+      allow read: if esSuper() || (dentro() && resource.data.email == correo());
+      allow create, update: if respOf(nuevo().oficina) && id == nuevo().email + '__' + nuevo().oficina && rolOficinaValido();
+      allow delete: if respOf(resource.data.oficina);
+    }
+    // ---------- Índice de bandas a las que se ha unido cada uno ----------
+    match /usuarios/{mail} {
+      allow read: if esSuper() || (dentro() && correo() == mail);
+      allow write: if dentro() && correo() == mail
+        && nuevo().keys().hasOnly(['bandas'])
+        && nuevo().bandas is list && nuevo().bandas.size() <= 50;
+    }
+
+    // ---------- Oficinas ----------
+    match /oficinas/{oid} {
+      allow read: if veOficina(oid);
+      allow create, delete: if esSuper();
+      allow update: if respOf(oid);
+
+      match /staff/{mail} {
+        allow read: if veOficina(oid);
+        allow create, update: if respOf(oid) && rolOficinaValido() && nuevo().email == mail;
+        allow delete: if respOf(oid);
+      }
+      match /rutas/{rid} {
+        allow read: if veOficina(oid);
+        allow write: if editaOf(oid);
+      }
+      // Directorio: hoteles, salas, festivales, locales de ensayo, restaurantes
+      match /directorio/{id} {
+        allow read: if veOficina(oid);
+        allow create, update: if editaOf(oid) && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOf(oid);
+      }
+
+      // ---------- Bandas ----------
+      match /grupos/{gid} {
+        allow read: if veOficina(oid) || enBanda(oid, gid);
+        allow create: if editaOf(oid) && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120;
+        allow update: if editaBanda(oid, gid) && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120;
+        allow delete: if editaOf(oid);
+
+        // Token secreto del enlace de invitación
+        match /privado/{doc} {
+          allow read, write: if editaOf(oid);
+        }
+
+        // Miembros de la banda
+        match /lectores/{mail} {
+          allow read: if veOficina(oid) || (dentro() && correo() == mail);
+          // Cada persona se añade a sí misma (como lector) SOLO con el token correcto del enlace
+          allow create: if dentro() && correo() == mail
+            && nuevo().keys().hasOnly(['email', 'nombre', 'token', 'unidoEn'])
+            && nuevo().email == mail
+            && exists(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion)
+            && nuevo().token == get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion).data.token;
+          // Cambiar el rol (lector / editor de banda): administrador y oficina (responsable o editor)
+          allow update: if editaOf(oid) && nuevo().email == resource.data.email
+            && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']);
+          allow delete: if editaOf(oid) || (dentro() && correo() == mail);
+        }
+
+        // ---------- Hojas de ruta ----------
+        match /eventos/{eid} {
+          allow read: if veOficina(oid) || enBanda(oid, gid);
+          allow create, update: if editaBanda(oid, gid) && firmado()
+            && nuevo().oficinaId == oid && nuevo().grupoId == gid
+            && nuevo().titulo is string && nuevo().titulo.size() <= 200
+            && nuevo().fecha is string && nuevo().fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+          allow delete: if editaBanda(oid, gid);
+
+          // Finanzas: administrador y oficina (responsable o editor)
+          match /privado/{doc} {
+            allow read, write: if editaOf(oid);
+          }
+        }
+      }
+    }
+
+    // Todo lo demás, cerrado
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

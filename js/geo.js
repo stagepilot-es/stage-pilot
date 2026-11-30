@@ -1,0 +1,160 @@
+// Mapas, rutas y lugares. Todo gratuito por defecto:
+//  - Geocodificación: Nominatim (OpenStreetMap) — máx. 1 petición/segundo
+//  - Rutas por carretera: OSRM (servidor público)
+//  - Lugares cercanos: Overpass (OpenStreetMap)
+//  - Opcional: Google Places API (New) si hay clave en Ajustes
+//  - Enlaces y mapas incrustados de Google Maps (sin clave)
+
+// ---------- MODO DEMO: la vista previa no puede conectarse a servicios externos; se simulan ----------
+const DEMO = !!window.__SP_DEMO;
+const CIUDADES = { palencia: [42.0096, -4.5288], valladolid: [41.6523, -4.7245], burgos: [42.3439, -3.6969], leon: [42.5987, -5.5671], madrid: [40.4168, -3.7038],
+  barcelona: [41.3874, 2.1686], bilbao: [43.263, -2.935], 'aranda de duero': [41.6704, -3.6892], salamanca: [40.9701, -5.6635], zaragoza: [41.6488, -0.8891],
+  santander: [43.4623, -3.81], valencia: [39.4699, -0.3763], sevilla: [37.3891, -5.9845], segovia: [40.9429, -4.1088], oviedo: [43.3614, -5.8494], logrono: [42.4627, -2.4449] };
+const sinTildes = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function geoDemo(texto) {
+  const t = sinTildes(texto);
+  return Object.entries(CIUDADES).filter(([c]) => t.includes(c) || c.startsWith(t.trim()))
+    .map(([c, [lat, lng]]) => { const n = c.replace(/\b\w/g, (l) => l.toUpperCase()); return { nombre: `${n}, España (demo)`, corto: n, lat, lng }; });
+}
+function lugaresDemo(lat, lng, cat) {
+  const nombres = { restaurantes: ['Mesón El Cordero', 'La Tasca de Pepe', 'Pizzería Nápoles', 'Asador Duero'], cafeterias: ['Café Central', 'La Tostadora'], bares: ['Bar La Sepia', 'El Garito'],
+    hoteles: ['Hotel Imperial', 'Hostal Plaza', 'Apartamentos Centro'], interes: ['Catedral', 'Museo de la Ciudad', 'Plaza Mayor'], farmacias: ['Farmacia 24 h Centro', 'Farmacia López'],
+    gasolineras: ['Gasolinera Repsol', 'Estación Cepsa'], super: ['Supermercado Día', 'Mercadona'], musica: ['Tienda de Música Acordes', 'Backline Pro'], hospitales: ['Hospital Universitario (urgencias)'], parking: ['Parking Plaza Mayor', 'Parking Estación'] }[cat] || ['Lugar de ejemplo'];
+  return nombres.map((nombre, i) => { const la = lat + (i + 1) * 0.0021 * (i % 2 ? 1 : -1), ln = lng + (i + 1) * 0.0017;
+    return { nombre, lat: la, lng: ln, direccion: `Calle de ejemplo ${i + 3}`, tipo: 'ejemplo', telefono: '', web: '', horario: i === 0 ? 'Mo-Su 09:00-23:00' : '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln }) }; });
+}
+
+let ultimaPeticion = 0;
+async function esperaNominatim() {
+  const espera = 1100 - (Date.now() - ultimaPeticion);
+  if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+  ultimaPeticion = Date.now();
+}
+
+export async function geocodificar(texto, limite = 5) {
+  if (!texto || texto.trim().length < 3) return [];
+  if (DEMO) return geoDemo(texto).slice(0, limite);
+  await esperaNominatim();
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${limite}&accept-language=es&q=${encodeURIComponent(texto)}`;
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('Buscador de direcciones no disponible (' + r.status + ')');
+  const j = await r.json();
+  return j.map((x) => ({ nombre: x.display_name, corto: nombreCorto(x), lat: +x.lat, lng: +x.lon }));
+}
+function nombreCorto(x) {
+  const a = x.address || {};
+  const lugar = a.city || a.town || a.village || a.municipality || a.county || '';
+  const base = x.name && x.name !== lugar ? x.name : '';
+  return [base, lugar, a.state].filter(Boolean).join(', ') || x.display_name;
+}
+
+// Ruta por carretera entre varios puntos [{lat,lng}]
+export async function ruta(puntos) {
+  if (DEMO) { // estimación: línea recta × 1,25 a 85 km/h
+    const tramos = puntos.slice(1).map((p, i) => { const m = distanciaKm(puntos[i], p) * 1250; return { metros: m, segundos: m / 1000 / 85 * 3600 }; });
+    return { metros: tramos.reduce((a, t) => a + t.metros, 0), segundos: tramos.reduce((a, t) => a + t.segundos, 0), tramos };
+  }
+  const coords = puntos.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
+  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&steps=false`);
+  if (!r.ok) throw new Error('Servicio de rutas no disponible (' + r.status + ')');
+  const j = await r.json();
+  if (j.code !== 'Ok' || !j.routes?.length) throw new Error('No se encontró ruta por carretera');
+  const rt = j.routes[0];
+  return { metros: rt.distance, segundos: rt.duration, tramos: rt.legs.map((l) => ({ metros: l.distance, segundos: l.duration })) };
+}
+
+export function distanciaKm(a, b) {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+// ---------- Lugares ----------
+export const CATEGORIAS = {
+  restaurantes: { txt: 'Restaurantes', osm: ['amenity=restaurant', 'amenity=fast_food'], g: 'restaurantes' },
+  cafeterias:   { txt: 'Cafeterías', osm: ['amenity=cafe'], g: 'cafeterías' },
+  bares:        { txt: 'Bares', osm: ['amenity=bar', 'amenity=pub'], g: 'bares' },
+  hoteles:      { txt: 'Hoteles', osm: ['tourism=hotel', 'tourism=hostel', 'tourism=guest_house', 'tourism=apartment'], g: 'hoteles' },
+  interes:      { txt: 'Puntos de interés', osm: ['tourism=attraction', 'tourism=museum', 'tourism=viewpoint', 'historic=monument'], g: 'puntos de interés turístico' },
+  farmacias:    { txt: 'Farmacias', osm: ['amenity=pharmacy'], g: 'farmacias' },
+  gasolineras:  { txt: 'Gasolineras', osm: ['amenity=fuel'], g: 'gasolineras' },
+  super:        { txt: 'Supermercados', osm: ['shop=supermarket', 'shop=convenience'], g: 'supermercados' },
+  musica:       { txt: 'Tiendas de música', osm: ['shop=musical_instrument', 'shop=hifi', 'shop=electronics'], g: 'tienda de instrumentos musicales' },
+  hospitales:   { txt: 'Hospitales / urgencias', osm: ['amenity=hospital', 'amenity=clinic'], g: 'hospital urgencias' },
+  parking:      { txt: 'Parkings', osm: ['amenity=parking'], g: 'parking' }
+};
+
+export async function lugaresOSM(lat, lng, radio, cat) {
+  if (DEMO) return lugaresDemo(lat, lng, cat);
+  const filtros = CATEGORIAS[cat].osm.map((f) => {
+    const [k, v] = f.split('=');
+    return `nwr["${k}"="${v}"](around:${radio},${lat},${lng});`;
+  }).join('');
+  const q = `[out:json][timeout:25];(${filtros});out center tags 60;`;
+  const r = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST', body: 'data=' + encodeURIComponent(q),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+  });
+  if (!r.ok) throw new Error('OpenStreetMap ocupado, prueba en unos segundos (' + r.status + ')');
+  const j = await r.json();
+  return j.elements
+    .map((e) => {
+      const t = e.tags || {};
+      const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon;
+      if (la == null || !t.name) return null;
+      const dir = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ') + (t['addr:city'] ? ', ' + t['addr:city'] : '');
+      return {
+        nombre: t.name, lat: la, lng: ln, direccion: dir.trim().replace(/^,\s*/, ''),
+        tipo: t.cuisine ? t.cuisine.replace(/;/g, ', ') : (t.amenity || t.tourism || t.shop || t.historic || ''),
+        telefono: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '',
+        horario: t.opening_hours || '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln })
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.distancia - b.distancia);
+}
+
+// Google Places API (New) — Text Search. Necesita clave con Places API (New) activada y restringida a tu dominio.
+export async function lugaresGoogle(clave, texto, lat, lng, radio) {
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json', 'X-Goog-Api-Key': clave,
+      'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri,places.nationalPhoneNumber,places.websiteUri,places.primaryTypeDisplayName'
+    },
+    body: JSON.stringify({
+      textQuery: texto, languageCode: 'es', maxResultCount: 20,
+      locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: Math.min(radio, 50000) } }
+    })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || 'Google Places no respondió (' + r.status + ')');
+  return (j.places || []).map((p) => ({
+    nombre: p.displayName?.text || '', direccion: p.formattedAddress || '',
+    lat: p.location?.latitude, lng: p.location?.longitude,
+    tipo: p.primaryTypeDisplayName?.text || '', telefono: p.nationalPhoneNumber || '', web: p.websiteUri || '',
+    valoracion: p.rating ? `${p.rating} ★ (${p.userRatingCount || 0})` : '', url: p.googleMapsUri || '',
+    distancia: p.location ? distanciaKm({ lat, lng }, { lat: p.location.latitude, lng: p.location.longitude }) : null
+  })).sort((a, b) => (a.distancia ?? 999) - (b.distancia ?? 999));
+}
+
+// ---------- Enlaces a Google Maps (abren la app en móvil/tablet) ----------
+export function gmapsBuscar(texto, lat, lng) {
+  const q = texto || (lat != null ? `${lat},${lng}` : '');
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+export function gmapsLugar(l) {
+  if (l.url && /^https:\/\//.test(l.url)) return l.url;
+  if (l.direccion) return gmapsBuscar(`${l.nombre}, ${l.direccion}`);
+  if (l.lat != null) return gmapsBuscar(`${l.lat},${l.lng}`); // coordenadas exactas
+  return gmapsBuscar(l.nombre);
+}
+export function gmapsRuta(origen, destino, paradas = [], modo = 'driving') {
+  const p = new URLSearchParams({ api: '1', origin: origen, destination: destino, travelmode: modo });
+  if (paradas.length) p.set('waypoints', paradas.join('|'));
+  return 'https://www.google.com/maps/dir/?' + p.toString();
+}
+export function gmapsEmbed(texto) {
+  return `https://maps.google.com/maps?q=${encodeURIComponent(texto)}&z=15&output=embed`;
+}

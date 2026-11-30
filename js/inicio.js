@@ -1,0 +1,21 @@
+// Script clásico (no módulo) que se ejecuta antes que nada:
+// aplica el tema sin parpadeo, guarda el aviso de instalación y avisa si la app no carga.
+(function () {
+  try {
+    var t = JSON.parse(localStorage.getItem('mt.tema') || '"auto"');
+    var osc = t === 'oscuro' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-tema', osc ? 'oscuro' : 'claro');
+  } catch (e) { document.documentElement.setAttribute('data-tema', 'oscuro'); }
+
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__mtInstall = e; });
+
+  setTimeout(function () {
+    var app = document.getElementById('app');
+    if (app && app.classList.contains('cargando')) {
+      app.innerHTML = '<div class="entrada"><div class="entrada-box"><div class="logo grande"><span>SP</span></div>' +
+        '<p>No se pudo cargar la app. Comprueba la conexión (la primera vez necesita internet) y vuelve a intentarlo.</p>' +
+        '<button class="btn primary" id="recargar" type="button">Reintentar</button></div></div>';
+      document.getElementById('recargar').onclick = function () { location.reload(); };
+    }
+  }, 15000);
+})();

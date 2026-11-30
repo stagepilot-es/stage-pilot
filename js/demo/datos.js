@@ -1,0 +1,88 @@
+// MODO DEMO: datos de ejemplo (inventados) para ver la app funcionando.
+const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const t = { seconds: Math.floor(Date.now() / 1000) };
+const firma = { updatedAt: t, updatedBy: 'admin@demo.stagepilot' };
+
+export function semilla() {
+  const MT = 'o_mt', NO = 'o_norte', A = 'g_acoples', P = 'g_patio', N = 'g_niebla';
+  const ofMT = { oficinaNombre: 'MT. Cultura y Música', oficinaContacto: '600 123 456 · produccion@mt.demo', oficinaLogo: '' };
+  const d = {
+    [`oficinas/${MT}`]: { nombre: 'MT. Cultura y Música', contacto: '600 123 456 · produccion@mt.demo', ...firma },
+    [`oficinas/${NO}`]: { nombre: 'Oficina Norte', contacto: '611 000 222', ...firma },
+    // Equipo de las oficinas
+    [`oficinas/${MT}/staff/resp@mt.demo`]: { email: 'resp@mt.demo', nombre: 'Marta', rol: 'responsable', ...firma },
+    [`oficinas/${MT}/staff/editor@mt.demo`]: { email: 'editor@mt.demo', nombre: 'Javi', rol: 'editor', ...firma },
+    [`oficinas/${MT}/staff/consulta@mt.demo`]: { email: 'consulta@mt.demo', nombre: 'Sara', rol: 'consulta', ...firma },
+    [`oficinas/${NO}/staff/jefa@norte.demo`]: { email: 'jefa@norte.demo', nombre: 'Lucía', rol: 'responsable', ...firma },
+    'staffIdx/resp@mt.demo__o_mt': { email: 'resp@mt.demo', oficina: MT, rol: 'responsable' },
+    'staffIdx/editor@mt.demo__o_mt': { email: 'editor@mt.demo', oficina: MT, rol: 'editor' },
+    'staffIdx/consulta@mt.demo__o_mt': { email: 'consulta@mt.demo', oficina: MT, rol: 'consulta' },
+    'staffIdx/jefa@norte.demo__o_norte': { email: 'jefa@norte.demo', oficina: NO, rol: 'responsable' },
+    // Bandas
+    [`oficinas/${MT}/grupos/${A}`]: {
+      oficinaId: MT, ...ofMT, nombre: 'Los Acoples', estilo: 'Rock', color: '#ff5a1f',
+      contacto: 'Tour manager: Pedro · 622 333 444',
+      miembros: [
+        { nombre: 'Ana', funcion: 'Voz', telefono: '600 111 001', dieta: 'Vegetariana' },
+        { nombre: 'Luis', funcion: 'Batería', telefono: '600 111 002', dieta: '' },
+        { nombre: 'Rober', funcion: 'Guitarra', telefono: '600 111 003', dieta: 'Sin gluten' },
+        { nombre: 'Guille', funcion: 'Técnico de sonido', telefono: '600 111 004', dieta: '' }
+      ],
+      rider: '16 canales. Batería microfoneada completa. 4 monitores de cuña + IEM para voz.',
+      hospitality: 'Agua, fruta, 2 cajas de cerveza, cena caliente para 6.',
+      enlaces: [{ titulo: 'Rider técnico (PDF)', url: 'https://drive.google.com' }], ...firma
+    },
+    [`oficinas/${MT}/grupos/${P}`]: { oficinaId: MT, ...ofMT, nombre: 'La Banda del Patio', estilo: 'Pop folk', color: '#2f8cff', ...firma },
+    [`oficinas/${NO}/grupos/${N}`]: { oficinaId: NO, oficinaNombre: 'Oficina Norte', nombre: 'Niebla del Norte', estilo: 'Indie', color: '#19a463', ...firma },
+    [`oficinas/${MT}/grupos/${A}/privado/invitacion`]: { token: 'demo-acoples-123' },
+    [`oficinas/${MT}/grupos/${P}/privado/invitacion`]: { token: 'demo-patio-456' },
+    // Miembros de banda
+    [`oficinas/${MT}/grupos/${A}/lectores/ana@banda.demo`]: { email: 'ana@banda.demo', nombre: 'Ana', token: 'demo-acoples-123', rol: 'editor', unidoEn: t },
+    [`oficinas/${MT}/grupos/${A}/lectores/luis@banda.demo`]: { email: 'luis@banda.demo', nombre: 'Luis', token: 'demo-acoples-123', unidoEn: t },
+    'usuarios/ana@banda.demo': { bandas: [`${MT}/${A}`] },
+    'usuarios/luis@banda.demo': { bandas: [`${MT}/${A}`] },
+    // Hojas de ruta
+    [`oficinas/${MT}/grupos/${A}/eventos/e1`]: {
+      oficinaId: MT, grupoId: A, titulo: 'Gira «Ruido Blanco» — Sala Porta Caeli', fecha: dia(3), ciudad: 'Valladolid', tipo: 'concierto', estado: 'confirmado',
+      venue: { nombre: 'Sala Porta Caeli', direccion: 'Calle Mayor 12, Valladolid', aforo: '450', contacto: 'Nacho (sala) 633 222 111', carga: 'Muelle por la calle trasera, 16:00–17:00', parking: 'Furgoneta en el patio interior', wifi: 'PortaCaeli_Bandas / rock2026', lat: 41.6523, lng: -4.7245 },
+      promotor: { nombre: 'Producciones Duero', telefono: '644 555 666', email: 'booking@duero.demo' },
+      horario: [
+        { hora: '12:30', actividad: 'Salida desde Palencia (local de ensayo)' }, { hora: '13:30', actividad: 'Llegada al hotel y comida' },
+        { hora: '16:00', actividad: 'Carga / descarga' }, { hora: '16:30', actividad: 'Montaje' }, { hora: '18:00', actividad: 'Prueba de sonido' },
+        { hora: '19:30', actividad: 'Cena / catering' }, { hora: '20:30', actividad: 'Apertura de puertas' }, { hora: '21:15', actividad: 'Telonero: Los Tímidos' },
+        { hora: '22:00', actividad: 'SHOW' }, { hora: '23:30', actividad: 'Curfew' }, { hora: '23:45', actividad: 'Desmontaje y carga' }
+      ],
+      viajes: [{ tipo: 'furgoneta', fecha: dia(3), origen: 'Palencia', destino: 'Valladolid', salida: '12:30', llegada: '13:20', numero: '', localizador: '', pasajeros: 'Ana, Luis, Rober, Guille', km: 50, duracion: '50 min', notas: 'Furgoneta 9 plazas, matrícula 1234 ABC' }],
+      hotel: { nombre: 'Hotel Imperial', direccion: 'Calle del Peso 4, Valladolid', telefono: '983 000 111', localizador: 'HX55821', checkin: '14:00', checkout: '12:00' },
+      habitaciones: [{ tipo: 'Doble', nombre: 'Ana y Luis' }, { tipo: 'Doble', nombre: 'Rober y Guille' }],
+      catering: 'Cena caliente para 6 a las 19:30. Ana vegetariana, Rober sin gluten.', backline: 'Amplificador de bajo de la sala (Ampeg SVT).', merch: 'Mesa junto a la barra. Camisetas 20 €.',
+      invitados: [{ nombre: 'Familia de Luis', plazas: 3 }, { nombre: 'Radio Valladolid', plazas: 2 }],
+      contactos: [{ nombre: 'Nacho', funcion: 'Jefe de sala', telefono: '633 222 111', email: '' }, { nombre: 'Pedro', funcion: 'Tour manager', telefono: '622 333 444', email: 'pedro@mt.demo' }],
+      lugares: [{ nombre: 'Bar La Sepia', categoria: 'Restaurantes', direccion: 'Calle Jesús 5', url: '' }],
+      notas: 'Llevar acreditaciones impresas. Prueba de sonido corta: hay telonero.', ...firma, createdAt: t, createdBy: 'resp@mt.demo'
+    },
+    [`oficinas/${MT}/grupos/${A}/eventos/e1/privado/finanzas`]: { cache: 1500, condiciones: 'Fijo + 70 % de taquilla a partir de 300 entradas', gastos: [{ concepto: 'Gasoil', importe: 45 }, { concepto: 'Hotel', importe: 160 }, { concepto: 'Dietas', importe: 80 }], notas: 'Factura a Producciones Duero a 30 días.', ...firma },
+    [`oficinas/${MT}/grupos/${A}/eventos/e2`]: {
+      oficinaId: MT, grupoId: A, titulo: 'Festival Sonorama — escenario Ribera', fecha: dia(10), ciudad: 'Aranda de Duero', tipo: 'festival', estado: 'provisional',
+      venue: { nombre: 'Recinto Sonorama', direccion: 'Aranda de Duero', lat: 41.6704, lng: -3.6892 },
+      horario: [{ hora: '15:00', actividad: 'Acreditaciones' }, { hora: '19:40', actividad: 'Line check' }, { hora: '20:00', actividad: 'SHOW (50 min)' }], ...firma
+    },
+    [`oficinas/${MT}/grupos/${A}/eventos/e3`]: { oficinaId: MT, grupoId: A, titulo: 'Fiestas de San Antolín', fecha: dia(-6), ciudad: 'Palencia', tipo: 'concierto', estado: 'confirmado', ...firma },
+    [`oficinas/${MT}/grupos/${P}/eventos/e4`]: {
+      oficinaId: MT, grupoId: P, titulo: 'Teatro Principal', fecha: dia(5), ciudad: 'Burgos', tipo: 'concierto', estado: 'confirmado',
+      venue: { nombre: 'Teatro Principal', direccion: 'Paseo del Espolón, Burgos', lat: 42.3406, lng: -3.7026 },
+      horario: [{ hora: '17:00', actividad: 'Carga' }, { hora: '19:00', actividad: 'Prueba' }, { hora: '21:00', actividad: 'SHOW' }], ...firma
+    },
+    [`oficinas/${MT}/grupos/${P}/eventos/e4/privado/finanzas`]: { cache: 2200, gastos: [{ concepto: 'Técnico de luces', importe: 250 }], ...firma },
+    // Directorio de MT
+    [`oficinas/${MT}/directorio/d1`]: { nombre: 'Sala Porta Caeli', categoria: 'sala', ciudad: 'Valladolid', direccion: 'Calle Mayor 12', contacto: 'Nacho (jefe de sala)', telefono: '633 222 111', aforo: '450', valoracion: 5, etiquetas: ['muelle de carga', 'buen técnico'], tecnica: 'PA L-Acoustics, mesa Midas M32. Carga por la calle trasera 16:00–17:00. 2 camerinos.', notas: '', lat: 41.6523, lng: -4.7245,
+      notasLog: [{ id: 'n1', fecha: '2026-10-02T10:00:00.000Z', autor: 'Marta', email: 'resp@mt.demo', texto: 'Pagan a 30 días. Pedir factura a nombre de Producciones Duero.' }], ...firma },
+    [`oficinas/${MT}/directorio/d2`]: { nombre: 'Hotel Imperial', categoria: 'hotel', ciudad: 'Valladolid', direccion: 'Calle del Peso 4', telefono: '983 000 111', precio: '75 €/noche doble', valoracion: 4, etiquetas: ['parking furgo'], tecnica: 'Parking concertado para la furgoneta a 2 calles. Desayuno desde las 7:00.', lat: 41.6519, lng: -4.7286, notasLog: [], ...firma },
+    [`oficinas/${MT}/directorio/d3`]: { nombre: 'Festival Sonorama Ribera', categoria: 'festival', ciudad: 'Aranda de Duero', fechas: '2.ª semana de agosto', contacto: 'Producción artística', email: 'produccion@sonorama.demo', aforo: '30.000', valoracion: 5, lat: 41.6704, lng: -3.6892, notasLog: [], ...firma },
+    [`oficinas/${MT}/directorio/d4`]: { nombre: 'Local de ensayo La Nave', categoria: 'ensayo', ciudad: 'Palencia', direccion: 'Calle Industria 3', telefono: '979 000 222', precio: '12 €/hora', valoracion: 4, tecnica: 'Sala 2 con batería y backline completo.', lat: 42.0096, lng: -4.5288, notasLog: [], ...firma },
+    [`oficinas/${MT}/directorio/d5`]: { nombre: 'Mesón El Cordero', categoria: 'restaurante', ciudad: 'Palencia', direccion: 'Calle Mayor 40', telefono: '979 111 333', valoracion: 4, etiquetas: ['menú grupos', 'abre tarde'], notas: 'Cocina abierta hasta las 0:30 los fines de semana.', notasLog: [], ...firma },
+    [`oficinas/${MT}/directorio/d6`]: { nombre: 'Teatro Principal de Burgos', categoria: 'sala', ciudad: 'Burgos', direccion: 'Paseo del Espolón', aforo: '800', valoracion: 4, lat: 42.3406, lng: -3.7026, notasLog: [], ...firma },
+    [`oficinas/${NO}/grupos/${N}/eventos/e5`]: { oficinaId: NO, grupoId: N, titulo: 'Sala BBK', fecha: dia(8), ciudad: 'Bilbao', tipo: 'concierto', estado: 'confirmado', ...firma }
+  };
+  return d;
+}

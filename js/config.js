@@ -1,0 +1,31 @@
+// =====================================================================
+//  Stage Pilot — CONFIGURACIÓN
+//  1) Pega aquí la configuración web de tu proyecto Firebase
+//     (Consola Firebase → Configuración del proyecto → Tus apps → Web).
+//  2) Pon tu correo de Google como administrador (en minúsculas).
+//     El MISMO correo debe ir también en firestore.rules.
+// =====================================================================
+
+export const firebaseConfig = {
+  apiKey: "AIzaSyCe7A9di1yU3Pzti7oQAMHsaJ3n_B9QzJc",
+  authDomain: "stage-pilot-91387.firebaseapp.com",
+  projectId: "stage-pilot-91387",
+  storageBucket: "stage-pilot-91387.firebasestorage.app",
+  messagingSenderId: "654875368792",
+  appId: "1:654875368792:web:9c2eed7023f718d379d92d"
+};
+
+// Administradores (control total). Correos en minúsculas.
+export const ADMIN_EMAILS = [
+  "martinezmartinguillermo@gmail.com"
+];
+
+export const APP_NAME = "Stage Pilot";
+export const APP_VERSION = "2.3.0";
+
+// Valores por defecto de la calculadora de viajes
+export const DEFAULTS = {
+  consumo: 9.5,        // l/100 km (furgoneta media)
+  precioLitro: 1.55,   // €/l
+  factorVehiculo: 1.15 // 1 = coche, 1.15 = furgoneta, 1.25 = furgoneta cargada / remolque
+};

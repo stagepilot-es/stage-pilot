@@ -1,0 +1,112 @@
+// Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
+import { h, setHTML, fmtFecha, $ } from './util.js';
+import { state } from './db.js';
+import { TIPOS_DIA, TIPOS_VIAJE } from './catalogos.js';
+
+const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
+const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: g.oficinaLogo || '' }; };
+
+export function textoHoja(ev) {
+  const L = [];
+  L.push(`🎵 ${ev.titulo || 'Evento'}`);
+  L.push(`📅 ${fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} — ${TIPOS_DIA[ev.tipo] || ''}`);
+  const gr = nombresGrupos(ev); if (gr) L.push(`👥 ${gr}`);
+  if (ev.venue?.nombre || ev.venue?.direccion) {
+    L.push('', `📍 ${[ev.venue.nombre, ev.venue.direccion, ev.ciudad].filter(Boolean).join(', ')}`);
+    if (ev.venue.carga) L.push(`   Carga/descarga: ${ev.venue.carga}`);
+    if (ev.venue.parking) L.push(`   Parking: ${ev.venue.parking}`);
+    if (ev.venue.wifi) L.push(`   Wifi: ${ev.venue.wifi}`);
+  }
+  if (ev.horario?.length) { L.push('', '⏰ HORARIO'); ev.horario.forEach((x) => L.push(`   ${x.hora || '--:--'}  ${x.actividad || ''}`)); }
+  if (ev.viajes?.length) {
+    L.push('', '🚐 VIAJES');
+    ev.viajes.forEach((v) => L.push(`   ${TIPOS_VIAJE[v.tipo] || v.tipo || ''}: ${v.origen || ''} → ${v.destino || ''} ${v.salida ? '· sale ' + v.salida : ''}${v.llegada ? ' · llega ' + v.llegada : ''}${v.numero ? ' · ' + v.numero : ''}${v.localizador ? ' · loc. ' + v.localizador : ''}`));
+  }
+  if (ev.hotel?.nombre) {
+    L.push('', `🏨 ${ev.hotel.nombre}${ev.hotel.direccion ? ', ' + ev.hotel.direccion : ''}`);
+    if (ev.hotel.checkin || ev.hotel.checkout) L.push(`   Check-in ${ev.hotel.checkin || '-'} · Check-out ${ev.hotel.checkout || '-'}`);
+    if (ev.hotel.localizador) L.push(`   Localizador: ${ev.hotel.localizador}`);
+  }
+  if (ev.catering) L.push('', `🍽️ ${ev.catering}`);
+  if (ev.contactos?.length) { L.push('', '📞 CONTACTOS'); ev.contactos.forEach((c) => L.push(`   ${c.nombre || ''}${c.funcion ? ' (' + c.funcion + ')' : ''} ${c.telefono || ''}`)); }
+  if (ev.notas) L.push('', `📝 ${ev.notas}`);
+  L.push('', `— ${oficinaDe(ev).nombre} · Stage Pilot`);
+  return L.join('\n');
+}
+
+// ---------- Calendario .ics ----------
+const icsEsc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function plegar(linea) { // RFC 5545: líneas de máx. 75 octetos
+  const out = []; let s = linea;
+  while (s.length > 73) { out.push(s.slice(0, 73)); s = ' ' + s.slice(73); }
+  out.push(s); return out.join('\r\n');
+}
+export function icsEvento(ev) {
+  const f = (ev.fecha || '').replace(/-/g, '');
+  const sig = new Date(ev.fecha + 'T12:00:00'); sig.setDate(sig.getDate() + 1);
+  const f2 = `${sig.getFullYear()}${String(sig.getMonth() + 1).padStart(2, '0')}${String(sig.getDate()).padStart(2, '0')}`;
+  const ahora = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const lugar = [ev.venue?.nombre, ev.venue?.direccion, ev.ciudad].filter(Boolean).join(', ');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Stage Pilot//Hojas de ruta//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${ev.id}@stage-pilot`, `DTSTAMP:${ahora}`,
+    `DTSTART;VALUE=DATE:${f}`, `DTEND;VALUE=DATE:${f2}`,
+    plegar(`SUMMARY:${icsEsc((ev.titulo || 'Evento') + (nombresGrupos(ev) ? ' — ' + nombresGrupos(ev) : ''))}`),
+    plegar(`LOCATION:${icsEsc(lugar)}`),
+    plegar(`DESCRIPTION:${icsEsc(textoHoja(ev))}`),
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+}
+
+// ---------- Impresión / PDF ----------
+export function imprimir(ev) {
+  const aj = oficinaDe(ev);
+  const sec = (t, cont) => cont ? h`<section><h2>${t}</h2>${cont}</section>` : '';
+  const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
+  const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
+  setHTML($('#print'), h`
+    <header class="p-head">
+      <div>
+        ${aj.logoUrl ? h`<img src="${aj.logoUrl}" alt="" class="p-logo">` : h`<div class="p-mt">SP</div>`}
+      </div>
+      <div class="p-tit">
+        <div class="p-eyebrow">HOJA DE RUTA · ${TIPOS_DIA[ev.tipo] || ''}</div>
+        <h1>${ev.titulo || ''}</h1>
+        <div class="p-fecha">${mayus(fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${ev.ciudad ? ' · ' + ev.ciudad : ''}</div>
+        <div>${nombresGrupos(ev)}</div>
+      </div>
+    </header>
+    <div class="p-cols">
+      ${sec('Recinto', tabla([fila('Nombre', ev.venue?.nombre), fila('Dirección', ev.venue?.direccion), fila('Aforo', ev.venue?.aforo), fila('Carga', ev.venue?.carga), fila('Parking', ev.venue?.parking), fila('Wifi', ev.venue?.wifi), fila('Contacto', ev.venue?.contacto)]))}
+      ${sec('Promotor', tabla([fila('Nombre', ev.promotor?.nombre), fila('Teléfono', ev.promotor?.telefono), fila('Email', ev.promotor?.email)]))}
+    </div>
+    ${ev.horario?.length ? sec('Horario', h`<table class="p-horario">${ev.horario.map((x) => h`<tr><th>${x.hora}</th><td>${x.actividad}</td></tr>`)}</table>`) : ''}
+    ${ev.viajes?.length ? sec('Viajes', h`<table class="p-grid"><tr><th>Tipo</th><th>Trayecto</th><th>Salida</th><th>Llegada</th><th>Nº / Loc.</th></tr>
+      ${ev.viajes.map((v) => h`<tr><td>${TIPOS_VIAJE[v.tipo] || v.tipo}</td><td>${v.origen} → ${v.destino}${v.notas ? h`<br><small>${v.notas}</small>` : ''}</td><td>${v.fecha ? fmtFecha(v.fecha, { day: 'numeric', month: 'short' }) + ' ' : ''}${v.salida}</td><td>${v.llegada}</td><td>${[v.numero, v.localizador].filter(Boolean).join(' / ')}</td></tr>`)}</table>`) : ''}
+    ${ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Localizador', ev.hotel.localizador)])}
+      ${ev.habitaciones?.length ? h`<table class="p-grid"><tr><th>Habitación</th><th>Ocupantes</th></tr>${ev.habitaciones.map((r) => h`<tr><td>${r.tipo}</td><td>${r.nombre}</td></tr>`)}</table>` : ''}`) : ''}
+    <div class="p-cols">
+      ${sec('Catering / dietas', ev.catering ? h`<p>${ev.catering}</p>` : '')}
+      ${sec('Backline', ev.backline ? h`<p>${ev.backline}</p>` : '')}
+    </div>
+    ${ev.invitados?.length ? sec('Lista de invitados', h`<table class="p-grid">${ev.invitados.map((i) => h`<tr><td>${i.nombre}</td><td>${i.plazas}</td></tr>`)}</table>`) : ''}
+    ${ev.contactos?.length ? sec('Contactos', h`<table class="p-grid">${ev.contactos.map((c) => h`<tr><td>${c.nombre}</td><td>${c.funcion}</td><td>${c.telefono}</td><td>${c.email}</td></tr>`)}</table>`) : ''}
+    ${ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${l.direccion}</td></tr>`)}</table>`) : ''}
+    ${ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : ''}
+    <footer class="p-foot">${aj.nombre}${aj.contacto ? ' · ' + aj.contacto : ''} · Hoja generada con Stage Pilot</footer>
+  `);
+  // En pantalla #print está oculto; en @media print solo se ve #print (no hace falta limpiar después,
+  // lo que evita problemas en iPhone/iPad, donde window.print() no bloquea).
+  const img = $('#print img');
+  if (window.__SP_DEMO) { // la vista previa no permite imprimir: se muestra cómo quedaría
+    document.body.classList.add('ver-print');
+    const cerrar = document.createElement('button'); cerrar.className = 'btn primary cerrar-print'; cerrar.type = 'button'; cerrar.textContent = 'Cerrar vista de impresión';
+    cerrar.onclick = () => { document.body.classList.remove('ver-print'); cerrar.remove(); };
+    document.body.appendChild(cerrar); window.scrollTo(0, 0);
+    return;
+  }
+  let lanzado = false;
+  const lanzar = () => { if (lanzado) return; lanzado = true; setTimeout(() => window.print(), 100); };
+  if (img && !img.complete) { img.onload = img.onerror = lanzar; setTimeout(lanzar, 2500); } else lanzar();
+}

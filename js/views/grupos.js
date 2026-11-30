@@ -1,0 +1,165 @@
+// Bandas: listado, ficha (con enlace de invitación y miembros) y edición
+import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayISO, compartirTexto } from '../util.js';
+import { ico } from '../iconos.js';
+import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, cambiarRolMiembro, salirDeBanda, ROLES_BANDA } from '../db.js';
+import { campo, lista as listaEd, activarListas, leerFormulario } from '../form.js';
+import { TIPOS_DIA } from '../catalogos.js';
+import { distanciaKm } from '../geo.js';
+
+export function lista(_, __, main) {
+  const gs = gruposVisibles();
+  const hoy = todayISO();
+  const crear = !enVistaLector() && oficinaActiva() && editaOf(state.vista);
+  setHTML(main, h`<div class="pagina">
+    <div class="titulo-fila"><h1 class="titulo">${esStaff() && !enVistaLector() ? 'Bandas' : gs.length > 1 ? 'Mis bandas' : 'Mi banda'}</h1>
+      ${crear ? h`<a class="btn primary" href="#/grupo/nuevo">${ico('mas1')}<span>Nueva banda</span></a>` : ''}</div>
+    ${crear ? h`<p class="muted mini">Cada banda tiene su propio enlace de invitación. Ábrela y pulsa «Enlace de invitación» para mandárselo a sus miembros.</p>` : ''}
+    ${!gs.length ? h`<div class="vacio">${ico('grupos', 'xl')}<p>${crear ? 'Todavía no hay bandas en esta oficina.' : !esStaff() || enVistaLector() ? 'Aún no estás en ninguna banda.' : 'Elige o crea una oficina en Más → Oficinas.'}</p></div>` : h`<div class="tarjetas grid">
+      ${gs.map((g) => {
+        const evs = state.eventos.filter((e) => e.grupoId === g.id && e.fecha >= hoy);
+        return h`<a class="tarjeta grupo" href="#/grupo/${g.id}" style="--gc:${g.color || 'var(--acento)'}">
+          <div class="avatar">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
+          <div class="t-cuerpo"><h3>${g.nombre}</h3><p>${[g.estilo, enVistaLector() ? g.oficinaNombre : ''].filter(Boolean).join(' · ')}</p>
+          <p class="t-grupos">${evs.length} fecha${evs.length === 1 ? '' : 's'} próximas${evs[0] ? h` · siguiente: ${fmtFecha(evs[0].fecha, { day: 'numeric', month: 'short' })} ${evs[0].ciudad || ''}` : ''}</p></div></a>`;
+      })}</div>`}
+  </div>`);
+}
+
+export async function detalle(id, _p, main = $('#vista')) {
+  const g = state.grupos[id];
+  if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'Banda no encontrada o sin acceso.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return; }
+  const editor = puedeEditar(g);          // editar ficha y hojas (oficina o editor de banda)
+  const gest = gestiona(g);               // enlaces, miembros, borrar (oficina)
+  const deOficina = veOficina(g.oficinaId);
+  const hoy = todayISO();
+  const prox = state.eventos.filter((e) => e.grupoId === id && e.fecha >= hoy);
+  let kmGira = 0;
+  prox.forEach((e, i) => { const a = prox[i - 1]?.venue, b = e.venue; if (a?.lat && b?.lat) kmGira += distanciaKm(a, b); });
+
+  setHTML(main, h`<div class="pagina ficha" style="--gc:${g.color || 'var(--acento)'}">
+    <a href="#/grupos" class="volver">${ico('atras')} ${deOficina ? 'Bandas' : 'Mis bandas'}</a>
+    <header class="ficha-cab"><div class="avatar grande">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
+      <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(' · ')}</p>
+        ${!deOficina ? h`<p>Tu rol: <span class="rol rol-${state.rolBanda[id] === 'editor' ? 'editor' : 'lector'}">${ROLES_BANDA[state.rolBanda[id] || 'lector']}</span></p>` : ''}</div></header>
+    <div class="acciones">
+      ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>
+        <a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
+      ${gest ? h`<button class="btn" id="b-invitar" type="button">${ico('compartir')}<span>Enlace de invitación</span></button>
+        <button class="btn danger" id="b-borrar" type="button">${ico('borrar')}<span>Borrar</span></button>` : ''}
+      ${!deOficina ? h`<button class="btn ghost danger" id="b-salir" type="button">${ico('salir')}<span>Salir de la banda</span></button>` : ''}
+    </div>
+    <div class="rejilla">
+      ${gest ? h`<section class="caja ancha privado" id="invitacion"><h2>🔗 Invitación y miembros (solo la oficina)</h2>
+        <p class="mini">Manda este enlace <strong>solo a los miembros de ${g.nombre}</strong>. Cada persona entra con su cuenta de Google y queda unida a esta banda: verá únicamente sus hojas de ruta, nunca las de otras bandas ni las finanzas.</p>
+        <div class="con-btn"><input id="inv-url" readonly placeholder="Pulsa «Mostrar enlace»"><button class="btn" type="button" id="b-mostrar">Mostrar enlace</button></div>
+        <div class="fila-btn"><button class="btn sm" type="button" id="b-compartir">${ico('compartir')} Enviar</button>
+          <button class="btn sm" type="button" id="b-copiar">${ico('copiar')} Copiar</button>
+          <button class="btn sm danger" type="button" id="b-regenerar">Cambiar enlace</button></div>
+        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro.</p>
+        <h3>Miembros</h3><p class="muted mini">Por defecto solo leen. «Editor de banda» puede además editar la ficha y las hojas de ruta de esta banda (sin finanzas).</p><div id="miembros"><p class="muted">Cargando…</p></div>
+      </section>` : ''}
+      <section class="caja ancha"><h2>Próximas fechas (${prox.length})${kmGira ? h` <small class="muted">· ≈ ${Math.round(kmGira * 1.25)} km por carretera (estimado)</small>` : ''}</h2>
+        ${prox.length ? h`<ul class="gira">${prox.map((e) => h`<li><a href="#/evento/${e.id}"><time>${fmtFecha(e.fecha, { weekday: 'short', day: 'numeric', month: 'short' })}</time><strong>${e.ciudad || e.titulo}</strong><span class="muted">${e.venue?.nombre || TIPOS_DIA[e.tipo] || ''}</span></a></li>`)}</ul>` : h`<p class="muted">Sin fechas próximas.</p>`}
+      </section>
+      ${g.contacto ? h`<section class="caja"><h2>Contacto principal</h2><p class="pre">${g.contacto}</p></section>` : ''}
+      ${g.miembros?.length ? h`<section class="caja"><h2>Componentes y equipo</h2><ul class="contactos">${g.miembros.map((m) => h`<li><strong>${m.nombre}</strong> <span class="muted">${m.funcion}</span>
+        <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div></li>`)}</ul></section>` : ''}
+      ${g.rider ? h`<section class="caja"><h2>Rider técnico</h2><p class="pre">${g.rider}</p></section>` : ''}
+      ${g.hospitality ? h`<section class="caja"><h2>Hospitality</h2><p class="pre">${g.hospitality}</p></section>` : ''}
+      ${g.enlaces?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${g.enlaces.map((l) => safeUrl(l.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(l.url)}">${l.titulo || l.url}</a></li>` : '')}</ul></section>` : ''}
+      ${g.notas ? h`<section class="caja"><h2>Notas</h2><p class="pre">${g.notas}</p></section>` : ''}
+    </div></div>`);
+
+  if ($('#b-salir')) {
+    $('#b-salir').onclick = async () => {
+      if (!await confirmar('Salir de la banda', `Dejarás de ver las hojas de ruta de «${g.nombre}». Para volver necesitarás otra vez el enlace.`, 'Salir', 'danger')) return;
+      try { await salirDeBanda(g); toast('Has salido de la banda'); setTimeout(() => location.reload(), 600); } catch (e) { toast(e.message, 'error'); }
+    };
+  }
+  if (!gest) return;
+
+  // ---- Invitación ----
+  const obtener = async (regenerar = false) => {
+    const url = await enlaceInvitacion(g, regenerar);
+    $('#inv-url').value = url;
+    return url;
+  };
+  $('#b-mostrar').onclick = () => obtener().catch((e) => toast(e.message, 'error'));
+  $('#b-invitar').onclick = () => { $('#invitacion').scrollIntoView({ behavior: 'smooth' }); obtener().catch((e) => toast(e.message, 'error')); };
+  $('#b-copiar').onclick = async () => {
+    const url = $('#inv-url').value || await obtener();
+    try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { $('#inv-url').select(); toast('Selecciona y copia el enlace', 'aviso'); }
+  };
+  $('#b-compartir').onclick = async () => {
+    const url = $('#inv-url').value || await obtener();
+    compartirTexto(`Stage Pilot — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en Stage Pilot. Entra con tu cuenta de Google:\n${url}`);
+  };
+  $('#b-regenerar').onclick = async () => {
+    if (!await confirmar('Cambiar enlace', 'El enlace anterior dejará de funcionar. ¿Crear uno nuevo?', 'Cambiar', 'danger')) return;
+    try { await obtener(true); toast('Enlace nuevo creado'); } catch (e) { toast(e.message, 'error'); }
+  };
+
+  const pintarMiembros = async () => {
+    const box = $('#miembros'); if (!box) return;
+    try {
+      const ms = await miembrosBanda(g);
+      setHTML(box, ms.length ? h`<ul class="contactos">${ms.map((m) => h`<li><strong>${m.nombre || m.id}</strong> <span class="muted">${m.id}</span>
+        <div class="fila-btn"><select class="sel-rol" data-rol="${m.id}" aria-label="Rol">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${(m.rol || 'lector') === k ? 'selected' : ''}>${t}</option>`)}</select>
+        <button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div></li>`)}</ul>`
+        : h`<p class="muted">Nadie se ha unido todavía.</p>`);
+    } catch (e) { setHTML(box, h`<p class="muted">No se pudieron cargar: ${e.message}</p>`); }
+  };
+  pintarMiembros();
+  $('#miembros').onchange = async (e) => {
+    const s = e.target.closest('[data-rol]'); if (!s) return;
+    try { await cambiarRolMiembro(g, s.dataset.rol, s.value); toast(`${s.dataset.rol}: ${ROLES_BANDA[s.value]}`); } catch (er) { toast(er.message, 'error'); pintarMiembros(); }
+  };
+  $('#miembros').onclick = async (e) => {
+    const b = e.target.closest('[data-quitar]'); if (!b) return;
+    if (!await confirmar('Quitar acceso', `${b.dataset.quitar} dejará de ver «${g.nombre}».`, 'Quitar', 'danger')) return;
+    try { await quitarMiembro(g, b.dataset.quitar); toast('Acceso retirado'); pintarMiembros(); } catch (er) { toast(er.message, 'error'); }
+  };
+
+  $('#b-borrar').onclick = async () => {
+    const n = state.eventos.filter((e) => e.grupoId === id).length;
+    if (!await confirmar('Borrar banda', `Se borrará «${g.nombre}»${n ? `, sus ${n} hoja(s) de ruta` : ''} y el acceso de sus miembros. No se puede deshacer.`, 'Borrar', 'danger')) return;
+    try { await borrarGrupo(g); toast('Banda borrada'); ir('/grupos'); } catch (e) { toast(e.message, 'error'); }
+  };
+}
+
+export function editar(id, _p, main = $('#vista')) {
+  const g = id ? state.grupos[id] : { color: '#ff5a1f', oficinaId: state.vista };
+  if (!g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  const permitido = id ? puedeEditar(g) : (state.oficinas[g.oficinaId] && editaOf(g.oficinaId));
+  if (!permitido) { setHTML(main, h`<div class="vacio">${id ? 'No tienes permiso para editar esta banda.' : 'Elige una oficina en la que puedas crear bandas (selector de arriba).'}</div>`); return; }
+  setHTML(main, h`<div class="pagina">
+    <a href="#${id ? '/grupo/' + id : '/grupos'}" class="volver">${ico('atras')} Cancelar</a>
+    <h1 class="titulo">${id ? 'Editar banda' : 'Nueva banda'}</h1>
+    <p class="muted">Oficina: <strong>${state.oficinas[g.oficinaId]?.nombre || g.oficinaNombre || ''}</strong></p>
+    <form id="f-gr" class="form" novalidate>
+      <fieldset><legend>Datos</legend><div class="campos">
+        ${campo('Nombre *', 'nombre', g.nombre)}${campo('Estilo', 'estilo', g.estilo)}
+        ${campo('Color', 'color', g.color || '#ff5a1f', { type: 'color' })}
+        ${campo('Contacto principal (manager, tour manager…)', 'contacto', g.contacto, { type: 'textarea', full: true, rows: 2 })}
+      </div></fieldset>
+      <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}</fieldset>
+      <fieldset><legend>Técnico y hospitality</legend><div class="campos">
+        ${campo('Rider técnico (resumen)', 'rider', g.rider, { type: 'textarea', full: true, rows: 4 })}
+        ${campo('Hospitality', 'hospitality', g.hospitality, { type: 'textarea', full: true, rows: 3 })}
+      </div></fieldset>
+      <fieldset><legend>Documentos (enlaces a Drive, Dropbox…)</legend>${listaEd('enlaces', g.enlaces || [], '+ Añadir enlace')}</fieldset>
+      <fieldset><legend>Notas</legend>${campo('Notas', 'notas', g.notas, { type: 'textarea', full: true })}</fieldset>
+      <div class="barra-guardar"><a class="btn ghost" href="#${id ? '/grupo/' + id : '/grupos'}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar</span></button></div>
+    </form></div>`);
+  const form = $('#f-gr');
+  activarListas(form);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = leerFormulario(form);
+    if (!d.nombre) return toast('Pon el nombre de la banda', 'error');
+    d.enlaces = (d.enlaces || []).filter((l) => safeUrl(l.url)).map((l) => ({ ...l, url: safeUrl(l.url) }));
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try { const nid = await guardarGrupo(g.oficinaId, id, d); toast('Banda guardada'); ir('/grupo/' + nid); }
+    catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }
+  };
+}

@@ -1,0 +1,146 @@
+// MODO DEMO: base de datos simulada en el navegador, con las MISMAS reglas de permisos que firestore.rules
+// (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
+import { semilla } from './datos.js';
+
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.3';
+function cargar() {
+  try {
+    const t = localStorage.getItem(KEY);
+    if (t) {
+      const m = new Map(Object.entries(JSON.parse(t)));
+      // Nueva versión de la demo: se añaden los datos de ejemplo nuevos sin tocar lo que ya hayas cambiado
+      if (localStorage.getItem(KEY_VER) !== VER_DATOS) {
+        Object.entries(semilla()).forEach(([k, v]) => { if (!m.has(k)) m.set(k, v); });
+        localStorage.setItem(KEY_VER, VER_DATOS);
+        localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(m)));
+      }
+      return m;
+    }
+    localStorage.setItem(KEY_VER, VER_DATOS);
+  } catch { /* sin almacenamiento */ }
+  return new Map(Object.entries(semilla()));
+}
+const S = window.__db ||= cargar();
+function persistir() { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(S))); } catch { /* sin almacenamiento */ } }
+export function reiniciarDemo() { try { ['sp.demo.db', 'sp.demo.user', 'mt.invitacion'].forEach((k) => localStorage.removeItem(k)); } catch { /* */ } location.reload(); }
+window.__spReiniciar = reiniciarDemo;
+
+const subs = new Set();
+let n = 0;
+const SUPER = ['admin@demo.stagepilot'];
+const yo = () => (window.__auth?.currentUser?.email || '').toLowerCase();
+const denied = () => Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
+
+function puede(op, path, data) {
+  const e = yo(), sup = SUPER.includes(e), p = path.split('/');
+  const rolOf = (o) => S.get(`oficinas/${o}/staff/${e}`)?.rol;
+  const veOf = (o) => sup || S.has(`oficinas/${o}/staff/${e}`);
+  const editaOf = (o) => sup || ['responsable', 'editor'].includes(rolOf(o));
+  const respOf = (o) => sup || rolOf(o) === 'responsable';
+  const enBanda = (o, g) => S.has(`oficinas/${o}/grupos/${g}/lectores/${e}`);
+  const editaBanda = (o, g) => editaOf(o) || S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`)?.rol === 'editor';
+  const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
+  if (p[0] === 'staffIdx') {
+    if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
+    if (op === 'delete') return respOf(S.get(path)?.oficina);
+    return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
+  }
+  if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
+  if (p[0] !== 'oficinas') return false;
+  const o = p[1];
+  if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
+  if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) : respOf(o) && okRolOf(data.rol) && data.email === p[3];
+  if (p[2] === 'rutas' || p[2] === 'directorio') return lee ? veOf(o) : editaOf(o);
+  if (p[2] === 'grupos') {
+    const g = p[3];
+    if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOf(o);
+    if (p[4] === 'privado') return editaOf(o);
+    if (p[4] === 'lectores') {
+      if (lee) return veOf(o) || p[5] === e;
+      if (op === 'delete') return editaOf(o) || p[5] === e;
+      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol));
+      const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
+      return p[5] === e && !!inv && data?.token === inv.token;
+    }
+    if (p[4] === 'eventos') {
+      if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : editaBanda(o, g);
+      return editaOf(o);
+    }
+  }
+  return false;
+}
+
+export const initializeFirestore = () => ({});
+export const getFirestore = () => ({});
+export const persistentLocalCache = () => ({});
+export const persistentMultipleTabManager = () => ({});
+export const serverTimestamp = () => ({ seconds: Math.floor(Date.now() / 1000) });
+export const arrayUnion = (...v) => ({ __union: v });
+export const arrayRemove = (...v) => ({ __remove: v });
+export function collection(db, ...p) { return { kind: 'col', path: p.join('/') }; }
+export function doc(a, ...p) {
+  if (a && a.kind === 'col') { const path = a.path + '/' + ('d' + Date.now().toString(36) + (++n)); return { kind: 'doc', path, id: path.split('/').pop() }; }
+  const path = p.join('/');
+  return { kind: 'doc', path, id: path.split('/').pop() };
+}
+export function where(f, op, v) { return { f, op, v }; }
+export function query(col, ...w) { return { kind: 'q', path: col.path, w }; }
+const ts = (v) => (v && typeof v === 'object' && 'seconds' in v ? { ...v, toDate: () => new Date(v.seconds * 1000) } : v);
+const snapDoc = (path) => ({
+  id: path.split('/').pop(), ref: { kind: 'doc', path, id: path.split('/').pop() }, exists: () => S.has(path),
+  data: () => { if (!S.has(path)) return undefined; const d = structuredClone(S.get(path)); d.updatedAt = ts(d.updatedAt); return d; }
+});
+function docsOf(t) {
+  const pre = t.path + '/';
+  let ds = [...S.keys()].filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map(snapDoc);
+  (t.w || []).forEach((w) => { if (w.op === '==') ds = ds.filter((d) => d.data()[w.f] === w.v); });
+  return { docs: ds };
+}
+function fire() { persistir(); subs.forEach((s) => s()); }
+export function onSnapshot(t, cb, onErr) {
+  const run = () => {
+    if (!puede('read', t.kind === 'doc' ? t.path : t.path)) { subs.delete(run); onErr && onErr(denied()); return; }
+    cb(t.kind === 'doc' ? snapDoc(t.path) : docsOf(t));
+  };
+  subs.add(run); setTimeout(run, 5); return () => subs.delete(run);
+}
+export async function getDoc(r) { if (!puede('read', r.path)) throw denied(); return snapDoc(r.path); }
+export async function getDocs(c) {
+  if (c.kind === 'q' && c.path === 'staffIdx') {
+    if (!(SUPER.includes(yo()) || c.w.some((w) => w.f === 'email' && w.v === yo()))) throw denied();
+    return docsOf(c);
+  }
+  if (!puede('read', c.path)) throw denied();
+  return docsOf(c);
+}
+function aplicar(prev, d) {
+  const out = { ...(prev || {}) };
+  for (const [k, v] of Object.entries(d)) {
+    if (v && v.__union) out[k] = [...new Set([...(out[k] || []), ...v.__union])];
+    else if (v && v.__remove) out[k] = (out[k] || []).filter((x) => !v.__remove.includes(x));
+    else if (v && typeof v === 'object' && 'toDate' in v) out[k] = { seconds: v.seconds };
+    else out[k] = v;
+  }
+  return out;
+}
+export async function setDoc(r, d, o) {
+  const op = S.has(r.path) ? 'update' : 'create';
+  const nuevo = o?.merge ? aplicar(S.get(r.path), d) : aplicar({}, d);
+  if (!puede(op, r.path, nuevo)) throw denied();
+  S.set(r.path, nuevo); fire();
+}
+export async function updateDoc(r, d) {
+  if (!S.has(r.path)) throw Object.assign(new Error('No existe'), { code: 'not-found' });
+  const nuevo = aplicar(S.get(r.path), d);
+  if (!puede('update', r.path, nuevo)) throw denied();
+  S.set(r.path, nuevo); fire();
+}
+export async function deleteDoc(r) { if (!S.has(r.path)) return; if (!puede('delete', r.path)) throw denied(); S.delete(r.path); fire(); }
+export function writeBatch() {
+  const ops = [];
+  return { update: (r, d) => { ops.push([r, d]); }, commit: async () => {
+    for (const [r, d] of ops) if (!puede('update', r.path, aplicar(S.get(r.path), d))) throw denied();
+    for (const [r, d] of ops) S.set(r.path, aplicar(S.get(r.path), d));
+    fire();
+  } };
+}

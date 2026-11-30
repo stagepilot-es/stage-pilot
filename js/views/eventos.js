@@ -1,0 +1,382 @@
+// Hojas de ruta: listado, ficha y edición
+import { h, setHTML, $, $$, toast, confirmar, modal, ir, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
+import { ico } from '../iconos.js';
+import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas } from '../db.js';
+import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO } from '../catalogos.js';
+import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
+import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar } from '../geo.js';
+import { textoHoja, icsEvento, imprimir } from '../export.js';
+import { CAT_DIR_UNO } from '../catalogos.js';
+
+const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false });
+const colorGrupo = (ev) => state.grupos[ev.grupoId]?.color || 'var(--acento)';
+const nombresGrupos = (ev) => [state.grupos[ev.grupoId]?.nombre].filter(Boolean);
+const puedeCrear = () => gruposVisibles().some(puedeEditar);
+
+// =================== LISTADO ===================
+export function lista(_, __, main) {
+  const grupos = gruposVisibles();
+  if (filtros.grupo && !state.grupos[filtros.grupo]) filtros.grupo = '';
+  const hoy = todayISO();
+  const t = normaliza(filtros.texto);
+  const evs = eventosVisibles().filter((e) =>
+    (filtros.pasados || (e.fecha || '') >= hoy) &&
+    (!filtros.grupo || e.grupoId === filtros.grupo) &&
+    (!filtros.estado || e.estado === filtros.estado) &&
+    (!filtros.tipo || e.tipo === filtros.tipo) &&
+    (!t || normaliza([e.titulo, e.ciudad, e.venue?.nombre, ...nombresGrupos(e)].join(' ')).includes(t)));
+  if (filtros.pasados) evs.reverse(); // con pasados: lo más reciente arriba
+
+  const porMes = [];
+  evs.forEach((e) => {
+    const m = (e.fecha || '').slice(0, 7);
+    if (!porMes.length || porMes.at(-1).m !== m) porMes.push({ m, fecha: e.fecha, items: [] });
+    porMes.at(-1).items.push(e);
+  });
+
+  setHTML(main, h`<div class="pagina">
+    <div class="titulo-fila"><h1 class="titulo">Hojas de ruta</h1>
+      ${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}</div>
+    <div class="filtros">
+      <label class="buscador">${ico('buscar')}<input id="f-texto" type="search" placeholder="Buscar ciudad, recinto, banda…" value="${filtros.texto}"></label>
+      ${grupos.length > 1 ? h`<select id="f-grupo"><option value="">Todas las bandas</option>${grupos.map((g) => h`<option value="${g.id}" ${filtros.grupo === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select>` : ''}
+      <select id="f-tipo"><option value="">Todos los tipos</option>${Object.entries(TIPOS_DIA).map(([k, v]) => h`<option value="${k}" ${filtros.tipo === k ? 'selected' : ''}>${v}</option>`)}</select>
+      <select id="f-estado"><option value="">Todos los estados</option>${Object.entries(ESTADOS).map(([k, v]) => h`<option value="${k}" ${filtros.estado === k ? 'selected' : ''}>${v}</option>`)}</select>
+      <label class="chk"><input type="checkbox" id="f-pasados" ${filtros.pasados ? 'checked' : ''}> Ver pasados</label>
+    </div>
+    ${!state.listo ? h`<div class="vacio">Cargando…</div>` :
+      !evs.length ? h`<div class="vacio">${ico('eventos', 'xl')}<p>No hay hojas de ruta${filtros.pasados ? '' : ' próximas'}.</p>${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">Crear la primera</a>` : !enVistaLector() && editaOf(state.vista) ? h`<a class="btn primary" href="#/grupo/nuevo">Crea primero una banda</a>` : ''}</div>` :
+      porMes.map((g) => h`<section class="mes"><h2 class="mes-tit">${fmtMes(g.fecha)}</h2>
+        <div class="tarjetas">${g.items.map(tarjeta)}</div></section>`)}
+  </div>`);
+
+  const guardar = () => { store.set('filtrosEventos', filtros); lista(_, __, main); };
+  $('#f-texto').addEventListener('input', (e) => { filtros.texto = e.target.value; clearTimeout(lista._t); lista._t = setTimeout(() => { guardar(); const i = $('#f-texto'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); });
+  if ($('#f-grupo')) $('#f-grupo').onchange = (e) => { filtros.grupo = e.target.value; guardar(); };
+  $('#f-tipo').onchange = (e) => { filtros.tipo = e.target.value; guardar(); };
+  $('#f-estado').onchange = (e) => { filtros.estado = e.target.value; guardar(); };
+  $('#f-pasados').onchange = (e) => { filtros.pasados = e.target.checked; guardar(); };
+}
+
+function tarjeta(e) {
+  const temp = estadoTemporal(e.fecha);
+  const show = (e.horario || []).find((x) => /show|concierto|actuaci/i.test(x.actividad || ''));
+  return h`<a class="tarjeta t-${temp} e-${e.estado || 'confirmado'}" href="#/evento/${e.id}" style="--gc:${colorGrupo(e)}">
+    <div class="fecha-bloque"><small>${diaSemana(e.fecha)}</small><strong>${diaNum(e.fecha)}</strong><small>${mesCorto(e.fecha)}</small></div>
+    <div class="t-cuerpo">
+      <div class="t-top"><span class="badge">${TIPOS_DIA[e.tipo] || 'Evento'}</span>
+        ${e.estado && e.estado !== 'confirmado' ? h`<span class="badge b-${e.estado}">${ESTADOS[e.estado]}</span>` : ''}
+        ${temp === 'hoy' ? h`<span class="badge b-hoy">HOY</span>` : ''}</div>
+      <h3>${e.titulo || 'Sin título'}</h3>
+      <p>${[e.venue?.nombre, e.ciudad].filter(Boolean).join(' · ')}</p>
+      <p class="t-grupos">${nombresGrupos(e).join(' · ')}${show?.hora ? h` <span class="t-hora">Show ${show.hora}</span>` : ''}</p>
+    </div>
+  </a>`;
+}
+
+// =================== FICHA ===================
+export async function detalle(id, _p, main = $('#vista')) {
+  const ev = state.eventos.find((e) => e.id === id);
+  if (!ev) {
+    setHTML(main, h`<div class="vacio">${state.listo ? 'Esta hoja de ruta no existe o no tienes acceso.' : 'Cargando…'}<br><a href="#/eventos">Volver</a></div>`);
+    return;
+  }
+  const v = ev.venue || {}, p = ev.promotor || {}, ho = ev.hotel || {};
+  const dirVenue = [v.nombre, v.direccion, ev.ciudad].filter(Boolean).join(', ');
+  const dirHotel = [ho.nombre, ho.direccion].filter(Boolean).join(', ');
+  const tel = (t) => t ? h`<a href="${telHref(t)}" class="link-ico">${ico('tel')}${t}</a>` : '';
+  const mail = (m) => m ? h`<a href="mailto:${m}" class="link-ico">${ico('mail')}${m}</a>` : '';
+  const dato = (k, val) => val ? h`<div class="dato"><span>${k}</span><div>${val}</div></div>` : '';
+
+  setHTML(main, h`<div class="pagina ficha" style="--gc:${colorGrupo(ev)}">
+    <a href="#/eventos" class="volver">${ico('atras')} Hojas de ruta</a>
+    <header class="ficha-cab">
+      <div class="fecha-bloque grande"><small>${diaSemana(ev.fecha)}</small><strong>${diaNum(ev.fecha)}</strong><small>${mesCorto(ev.fecha)}</small></div>
+      <div>
+        <div class="t-top"><span class="badge">${TIPOS_DIA[ev.tipo] || 'Evento'}</span><span class="badge b-${ev.estado || 'confirmado'}">${ESTADOS[ev.estado || 'confirmado']}</span></div>
+        <h1>${ev.titulo || 'Sin título'}</h1>
+        <p class="sub">${fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${ev.ciudad ? ' · ' + ev.ciudad : ''}</p>
+        <p class="grupos-chips">${state.grupos[ev.grupoId] ? h`<a href="#/grupo/${ev.grupoId}" class="chip" style="--gc:${colorGrupo(ev)}">${state.grupos[ev.grupoId].nombre}</a>` : ''}</p>
+      </div>
+    </header>
+
+    <div class="acciones">
+      ${puedeEditar(ev) ? h`<a class="btn primary" href="#/evento/${ev.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
+      <button class="btn" data-acc="compartir" type="button">${ico('compartir')}<span>Compartir</span></button>
+      <button class="btn" data-acc="imprimir" type="button">${ico('imprimir')}<span>PDF / Imprimir</span></button>
+      <button class="btn" data-acc="ics" type="button">${ico('calendario')}<span>Calendario</span></button>
+      <a class="btn" href="#/lugares?ev=${ev.id}">${ico('lugares')}<span>Cerca</span></a>
+      ${puedeEditar(ev) ? h`<button class="btn" data-acc="duplicar" type="button">${ico('copiar')}<span>Duplicar</span></button>
+        <button class="btn danger" data-acc="borrar" type="button">${ico('borrar')}<span>Borrar</span></button>` : ''}
+    </div>
+
+    <div class="rejilla">
+      ${ev.horario?.length ? h`<section class="caja c-horario"><h2>Horario</h2>
+        <ol class="horario">${ev.horario.map((x) => h`<li class="${/show/i.test(x.actividad || '') ? 'destacado' : ''}"><time>${x.hora || '—'}</time><span>${x.actividad}</span></li>`)}</ol></section>` : ''}
+
+      ${dirVenue ? h`<section class="caja"><h2>Recinto</h2>
+        ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion)}${dato('Aforo', v.aforo)}
+        ${dato('Carga / descarga', v.carga)}${dato('Parking', v.parking)}${dato('Wifi', v.wifi)}${dato('Contacto', v.contacto)}
+        ${v.direccion || v.nombre ? h`${window.__SP_DEMO ? h`<div class="mapa-demo">Aquí se verá el mapa de Google Maps (en la vista previa no se pueden cargar mapas)</div>` : h`<iframe class="mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa" src="${gmapsEmbed(dirVenue)}"></iframe>`}
+        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirVenue)}">${ico('mapa')} Google Maps</a>
+        ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
+      </section>` : ''}
+
+      ${p.nombre || p.telefono || p.email ? h`<section class="caja"><h2>Promotor / organización</h2>${dato('Nombre', p.nombre)}${dato('Teléfono', tel(p.telefono))}${dato('Email', mail(p.email))}</section>` : ''}
+
+      ${ev.viajes?.length ? h`<section class="caja ancha"><h2>Viajes</h2>
+        <div class="viajes">${ev.viajes.map((x) => h`<div class="viaje">
+          <div class="v-tipo">${ico('viajes')}<strong>${TIPOS_VIAJE[x.tipo] || x.tipo}</strong>${x.fecha ? h`<small>${fmtFecha(x.fecha, { day: 'numeric', month: 'short' })}</small>` : ''}</div>
+          <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
+          <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(' · ')}</div>
+          ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
+          ${x.origen && x.destino && ['furgoneta', 'coche', 'bus'].includes(x.tipo) ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino)}">${ico('mapa')} Ruta</a>` : ''}
+        </div>`)}</div></section>` : ''}
+
+      ${ho.nombre ? h`<section class="caja"><h2>Hotel</h2>
+        ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion)}${dato('Teléfono', tel(ho.telefono))}
+        ${dato('Check-in', ho.checkin)}${dato('Check-out', ho.checkout)}${dato('Localizador', ho.localizador)}
+        ${ev.habitaciones?.length ? h`<h3>Habitaciones</h3><ul class="simple">${ev.habitaciones.map((r) => h`<li><strong>${r.tipo}</strong> ${r.nombre}</li>`)}</ul>` : ''}
+        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a></div>
+      </section>` : ''}
+
+      ${ev.catering ? h`<section class="caja"><h2>Catering / dietas</h2><p class="pre">${ev.catering}</p></section>` : ''}
+      ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
+      ${ev.merch ? h`<section class="caja"><h2>Merchandising</h2><p class="pre">${ev.merch}</p></section>` : ''}
+
+      ${ev.invitados?.length ? h`<section class="caja"><h2>Lista de invitados</h2>
+        <ul class="simple">${ev.invitados.map((i) => h`<li>${i.nombre}${i.plazas ? h` <span class="muted">+${i.plazas}</span>` : ''}</li>`)}</ul>
+        <p class="muted">Total plazas: ${ev.invitados.reduce((s, i) => s + (Number(i.plazas) || 1), 0)}</p></section>` : ''}
+
+      ${ev.contactos?.length ? h`<section class="caja"><h2>Contactos del día</h2>
+        <ul class="contactos">${ev.contactos.map((c) => h`<li><strong>${c.nombre}</strong>${c.funcion ? h` <span class="muted">${c.funcion}</span>` : ''}<div>${tel(c.telefono)} ${mail(c.email)}</div></li>`)}</ul></section>` : ''}
+
+      ${ev.lugares?.length ? h`<section class="caja"><h2>Lugares guardados</h2>
+        <ul class="contactos">${ev.lugares.map((l) => h`<li><strong>${l.nombre}</strong> <span class="muted">${l.categoria}</span><div><a target="_blank" rel="noopener" class="link-ico" href="${safeUrl(gmapsLugar(l))}">${ico('mapa')}${l.direccion || 'Ver en Google Maps'}</a></div></li>`)}</ul></section>` : ''}
+
+      ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
+      ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
+    </div>
+    <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
+  </div>`);
+
+  main.querySelector('.acciones').onclick = async (e) => {
+    const b = e.target.closest('[data-acc]'); if (!b) return;
+    const acc = b.dataset.acc;
+    if (acc === 'compartir') compartirTexto(ev.titulo, textoHoja(ev));
+    if (acc === 'imprimir') imprimir(ev);
+    if (acc === 'ics') compartirArchivo(`${ev.fecha}-${normaliza(ev.titulo || 'evento').replace(/[^a-z0-9]+/g, '-')}.ics`, icsEvento(ev), 'text/calendar');
+    if (acc === 'duplicar') ir(`/evento/nuevo?copia=${ev.id}`);
+    if (acc === 'borrar' && await confirmar('Borrar hoja de ruta', `¿Seguro que quieres borrar «${ev.titulo || 'este evento'}»? No se puede deshacer.`, 'Borrar', 'danger')) {
+      try { await borrarEvento(ev); toast('Hoja de ruta borrada'); ir('/eventos'); } catch (er) { toast('No se pudo borrar: ' + er.message, 'error'); }
+    }
+  };
+
+  if (gestiona(ev)) {
+    try {
+      const fz = await leerFinanzas(ev);
+      const box = $('#finanzas'); if (!box || !location.hash.endsWith(ev.id)) return;
+      const gastos = fz?.gastos || [];
+      const totalG = gastos.reduce((s, g) => s + (Number(g.importe) || 0), 0);
+      setHTML(box, h`<h2>🔒 Finanzas (solo producción)</h2>${!fz ? h`<p class="muted">Sin datos económicos.</p>` : h`
+        ${dato('Caché', fz.cache ? fmtEuro(fz.cache) : '')}${dato('Condiciones', fz.condiciones)}
+        ${gastos.length ? h`<table class="tabla"><tbody>${gastos.map((g) => h`<tr><td>${g.concepto}</td><td class="num">${fmtEuro(g.importe)}</td></tr>`)}</tbody>
+          <tfoot><tr><th>Total gastos</th><th class="num">${fmtEuro(totalG)}</th></tr>
+          ${fz.cache ? h`<tr><th>Resultado</th><th class="num">${fmtEuro((Number(fz.cache) || 0) - totalG)}</th></tr>` : ''}</tfoot></table>` : ''}
+        ${fz.notas ? h`<p class="pre">${fz.notas}</p>` : ''}`}`);
+    } catch (e) { console.warn(e); }
+  }
+}
+
+// =================== EDICIÓN ===================
+export async function editar(id, params = {}, main = $('#vista')) {
+  const copia = params.copia ? state.eventos.find((e) => e.id === params.copia) : null;
+  const orig = id ? state.eventos.find((e) => e.id === id) : copia;
+  if (id && !orig) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado' : 'Cargando…'}</div>`); return; }
+  if (orig && !puedeEditar(orig)) { ir('/evento/' + orig.id); return; }
+  const bandas = Object.values(state.grupos).filter(puedeEditar)
+    .filter((g) => !orig || g.oficinaId === orig.oficinaId || gruposVisibles().includes(g))
+    .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+  const visibles = new Set(gruposVisibles().map((g) => g.id));
+  const bandasSel = bandas.filter((g) => visibles.has(g.id) || g.id === orig?.grupoId);
+  if (!bandasSel.length) { setHTML(main, h`<div class="vacio">Primero crea una banda en esta oficina.<br><a class="btn primary" href="#/grupo/nuevo">Crear banda</a></div>`); return; }
+  const ev = orig ? structuredClone({ ...orig, id: undefined, updatedAt: undefined, createdAt: undefined })
+    : { fecha: params.fecha || todayISO(), tipo: 'concierto', estado: 'confirmado', grupoId: params.grupo || (bandasSel.length === 1 ? bandasSel[0].id : '') };
+  if (copia) ev.titulo = (ev.titulo || '') + ' (copia)';
+  // Nueva hoja desde una ficha del directorio
+  const desdeDir = params.dir ? Object.values(state.directorio).flat().find((x) => x.id === params.dir) : null;
+  if (desdeDir && !orig) aplicarDir(ev, desdeDir);
+  let fz = orig ? await leerFinanzas(orig) : null;
+  const verFz = editaOf(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista));
+  fz = fz || {};
+  const v = ev.venue || {}, p = ev.promotor || {}, ho = ev.hotel || {};
+
+  setHTML(main, h`<div class="pagina">
+    <a href="#${id ? '/evento/' + id : '/eventos'}" class="volver">${ico('atras')} Cancelar</a>
+    <h1 class="titulo">${id ? 'Editar hoja de ruta' : copia ? 'Duplicar hoja de ruta' : 'Nueva hoja de ruta'}</h1>
+    <form id="f-ev" class="form" novalidate>
+      <fieldset><legend>General</legend><div class="campos">
+        <label class="campo"><span>Banda *</span><select name="grupoId"><option value="">— Elegir banda —</option>${bandasSel.map((g) => h`<option value="${g.id}" ${ev.grupoId === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select></label>
+        ${campo('Título *', 'titulo', ev.titulo, { ph: 'p. ej. Gira 2026 — Sala X', full: true })}
+        ${campo('Fecha *', 'fecha', ev.fecha, { type: 'date' })}
+        ${campo('Ciudad', 'ciudad', ev.ciudad)}
+        ${campo('Tipo de día', 'tipo', ev.tipo, { type: 'select', opts: TIPOS_DIA })}
+        ${campo('Estado', 'estado', ev.estado, { type: 'select', opts: ESTADOS })}
+      </div>
+      <p class="muted mini">Solo los miembros de la banda elegida (y su oficina) verán esta hoja de ruta. Para un festival con varias bandas, crea la hoja en una y usa «Duplicar» para las demás.</p></fieldset>
+      <fieldset><legend>Recinto</legend><div class="campos">
+        ${campo('Nombre del recinto', 'venue.nombre', v.nombre)}
+        ${campo('Dirección', 'venue.direccion', v.direccion, { full: true })}
+        ${campo('Aforo', 'venue.aforo', v.aforo)}
+        ${campo('Contacto del recinto', 'venue.contacto', v.contacto)}
+        ${campo('Carga / descarga', 'venue.carga', v.carga, { ph: 'Muelle, horario, altura…' })}
+        ${campo('Parking', 'venue.parking', v.parking)}
+        ${campo('Wifi', 'venue.wifi', v.wifi)}
+      </div><input type="hidden" name="venue.lat" value="${v.lat ?? ''}"><input type="hidden" name="venue.lng" value="${v.lng ?? ''}">
+      <input type="hidden" name="venue.dirId" value="${v.dirId || ''}">
+      ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="venue">${ico('directorio')} Elegir del directorio</button> ` : ''}<button type="button" class="btn sm" id="b-localizar">${ico('ubicacion')} Localizar en el mapa</button> <small class="muted" id="loc-txt">${v.lat ? 'Ubicación guardada ✓' : 'Sirve para buscar lugares cerca y calcular la gira'}</small>
+      </fieldset>
+
+      <fieldset><legend>Promotor / organización</legend><div class="campos">
+        ${campo('Nombre', 'promotor.nombre', p.nombre)}${campo('Teléfono', 'promotor.telefono', p.telefono, { type: 'tel' })}${campo('Email', 'promotor.email', p.email, { type: 'email' })}
+      </div></fieldset>
+
+      <fieldset><legend>Horario del día</legend>
+        ${listaEd('horario', ev.horario || [], '+ Añadir hora')}
+        <button type="button" class="btn ghost sm" id="b-plantilla">Usar plantilla de concierto</button>
+      </fieldset>
+
+      <fieldset><legend>Viajes</legend>${listaEd('viajes', ev.viajes || [], '+ Añadir tramo')}
+        <p class="muted">Consejo: calcula kilómetros y tiempos en «Viajes» y añade el tramo desde allí, o importa vuelos y trenes desde Gmail.</p></fieldset>
+
+      <fieldset><legend>Hotel</legend><div class="campos">
+        ${campo('Hotel', 'hotel.nombre', ho.nombre)}${campo('Dirección', 'hotel.direccion', ho.direccion, { full: true })}
+        ${campo('Teléfono', 'hotel.telefono', ho.telefono, { type: 'tel' })}${campo('Localizador', 'hotel.localizador', ho.localizador)}
+        ${campo('Check-in', 'hotel.checkin', ho.checkin, { ph: 'p. ej. 14:00' })}${campo('Check-out', 'hotel.checkout', ho.checkout, { ph: 'p. ej. 12:00' })}
+      </div><input type="hidden" name="hotel.dirId" value="${ho.dirId || ''}">
+      ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="hotel">${ico('directorio')} Elegir hotel del directorio</button>` : ''}
+      <h3 class="sub3">Habitaciones (rooming list)</h3>${listaEd('habitaciones', ev.habitaciones || [], '+ Añadir habitación')}</fieldset>
+
+      <fieldset><legend>Producción</legend><div class="campos">
+        ${campo('Catering / dietas', 'catering', ev.catering, { type: 'textarea', full: true })}
+        ${campo('Backline', 'backline', ev.backline, { type: 'textarea', full: true })}
+        ${campo('Merchandising', 'merch', ev.merch, { type: 'textarea', full: true, rows: 2 })}
+      </div></fieldset>
+
+      <fieldset><legend>Lista de invitados</legend>${listaEd('invitados', ev.invitados || [], '+ Añadir invitado')}</fieldset>
+      <fieldset><legend>Contactos del día</legend>${listaEd('contactos', ev.contactos || [], '+ Añadir contacto')}</fieldset>
+      <fieldset><legend>Lugares guardados</legend>${listaEd('lugares', ev.lugares || [], '+ Añadir lugar')}</fieldset>
+      <fieldset><legend>Notas</legend>${campo('Notas generales', 'notas', ev.notas, { type: 'textarea', full: true, rows: 4 })}</fieldset>
+
+      ${verFz ? h`<fieldset class="privado"><legend>🔒 Finanzas — solo producción (los grupos no lo ven)</legend><div class="campos">
+        ${campo('Caché (€)', 'fz.cache', fz.cache ?? '', { type: 'number' })}
+        ${campo('Condiciones', 'fz.condiciones', fz.condiciones, { ph: 'Fijo, porcentaje, taquilla…' })}
+      </div>${listaEd('gastos', fz.gastos || [], '+ Añadir gasto')}
+      ${campo('Notas privadas', 'fz.notas', fz.notas, { type: 'textarea', full: true, rows: 2 })}</fieldset>` : ''}
+
+      <div class="barra-guardar"><a class="btn ghost" href="#${id ? '/evento/' + id : '/eventos'}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar</span></button></div>
+    </form></div>`);
+
+  const form = $('#f-ev');
+  activarListas(form);
+
+  form.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-dir]'); if (!b) return;
+    const esHotel = b.dataset.dir === 'hotel';
+    const f = await elegirDelDirectorio(esHotel ? ['hotel'] : ['sala', 'festival', 'ensayo', 'otro']);
+    if (!f) return;
+    const set = (n, val) => { if (form.elements[n] && val !== undefined && val !== null && String(val) !== '') form.elements[n].value = val; };
+    if (esHotel) {
+      set('hotel.nombre', f.nombre); set('hotel.direccion', [f.direccion, f.ciudad].filter(Boolean).join(', ')); set('hotel.telefono', f.telefono); form.elements['hotel.dirId'].value = f.id;
+    } else {
+      set('venue.nombre', f.nombre); set('venue.direccion', f.direccion); set('ciudad', f.ciudad); set('venue.aforo', f.aforo); set('venue.contacto', [f.contacto, f.telefono].filter(Boolean).join(' · '));
+      if (f.tecnica) set('venue.carga', f.tecnica.slice(0, 300));
+      set('venue.lat', f.lat); set('venue.lng', f.lng); form.elements['venue.dirId'].value = f.id;
+      if (f.lat) $('#loc-txt').textContent = 'Ubicación guardada ✓';
+    }
+    toast(`Datos de «${f.nombre}» copiados`);
+  });
+
+  $('#b-plantilla').onclick = () => añadirFilas(form, 'horario', PLANTILLA_HORARIO.map(([hora, actividad]) => ({ hora, actividad })));
+
+  $('#b-localizar').onclick = async () => {
+    const q = [form.elements['venue.nombre'].value, form.elements['venue.direccion'].value, form.elements.ciudad.value].filter(Boolean).join(', ');
+    if (!q) return toast('Escribe primero el recinto, la dirección o la ciudad', 'error');
+    try {
+      $('#loc-txt').textContent = 'Buscando…';
+      let res = await geocodificar(q);
+      if (!res.length && form.elements['venue.direccion'].value) res = await geocodificar([form.elements['venue.direccion'].value, form.elements.ciudad.value].filter(Boolean).join(', '));
+      if (!res.length) { $('#loc-txt').textContent = 'No encontrado. Prueba con la dirección exacta.'; return; }
+      let elegido = res[0];
+      if (res.length > 1) {
+        elegido = await modal({
+          titulo: '¿Cuál es?',
+          cuerpo: h`<div class="opciones">${res.map((r, i) => h`<label class="opcion"><input type="radio" name="op" value="${i}" ${i === 0 ? 'checked' : ''}> ${r.nombre}</label>`)}</div>`,
+          botones: [{ txt: 'Cancelar', val: null }, { txt: 'Elegir', val: (w) => res[+(w.querySelector('input[name=op]:checked')?.value || 0)] }]
+        });
+        if (!elegido) { $('#loc-txt').textContent = ''; return; }
+      }
+      form.elements['venue.lat'].value = elegido.lat; form.elements['venue.lng'].value = elegido.lng;
+      $('#loc-txt').textContent = 'Ubicación guardada ✓ ' + elegido.corto;
+    } catch (e) { $('#loc-txt').textContent = e.message; }
+  };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = leerFormulario(form);
+    if (!d.grupoId) return toast('Elige la banda', 'error');
+    if (!d.titulo) return toast('Pon un título', 'error');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
+    d.venue.lat = d.venue.lat === '' ? null : Number(d.venue.lat);
+    d.venue.lng = d.venue.lng === '' ? null : Number(d.venue.lng);
+    const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, notas: d.fz.notas, gastos: d.gastos || [] } : null;
+    delete d.fz; delete d.gastos;
+    // Solo los campos conocidos (evita guardar basura)
+    const permitidos = ['titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas'];
+    const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const nuevoId = await guardarEvento(id ? orig : null, d.grupoId, limpio, fzData);
+      toast('Hoja de ruta guardada');
+      ir('/evento/' + nuevoId);
+    } catch (er) {
+      console.error(er); toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false;
+    }
+  };
+}
+
+// ---------- Directorio ----------
+function dirDisponible() { return !enVistaLector() && editaOf(state.vista) && (state.directorio[state.vista] || []).length > 0; }
+function aplicarDir(ev, f) {
+  if (f.categoria === 'hotel') ev.hotel = { nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), telefono: f.telefono || '', dirId: f.id };
+  else {
+    ev.venue = { nombre: f.nombre, direccion: f.direccion || '', aforo: f.aforo || '', contacto: [f.contacto, f.telefono].filter(Boolean).join(' · '), carga: (f.tecnica || '').slice(0, 300), lat: f.lat ?? null, lng: f.lng ?? null, dirId: f.id };
+    ev.ciudad = f.ciudad || ev.ciudad || '';
+    if (f.categoria === 'festival') ev.tipo = 'festival';
+    if (f.categoria === 'ensayo') ev.tipo = 'ensayo';
+  }
+}
+async function elegirDelDirectorio(cats) {
+  const todas = (state.directorio[state.vista] || []);
+  const lista = todas.filter((f) => cats.includes(f.categoria));
+  const pintar = (q) => {
+    const t = normaliza(q);
+    const r = (lista.length ? lista : todas).filter((f) => !t || normaliza(f.nombre + ' ' + (f.ciudad || '')).includes(t)).slice(0, 60);
+    return r.length ? r.map((f) => h`<button type="button" class="opcion" data-id="${f.id}"><strong>${f.nombre}</strong> <span class="muted">${[CAT_DIR_UNO[f.categoria], f.ciudad].filter(Boolean).join(' · ')}</span></button>`) : h`<p class="muted">Nada con ese nombre.</p>`;
+  };
+  return new Promise((resolve) => {
+    let elegida = null;
+    modal({
+      titulo: 'Elegir del directorio',
+      cuerpo: h`<input id="m-buscar" type="search" placeholder="Buscar por nombre o ciudad…"><div class="opciones lista-dir" id="m-lista">${pintar('')}</div>`,
+      botones: [{ txt: 'Cancelar', val: null }]
+    }).then(() => resolve(elegida));
+    const box = document.querySelector('.modal');
+    box.querySelector('#m-buscar').addEventListener('input', (e) => setHTML(box.querySelector('#m-lista'), pintar(e.target.value)));
+    box.querySelector('#m-lista').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-id]'); if (!b) return;
+      elegida = todas.find((f) => f.id === b.dataset.id);
+      box.querySelector('[data-i="0"]').click();
+    });
+  });
+}

@@ -1,0 +1,227 @@
+// Arranque, pantallas de acceso, selector de oficina, navegación y enrutado (#/ruta).
+import { h, setHTML, $, $$, toast, ir } from './util.js';
+import { ico } from './iconos.js';
+import { APP_NAME, APP_VERSION } from './config.js';
+import { aplicarTema } from './tema.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import * as Eventos from './views/eventos.js';
+import * as Grupos from './views/grupos.js';
+import * as Viajes from './views/viajes.js';
+import * as Lugares from './views/lugares.js';
+import * as Gmail from './views/gmail.js';
+import * as Oficina from './views/oficina.js';
+import * as Usuarios from './views/usuarios.js';
+import * as Directorio from './views/directorio.js';
+import * as Ajustes from './views/ajustes.js';
+
+// ---------- Tema ----------
+aplicarTema();
+const mq = matchMedia('(prefers-color-scheme: dark)');
+(mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => aplicarTema());
+
+// ---------- Enlace de invitación: se guarda antes de iniciar sesión ----------
+function leerInvitacionDeURL() {
+  const raw = location.hash.replace(/^#/, '');
+  if (!raw.startsWith('/unirse')) return false;
+  const p = new URLSearchParams(raw.split('?')[1] || '');
+  if (p.get('o') && p.get('g') && p.get('t')) guardarInvitacion({ o: p.get('o'), g: p.get('g'), t: p.get('t') });
+  history.replaceState(null, '', location.pathname + location.search + '#/eventos'); // el token no se queda en la barra
+  return true;
+}
+leerInvitacionDeURL();
+
+// ---------- Rutas ----------
+const RUTAS = [
+  { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
+  { re: /^\/evento\/nuevo$/, v: (p) => Eventos.editar(null, p), nav: 'eventos', permiso: puedeEditarAlgo },
+  { re: /^\/evento\/([^/]+)\/editar$/, v: (p, m) => Eventos.editar(m[1], p), nav: 'eventos', permiso: puedeEditarAlgo },
+  { re: /^\/evento\/([^/]+)$/, v: (p, m) => Eventos.detalle(m[1]), nav: 'eventos' },
+  { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
+  { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
+  { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: puedeEditarAlgo },
+  { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
+  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: esStaff },
+  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: esStaff },
+  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: esStaff },
+  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
+  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
+  { re: /^\/viajes$/, v: Viajes.vista, nav: 'viajes' },
+  { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
+  { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
+  { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
+  { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
+  { re: /^\/ajustes$/, v: Ajustes.vista, nav: 'mas' },
+  { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
+];
+// Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios)$/;
+
+function rutaActual() {
+  const raw = location.hash.replace(/^#/, '') || '/eventos';
+  const [path, qs] = raw.split('?');
+  return { path, params: Object.fromEntries(new URLSearchParams(qs || '')) };
+}
+
+let dentro = false;
+// En pantallas con formularios solo se repinta si aún estaban cargando o si no hay nada escrito a medias
+function puedeRepintarFormulario(path) {
+  const v = $('#vista');
+  if (!v) return false;
+  if (!v.querySelector('form, input, textarea') && /Cargando…/.test(v.textContent)) return true;
+  if (/^\/(oficina|usuarios)$/.test(path)) {
+    const enUso = v.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    const escrito = [...v.querySelectorAll('input, textarea')].some((i) => i.type !== 'search' && i.value !== i.defaultValue);
+    return !enUso && !escrito;
+  }
+  return false;
+}
+export async function pintar() {
+  if (!dentro) return;
+  try {
+    const { path, params } = rutaActual();
+    const r = RUTAS.find((x) => x.re.test(path));
+    if (!r || (r.permiso && !r.permiso())) { ir('/eventos'); return; }
+    $$('.nav a').forEach((a) => a.classList.toggle('activo', a.dataset.nav === r.nav));
+    await r.v(params, path.match(r.re), $('#vista'));
+  } catch (e) {
+    console.error(e);
+    setHTML($('#vista'), h`<div class="vacio"><p>Algo ha fallado: ${e.message}</p></div>`);
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (leerInvitacionDeURL() && dentro) { location.reload(); return; } // enlace abierto con la app ya iniciada
+  pintar(); window.scrollTo(0, 0);
+});
+
+onChange((qué) => {
+  if (qué === 'error') { toast('Sin permiso o sin conexión con la base de datos', 'error'); return; }
+  if (!dentro) return;
+  pintarCabecera();
+  const { path } = rutaActual();
+  if (qué === 'vista' || !VISTAS_FORM.test(path) || puedeRepintarFormulario(path)) pintar();
+});
+
+// ---------- Estructura ----------
+function pintarCabecera() {
+  const ops = opcionesVista();
+  const of = oficinaActiva();
+  const ro = !enVistaLector() && state.vista ? rolOficina(state.vista) : null;
+  const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
+  setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}">${rol[1]}</span>`);
+  setHTML($('#cab-sub'), ops.length > 1
+    ? h`<select id="sel-vista" aria-label="Oficina">${ops.map(([k, t]) => h`<option value="${k}" ${k === state.vista ? 'selected' : ''}>${t}</option>`)}</select>`
+    : h`<small>${of?.nombre || (enVistaLector() ? 'Mis bandas' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : '')}</small>`);
+  const sel = $('#sel-vista');
+  if (sel) sel.onchange = () => { cambiarVista(sel.value); ir('/eventos'); };
+}
+function montarShell() {
+  const items = esStaff()
+    ? [['eventos', '/eventos', 'Hojas'], ['grupos', '/grupos', 'Bandas'], ['directorio', '/directorio', 'Directorio'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
+    : [['eventos', '/eventos', 'Hojas de ruta'], ['grupos', '/grupos', 'Mi banda'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
+  setHTML($('#app'), h`
+    <header class="cab">
+      <a href="#/eventos" class="logo" aria-label="Inicio"><span>SP</span></a>
+      <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <div id="cab-usuario"></div>
+    </header>
+    <nav class="nav">${items.map(([k, href, txt]) => h`<a href="#${href}" data-nav="${k}">${ico(k)}<span>${txt}</span></a>`)}</nav>
+    <main id="vista" tabindex="-1"></main>`);
+  pintarCabecera();
+}
+
+function vistaMas(_, __, main) {
+  const items = [
+    esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? 'Crea oficinas y nombra a su personal' : 'Equipo, roles y datos de la oficina'],
+    state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
+    ['ajustes', '/ajustes', 'Ajustes', 'Tema, combustible, instalación, privacidad']
+  ].filter(Boolean);
+  setHTML(main, h`<div class="pagina">
+    <h1 class="titulo">Más</h1>
+    <div class="menu-lista">${items.map(([i, href, t, s]) => h`<a class="menu-item" href="#${href}">${ico(i)}<div><strong>${t}</strong><small>${s}</small></div></a>`)}
+      <button class="menu-item" id="btn-salir" type="button">${ico('salir')}<div><strong>Cerrar sesión</strong><small>${state.email}</small></div></button>
+    </div></div>`);
+  $('#btn-salir').onclick = () => salir();
+}
+
+// ---------- Pantallas de acceso ----------
+function pantalla(contenido) {
+  setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
+    <div class="logo grande"><span>SP</span></div>
+    <h1>${APP_NAME}</h1><p class="sub">Producción de eventos · Hojas de ruta</p>
+    ${contenido}
+    <p class="ver">v${APP_VERSION} · Uso privado</p>
+  </div></div>`);
+}
+function botonEntrar() {
+  const b = $('#btn-entrar');
+  if (b) b.onclick = async () => { try { await entrar(); } catch (e) { toast('No se pudo iniciar sesión: ' + (e.code || e.message), 'error'); } };
+}
+
+function onAuth(estado, extra) {
+  $('#app').classList.remove('cargando');
+  dentro = false;
+  const inv = invitacionPendiente();
+  if (estado === 'sin-config') {
+    pantalla(h`<div class="aviso">Falta conectar Firebase. Abre <code>js/config.js</code> y pega la configuración de tu proyecto (lo explica el README).</div>`);
+  } else if (estado === 'fuera' && DEMO) {
+    pantallaDemo();
+  } else if (estado === 'fuera') {
+    pantalla(h`${inv ? h`<div class="aviso ok">Te han invitado a una banda. Entra con tu cuenta de Google para unirte.</div>` : ''}
+      <button class="btn primary grande" id="btn-entrar" type="button">Entrar con Google</button>
+      <p class="mini">${inv ? 'Quedarás unido a la banda con el correo con el que entres.' : 'Solo pueden entrar las oficinas y las bandas invitadas.'}</p>`);
+    botonEntrar();
+  } else if (estado === 'invitacion-invalida') {
+    pantalla(h`<div class="aviso">El enlace de invitación no es válido o la oficina lo ha cambiado. Pide a tu oficina el enlace nuevo de tu banda.</div>
+      <button class="btn ghost" id="btn-seguir" type="button">Continuar</button>`);
+    $('#btn-seguir').onclick = () => location.reload();
+  } else if (estado === 'sin-acceso') {
+    pantalla(h`<div class="aviso">La cuenta <strong>${state.email}</strong> todavía no está en ninguna banda ni oficina. Abre el enlace de invitación que te ha enviado tu oficina.</div>
+      <button class="btn ghost" id="btn-salir" type="button">Usar otra cuenta</button>`);
+    $('#btn-salir').onclick = () => salir();
+  } else if (estado === 'error') {
+    pantalla(h`<div class="aviso">No se pudo conectar: ${extra?.message || ''}</div><button class="btn" type="button" id="btn-reintentar">Reintentar</button>`);
+    $('#btn-reintentar').onclick = () => location.reload();
+  } else if (estado === 'dentro') {
+    dentro = true;
+    montarShell();
+    if (DEMO) bandaDemo();
+    if (extra?.nombre) toast(`Te has unido a «${extra.nombre}»`);
+    pintar();
+  }
+}
+
+// ---------- Modo demo: elegir con qué rol entrar ----------
+async function pantallaDemo() {
+  const { PERSONAS } = await import('./demo/firebase-auth.js');
+  pantalla(h`<div class="aviso ok"><strong>Modo demo.</strong> Datos de ejemplo guardados solo en este navegador. Elige con quién entrar para ver la app con su rol.</div>
+    <div class="personas">${PERSONAS.map((p) => h`<button class="persona" type="button" data-p="${p.email}"><strong>${p.rol}</strong><span>${p.displayName}</span><small>${p.desc}</small></button>`)}
+      <button class="persona nueva" type="button" data-nuevo="1"><strong>Persona nueva con enlace</strong><span>Abre el enlace de «La Banda del Patio»</span><small>Prueba cómo se une alguien a una banda</small></button></div>`);
+  $('.personas').onclick = async (e) => {
+    const b = e.target.closest('.persona'); if (!b) return;
+    if (b.dataset.nuevo) { guardarInvitacion({ o: 'o_mt', g: 'g_patio', t: 'demo-patio-456' }); window.__spPersona = 'nuevo' + Date.now().toString(36).slice(-4) + '@banda.demo'; }
+    else window.__spPersona = b.dataset.p;
+    if (b.dataset.nuevo) {
+      const m = await import('./demo/firebase-auth.js');
+      m.PERSONAS.push({ email: window.__spPersona, displayName: 'Persona nueva', rol: 'Nueva', desc: '' });
+    }
+    entrar();
+  };
+}
+function bandaDemo() {
+  if ($('#demo-banda')) return;
+  const d = document.createElement('div');
+  d.id = 'demo-banda';
+  setHTML(d, h`<span>DEMO<span class="solo-ancho"> · ${state.nombre || state.email}</span></span><button type="button" id="demo-cambiar">Cambiar<span class="solo-ancho"> de usuario</span></button><button type="button" id="demo-reset">Reiniciar<span class="solo-ancho"> datos</span></button>`);
+  document.body.appendChild(d); document.body.classList.add('con-demo');
+  $('#demo-cambiar').onclick = () => { d.remove(); document.body.classList.remove('con-demo'); salir(); };
+  $('#demo-reset').onclick = async () => { const m = await import('./demo/firebase-firestore.js'); m.reiniciarDemo(); };
+}
+
+iniciar(onAuth);
+
+// ---------- Service worker (offline + instalable) ----------
+if ('serviceWorker' in navigator && !DEMO) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e)));
+}

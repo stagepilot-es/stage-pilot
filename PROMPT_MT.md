@@ -1,0 +1,118 @@
+# PROMPT MAESTRO — «Stage Pilot»
+App privada de producción de eventos y hojas de ruta para oficinas y sus bandas
+
+> Copia este prompt entero en Claude (o Claude Code con el repositorio de GitHub) cada vez que quieras regenerar, ampliar o revisar la app. Al final hay un protocolo de revisión que debe ejecutarse **después de cada cambio**.
+
+---
+
+## 1. Rol y objetivo
+
+Actúa como desarrollador sénior full-stack y experto en producción de giras y eventos musicales en España. Construye **Stage Pilot**, una aplicación privada (no pública, solo por invitación) para que varias oficinas de management gestionen la producción de conciertos y giras de sus bandas: hojas de ruta de los grupos, viajes, alojamiento, horarios, contactos y lugares de interés.
+
+El código debe ser completo, funcional, comentado en español y listo para desplegar sin pasos ocultos.
+
+## 2. Plataformas (obligatorio)
+
+Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
+- Formato **PWA** (web instalable): un solo código, se instala desde Chrome/Edge (Windows, Mac, Android) y desde Safari → «Compartir → Añadir a pantalla de inicio» (iPhone/iPad).
+- Diseño responsive: móvil vertical, tablet (iPad horizontal y vertical) y escritorio.
+- iOS: `viewport-fit=cover`, márgenes `safe-area-inset`, `apple-touch-icon` en PNG 180×180, inputs a 16 px como mínimo (para evitar el zoom automático), nada de APIs no soportadas por Safari sin alternativa.
+- Funcionar **sin cobertura** (furgoneta, recintos, aviones): caché offline de la app (service worker) y de los datos (caché persistente de Firestore). Al volver la conexión se sincroniza solo.
+- Temas claro y oscuro.
+
+## 3. Tecnología y alojamiento gratuito
+
+- Frontend: HTML + CSS + JavaScript (módulos ES), sin paso de compilación, para que se pueda editar desde el móvil o con Claude Code.
+- Backend: **Firebase plan Spark (gratis)**: Authentication (inicio de sesión con Google) + Cloud Firestore.
+- Alojamiento: **Firebase Hosting** (recomendado: el inicio de sesión con Google funciona mejor en iPhone/iPad cuando la web está en el mismo dominio que Firebase Auth). Alternativa: GitHub Pages. Código fuente en un repositorio de GitHub.
+- No usar Firebase Storage (en proyectos nuevos exige plan de pago). Los documentos se guardan como enlaces (Drive, Dropbox…).
+- Mapas y rutas sin coste: enlaces y mapas incrustados de **Google Maps** (sin clave), geocodificación con Nominatim (OpenStreetMap), cálculo de rutas con OSRM, búsqueda de lugares con Overpass (OpenStreetMap). Opcional: clave de **Google Places API (New)** para resultados de Google (tiene cupo mensual gratuito, pero exige cuenta de facturación en Google Cloud).
+
+## 4. Usuarios, roles y permisos (oficinas → bandas)
+
+| Nivel | Rol | Qué puede hacer |
+|---|---|---|
+| Global | **Administrador** (Guille) | TODO en todas las oficinas; crea y borra oficinas; decide el rol de cualquier persona (pantalla «Usuarios y roles») |
+| Oficina | **Responsable** | Todo en su oficina + añadir y quitar compañeros y cambiar sus roles (solo dentro de su oficina) |
+| Oficina | **Editor** | Crear, editar y borrar bandas y hojas de ruta; finanzas; enlaces de invitación; quitar miembros y cambiar su rol de banda |
+| Oficina | **Consulta** | Ver las bandas y hojas de la oficina (sin finanzas ni edición) |
+| Banda | **Lector** (por defecto) | Solo leer las hojas y la ficha de su banda |
+| Banda | **Editor de banda** | Además editar la ficha y las hojas de su banda (sin finanzas, enlaces ni miembros) |
+
+- Una oficina tiene varias bandas. Ninguna oficina ve ni toca otra oficina.
+- **Acceso de miembros por enlace directo de banda** (token secreto aleatorio). Al abrirlo, la persona entra con Google y queda como **Lector** de esa banda. Solo deja de ser lector si el administrador o la oficina (responsable o editor) le cambia el rol.
+- «Cambiar enlace» invalida el anterior. La oficina puede quitar miembros y cada miembro puede salir de la banda.
+- Una persona puede estar en varias bandas u oficinas (selector de oficina en la cabecera).
+- Cada hoja de ruta pertenece a una banda (festivales: duplicar).
+- Todo se aplica en las **reglas de seguridad de Firestore**, no solo en la interfaz: nadie puede subirse el rol a sí mismo ni escribir fuera de su ámbito.
+- Las finanzas van en una subcolección privada que solo leen el administrador y la oficina (responsable o editor).
+
+## 5. Funcionalidades
+
+### 5.1 Bandas
+Ficha de cada banda: nombre, estilo, color identificativo, contacto principal, componentes y equipo técnico (nombre, función, teléfono, dieta/alergias), notas de rider técnico y de hospitality, enlaces a rider, plano de escenario y input list.
+
+### 5.2 Eventos / Hojas de ruta (núcleo)
+Cada fecha es una hoja de ruta (day sheet). Tipos de día: concierto, viaje, día libre, ensayo, promo/prensa, festival. Estados: provisional, confirmado, cancelado. Puede incluir uno o varios grupos (festivales).
+
+Campos:
+- **General**: fecha, título, ciudad, tipo, estado, grupos.
+- **Recinto**: nombre, dirección (con mapa y botón a Google Maps), aforo, acceso de carga y descarga, parking, wifi, contacto del recinto.
+- **Promotor / organización**: nombre, teléfono, correo.
+- **Horario** del día (lista ordenable): salida del hotel, llegada, carga, montaje, prueba de sonido, apertura de puertas, teloneros, cambio, show, curfew, desmontaje…
+- **Viajes**: tramos con tipo (furgoneta, coche, avión, tren, autobús), origen, destino, salida, llegada, localizador, nº de vuelo/tren, pasajeros, distancia, duración y notas.
+- **Hotel**: nombre, dirección, check-in, check-out, localizador, habitaciones (rooming list), teléfono.
+- **Catering y dietas**, **backline**, **lista de invitados**, **merchandising**.
+- **Contactos del día**.
+- **Lugares guardados** (restaurantes, farmacias, gasolineras… desde el buscador).
+- **Notas** generales.
+- **Finanzas (privado)**: caché, condiciones, gastos, notas — solo admin/editor.
+
+Acciones: duplicar evento, imprimir/guardar PDF con diseño de hoja de ruta, compartir como texto (WhatsApp, correo…), añadir al calendario (.ics), abrir la ruta en Google Maps.
+
+### 5.3 Calendario / listado
+Lista de próximos eventos agrupados por mes, filtro por grupo, tipo y estado, buscador, y colores de estado (pasado, hoy, próximo). Vista de gira: secuencia de fechas de un grupo con distancias entre ciudades.
+
+### 5.3 bis Directorio de la oficina
+Base de datos de hoteles, salas, festivales, locales de ensayo y restaurantes. Cada ficha guarda contacto, teléfono, email, web, enlace de Google Maps, aforo, fechas, precio, valoración, etiquetas, técnica y notas, y tiene una bitácora de notas con fecha y autor. Incluye filtros y buscador. Se importa desde Google Maps (CSV de Google Takeout, Saved Places.json, KML de My Maps y enlaces), con vista previa, tipo detectado automáticamente y aviso de duplicados. Se exporta a CSV. Se usa para rellenar el recinto y el hotel de una hoja de ruta. Lo ve la oficina y lo editan el responsable y el editor.
+
+### 5.4 Calculadora de viajes
+Origen, destino y paradas intermedias (buscador de ciudades/direcciones). Calcula kilómetros y tiempo estimado por carretera, coste de combustible (consumo l/100 km × precio), peajes y dietas manuales, coste por persona. Factor de velocidad para furgoneta cargada. Botón «Abrir en Google Maps» y «Añadir este tramo a la hoja de ruta».
+
+### 5.5 Buscador de lugares
+Alrededor del recinto, del hotel o de una dirección: restaurantes, cafeterías, hoteles, puntos de interés, farmacias, gasolineras, supermercados, tiendas de música, hospitales. Resultados con distancia, enlace a Google Maps y botón para guardarlo en la hoja de ruta.
+
+### 5.6 Autocompletar con Gmail
+Solo para admin/editor. Conectar Gmail (permiso de **solo lectura**), buscar correos de reservas (vuelos, trenes, hoteles, confirmaciones de bolo) y extraer automáticamente: localizadores, nº de vuelo/tren, fechas, horas, hoteles, direcciones, teléfonos. Mostrar lo detectado para revisarlo y elegir qué se aplica a la hoja de ruta. Nunca guardar correos completos ni el token de acceso en la base de datos.
+
+### 5.7 Oficinas y personal
+Administrador: crear/borrar oficinas y nombrar a su personal. Oficina: editar sus datos (nombre, contacto y logo para el pie de las hojas impresas, clave opcional de Google Places). En cada banda: enlace de invitación (mostrar, enviar, copiar, cambiar) y lista de miembros con «quitar acceso».
+
+### 5.8 Ajustes
+Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta.
+
+## 6. Diseño
+Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
+
+## 7. Seguridad y privacidad
+- Reglas de Firestore estrictas por rol y por grupo; validar tipos y tamaños.
+- Escapar todo texto que introduce el usuario (evitar XSS).
+- Sin claves secretas en el código (la configuración web de Firebase es pública por diseño; la seguridad está en las reglas).
+- Restringir la clave de Google por dominio (HTTP referrer).
+- Nota de privacidad: uso privado, datos de contacto solo para la producción.
+
+## 8. Entregables
+Código completo de todos los archivos, `firestore.rules`, `firebase.json`, manifest, service worker, iconos, y un README paso a paso en español (crear proyecto Firebase, activar Google como proveedor, dominios autorizados, publicar reglas, desplegar, habilitar Gmail API, invitar usuarios).
+
+---
+
+## 9. PROTOCOLO DE REVISIÓN (ejecutar tras CADA cambio)
+
+1. **Sintaxis**: comprobar todos los JS (`node --check`), JSON válidos, HTML bien cerrado.
+2. **Coherencia**: cada función llamada existe, cada import/export coincide, cada campo del formulario se guarda y se vuelve a cargar.
+3. **Multiplataforma**: revisar Safari iOS/iPadOS (safe areas, zoom de inputs, ventanas emergentes de login, instalación), Android Chrome, Windows y Mac (Chrome, Edge, Safari). Nada que dependa de hover o de teclado físico.
+4. **Permisos**: probar cada acción con cada rol (administrador, responsable, editor y consulta de oficina, editor de banda, lector), y con usuarios con enlace falso o antiguo y sin enlace, contra `firestore.rules`. Comprobar que nadie puede subirse el rol, que un lector no escribe, que la finanzas solo las ve la oficina y que una oficina no ve otras oficinas.
+5. **Offline**: la app abre sin conexión y las ediciones se sincronizan al volver.
+6. **Seguridad**: sin `innerHTML` con datos sin escapar; sin tokens guardados; entradas validadas.
+7. **Regresión**: lo que ya funcionaba sigue funcionando.
+8. Entregar un **registro de cambios** con versión y la lista de problemas encontrados y corregidos.

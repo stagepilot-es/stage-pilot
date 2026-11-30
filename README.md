@@ -1,0 +1,97 @@
+# Stage Pilot — puesta en marcha
+
+**Plataformas:** móvil Android, iPhone, iPad y ordenadores Windows y Mac. Es una única web instalable: en iPhone/iPad, Safari → Compartir → «Añadir a pantalla de inicio»; en Android, Chrome → «Instalar aplicación»; en Windows/Mac, Chrome o Edge → icono de instalar (en Mac con Safari: Archivo → «Añadir al Dock»).
+
+App privada de producción de eventos y hojas de ruta para **oficinas de management y sus bandas**. Funciona en **Windows, Mac, Android, iPhone e iPad** (web instalable, PWA) y se aloja **gratis** en Firebase (plan Spark) con el código en GitHub.
+
+## Cómo se organiza el acceso
+```
+Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier persona
+ └── Oficina (MT. Cultura y Música, Oficina Norte…)
+      ├── Equipo de la oficina, con rol:
+      │     Responsable → todo en su oficina + añadir compañeros y cambiar sus roles
+      │     Editor      → bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda
+      │     Consulta    → solo ver las bandas y hojas de la oficina (sin finanzas)
+      └── Bandas
+           ├── Hojas de ruta (+ finanzas, solo para la oficina)
+           └── Miembros (entran con el ENLACE de su banda), con rol:
+                 Lector (por defecto) → solo leer su banda
+                 Editor de banda      → además editar la ficha y las hojas de su banda (sin finanzas)
+```
+- **Tú, como administrador:** creas oficinas y nombras a su primer responsable (*Más → Oficinas y personal*). En *Más → Usuarios y roles* ves a todas las personas y cambias su rol en cualquier oficina o banda.
+- **Cada oficina** solo ve lo suyo. Su responsable añade compañeros y les da rol, siempre dentro de su oficina. No puede tocar otras oficinas: lo impiden las reglas de la base de datos.
+- **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
+- Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
+
+## Qué incluye (v2.3.0)
+- **Hojas de ruta** por banda: recinto con mapa, promotor, horario (plantilla de concierto), viajes, hotel y rooming list, catering, backline, merch, invitados, contactos, lugares y notas. Duplicar, mover de banda, PDF, compartir y calendario.
+- **Finanzas privadas** (caché, condiciones, gastos, resultado): solo la oficina.
+- **Calculadora de viajes** (km, tiempo, combustible, peajes, coste por persona, paradas, rutas guardadas por oficina).
+- **Directorio de la oficina**: hoteles, salas, festivales, locales de ensayo y restaurantes, con notas, valoración y etiquetas. Se importa desde Google Maps (Takeout: CSV de listas y «Saved Places.json»; KML de My Maps; enlaces pegados) y se exporta a CSV.
+- **Lugares cercanos** (restaurantes, hoteles, puntos de interés, farmacias, gasolineras, tiendas de música…) con enlace a **Google Maps**.
+- **Autocompletar con Gmail** (localizadores, vuelos, trenes, hoteles, fechas, horas…).
+- Funciona **sin cobertura**. Tema claro/oscuro.
+
+---
+
+## 1. Firebase (ya tienes el proyecto `stage-pilot-91387`)
+1. **Authentication → Método de acceso →** activa **Google**.
+2. **Firestore Database →** créala en modo **producción**, ubicación Europa.
+3. **Firestore → Reglas →** pega el contenido de `firestore.rules` → **Publicar**.
+   ⚠️ Es obligatorio volver a publicarlas: han cambiado respecto a la versión anterior.
+
+`js/config.js` ya lleva tu configuración y tu correo de administrador (el mismo que va en `firestore.rules`).
+
+## 2. Publicar la app
+### Opción A (recomendada): Firebase Hosting + GitHub
+1. Sube el contenido de esta carpeta a un repositorio de GitHub (p. ej. `stage-pilot`).
+2. Firebase → ⚙️ → **Cuentas de servicio** → *Generar nueva clave privada*.
+3. GitHub → repositorio → **Settings → Secrets and variables → Actions**:
+   - *Secrets* → `FIREBASE_SERVICE_ACCOUNT` = contenido completo del JSON.
+   - *Variables* → `FIREBASE_PROJECT_ID` = `stage-pilot-91387`.
+4. Cada vez que subas cambios a `main` se publica en **https://stage-pilot-91387.web.app**.
+
+### Opción B: GitHub Pages
+Repositorio → Settings → Pages → rama `main` / raíz. Después, en Firebase → Authentication → **Configuración → Dominios autorizados**, añade tu dominio `….github.io`.
+
+## 3. Primer uso
+1. Abre la web → **Entrar con Google** con tu correo de administrador.
+2. **Más → Oficinas y personal → Nueva oficina.** Con el selector de arriba eliges qué oficina estás gestionando.
+3. En esa oficina, **añade a su responsable** (correo de Google, nombre y rol). Desde ese momento puede entrar y añadir a sus compañeros.
+4. **Bandas → Nueva banda.** Ábrela → **Enlace de invitación → Enviar** (WhatsApp, correo…) a los miembros de esa banda.
+5. Crea las **hojas de ruta** eligiendo la banda.
+
+## 4. Gmail (autocompletar)
+1. <https://console.cloud.google.com> con el proyecto `stage-pilot-91387` → **APIs y servicios → Biblioteca → Gmail API → Habilitar**.
+2. **Pantalla de consentimiento OAuth** → *Externo* → modo **Prueba** → añade como *usuarios de prueba* los correos de las oficinas que lo vayan a usar.
+3. Google avisará de «app no verificada»: es normal en una app privada → *Continuar*.
+
+## 5. (Opcional) Google Places
+Cada oficina puede poner su clave de **Places API (New)** en *Más → Mi oficina* para tener resultados de Google con valoraciones. Google da un cupo gratuito mensual pero exige cuenta de facturación. Sin clave, el buscador usa OpenStreetMap gratis y todo se abre igualmente en Google Maps.
+
+## Importar tus listas de Google Maps
+1. <https://takeout.google.com> → «Deseleccionar todo» → marca **Guardado** (y, si quieres, **Maps (tus sitios)**) → exportar.
+2. Descomprime el .zip: en *Takeout/Guardado* hay un **.csv por lista**; los destacados están en *Saved Places.json*.
+3. En la app: **Directorio → Importar de Google Maps** → elige los archivos → revisa → **Importar**.
+
+## Vista previa (modo demo)
+`./build_demo.sh` (o copiar la carpeta y añadir `js/demo-flag.js` en `index.html`) genera una versión con datos de ejemplo y sin Firebase, para probar la app con cualquier rol.
+
+## Límites del plan gratuito
+Firestore: 1 GiB de datos, 50 000 lecturas y 20 000 escrituras al día. Sin Firebase Storage: riders y documentos van como enlaces (Drive, Dropbox…).
+
+## Estructura
+```
+index.html, manifest.webmanifest, sw.js   → app instalable y offline
+css/estilos.css                            → diseño (móvil, tablet, escritorio, impresión)
+js/config.js                               → configuración de Firebase y administrador
+js/db.js                                   → datos, roles por oficina y banda, enlaces de invitación
+js/geo.js · js/gmail.js · js/export.js     → mapas/rutas/lugares · Gmail · PDF/compartir/calendario
+js/views/*.js                              → pantallas (eventos, grupos=bandas, oficina, usuarios, viajes, lugares, gmail, ajustes)
+firestore.rules                            → seguridad: roles, oficinas, bandas y enlaces
+PROMPT_MT.md                               → prompt maestro + protocolo de revisión
+CAMBIOS.md                                 → registro de versiones y revisiones
+```
+
+## Publicar una actualización
+Cambia `VERSION` en `sw.js` y `APP_VERSION` en `js/config.js` → sube a GitHub. Los dispositivos se actualizan solos.
