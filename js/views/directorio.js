@@ -46,7 +46,7 @@ export function lista(_, __, main) {
         <div class="t-cuerpo">
           <div class="t-top"><span class="badge" style="color:${COLORES[f.categoria] || COLORES.otro}">${CAT_DIR_UNO[f.categoria] || 'Sin categoría'}</span>${f.valoracion ? h`<span class="estrellas">${estrellas(f.valoracion)}</span>` : ''}</div>
           <h3>${f.nombre}</h3>
-          <p>${[f.ciudad, f.aforo ? 'Aforo ' + f.aforo : '', f.contacto].filter(Boolean).join(' · ')}</p>
+          <p>${[f.ciudad, f.aforo ? 'Aforo ' + f.aforo : '', f.contacto].filter(Boolean).join(', ')}</p>
           ${(f.notasLog || [])[0] || f.notas ? h`<p class="t-grupos">📝 ${(f.notasLog || [])[0]?.texto || f.notas}</p>` : ''}
         </div></a>`)}</div>`}
   </div>`);
@@ -73,7 +73,7 @@ export function detalle(id, _p, main = $('#vista')) {
     <a href="#/directorio" class="volver">${ico('atras')} Directorio</a>
     <header class="ficha-cab"><div>
       <div class="t-top"><span class="badge">${CAT_DIR_UNO[f.categoria] || 'Sin categoría'}</span>${f.valoracion ? h`<span class="estrellas">${estrellas(f.valoracion)}</span>` : ''}${(f.etiquetas || []).map((e) => h`<span class="badge">${e}</span>`)}</div>
-      <h1>${f.nombre}</h1><p class="sub">${[f.direccion, f.ciudad].filter(Boolean).join(' · ')}</p></div></header>
+      <h1>${f.nombre}</h1><p class="sub">${[f.direccion, f.ciudad].filter(Boolean).join(', ')}</p></div></header>
     <div class="acciones">
       ${ed ? h`<a class="btn primary" href="#/directorio/${f.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       <a class="btn" target="_blank" rel="noopener" href="${safeUrl(gmapsLugar({ nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), lat: f.lat, lng: f.lng, url: f.url }))}">${ico('mapa')}<span>Google Maps</span></a>

@@ -71,6 +71,13 @@ export const fmtNum = (n, d = 0) => new Intl.NumberFormat('es-ES', { maximumFrac
 export function debounce(fn, ms) {
   let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
+// Color de texto legible sobre un color de fondo (para las cintas de banda)
+export function tintaSobre(hex) {
+  const m = String(hex || '').replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return '#ffffff';
+  const [r, g, b] = m.slice(1).map((x) => parseInt(x, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.42 ? '#24282D' : '#ffffff';
+}
 export function uid() { return Math.random().toString(36).slice(2, 10); }
 export function normaliza(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 

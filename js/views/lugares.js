@@ -108,7 +108,7 @@ function pintarRes() {
     <p class="muted">${lista.length} resultado(s)</p>
     <div class="lugares">${lista.map((r, i) => h`<article class="lugar">
       <div class="l-top"><h3>${r.nombre}</h3>${r.distancia != null ? h`<span class="dist">${r.distancia < 1 ? fmtNum(r.distancia * 1000) + ' m' : fmtNum(r.distancia, 1) + ' km'}</span>` : ''}</div>
-      <p class="muted">${[r.tipo, r.valoracion].filter(Boolean).join(' · ')}</p>
+      <p class="muted">${[r.tipo, r.valoracion].filter(Boolean).join(', ')}</p>
       ${r.direccion ? h`<p>${r.direccion}</p>` : ''}
       ${r.horario ? h`<p class="mini">🕑 ${r.horario}</p>` : ''}
       <div class="fila-btn">

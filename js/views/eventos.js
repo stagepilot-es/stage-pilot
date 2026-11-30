@@ -1,5 +1,5 @@
 // Hojas de ruta: listado, ficha y edición
-import { h, setHTML, $, $$, toast, confirmar, modal, ir, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
+import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
 import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerProduccion, guardarProduccion } from '../db.js';
 import { liquidar } from '../liquidacion.js';
@@ -79,8 +79,8 @@ function tarjeta(e) {
         ${novedad(e) ? h`<span class="badge b-nuevo">${novedad(e)}</span>` : ''}
         ${gestiona(e) && e.avance?.total && temp !== 'pasado' ? h`<span class="badge ${e.avance.hechos === e.avance.total ? 'b-confirmado' : 'b-provisional'}" title="Advance">Advance ${e.avance.hechos}/${e.avance.total}</span>` : ''}</div>
       <h3>${e.titulo || 'Sin título'}</h3>
-      <p>${[e.venue?.nombre, e.ciudad].filter(Boolean).join(' · ')}</p>
-      <p class="t-grupos">${nombresGrupos(e).join(' · ')}${show?.hora ? h` <span class="t-hora">Show ${show.hora}</span>` : ''}</p>
+      <p>${[e.venue?.nombre, e.ciudad].filter(Boolean).join(', ')}</p>
+      <p class="t-grupos">${nombresGrupos(e).map((n) => h`<span class="cinta" style="--gc:${colorGrupo(e)};--gt:${tintaSobre(colorGrupo(e))}">${n}</span>`)}${show?.hora ? h`<span class="t-hora">Show a las ${show.hora}</span>` : ''}</p>
     </div>
   </a>`;
 }
@@ -109,8 +109,8 @@ export async function detalle(id, _p, main = $('#vista')) {
       <div>
         <div class="t-top"><span class="badge">${TIPOS_DIA[ev.tipo] || 'Evento'}</span><span class="badge b-${ev.estado || 'confirmado'}">${ESTADOS[ev.estado || 'confirmado']}</span></div>
         <h1>${ev.titulo || 'Sin título'}</h1>
-        <p class="sub">${fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${ev.ciudad ? ' · ' + ev.ciudad : ''}</p>
-        <p class="grupos-chips">${state.grupos[ev.grupoId] ? h`<a href="#/grupo/${ev.grupoId}" class="chip" style="--gc:${colorGrupo(ev)}">${state.grupos[ev.grupoId].nombre}</a>` : ''}</p>
+        <p class="sub">${fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${ev.ciudad ? ', ' + ev.ciudad : ''}</p>
+        <p class="grupos-chips">${state.grupos[ev.grupoId] ? h`<a href="#/grupo/${ev.grupoId}" class="chip" style="--gc:${colorGrupo(ev)};--gt:${tintaSobre(colorGrupo(ev))}">${state.grupos[ev.grupoId].nombre}</a>` : ''}</p>
       </div>
     </header>
 
@@ -144,7 +144,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div class="viajes">${ev.viajes.map((x) => h`<div class="viaje">
           <div class="v-tipo">${ico('viajes')}<strong>${TIPOS_VIAJE[x.tipo] || x.tipo}</strong>${x.fecha ? h`<small>${fmtFecha(x.fecha, { day: 'numeric', month: 'short' })}</small>` : ''}</div>
           <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
-          <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(' · ')}</div>
+          <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(', ')}</div>
           ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
           ${x.origen && x.destino && ['furgoneta', 'coche', 'bus'].includes(x.tipo) ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino)}">${ico('mapa')} Ruta</a>` : ''}
         </div>`)}</div></section>` : ''}
@@ -324,7 +324,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     if (esHotel) {
       set('hotel.nombre', f.nombre); set('hotel.direccion', [f.direccion, f.ciudad].filter(Boolean).join(', ')); set('hotel.telefono', f.telefono); form.elements['hotel.dirId'].value = f.id;
     } else {
-      set('venue.nombre', f.nombre); set('venue.direccion', f.direccion); set('ciudad', f.ciudad); set('venue.aforo', f.aforo); set('venue.contacto', [f.contacto, f.telefono].filter(Boolean).join(' · '));
+      set('venue.nombre', f.nombre); set('venue.direccion', f.direccion); set('ciudad', f.ciudad); set('venue.aforo', f.aforo); set('venue.contacto', [f.contacto, f.telefono].filter(Boolean).join(', '));
       if (f.tecnica) set('venue.carga', f.tecnica.slice(0, 300));
       set('venue.lat', f.lat); set('venue.lng', f.lng); form.elements['venue.dirId'].value = f.id;
       if (f.lat) $('#loc-txt').textContent = 'Ubicación guardada ✓';
@@ -386,7 +386,7 @@ function dirDisponible() { return !enVistaLector() && editaOf(state.vista) && (s
 function aplicarDir(ev, f) {
   if (f.categoria === 'hotel') ev.hotel = { nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), telefono: f.telefono || '', dirId: f.id };
   else {
-    ev.venue = { nombre: f.nombre, direccion: f.direccion || '', aforo: f.aforo || '', contacto: [f.contacto, f.telefono].filter(Boolean).join(' · '), carga: (f.tecnica || '').slice(0, 300), lat: f.lat ?? null, lng: f.lng ?? null, dirId: f.id };
+    ev.venue = { nombre: f.nombre, direccion: f.direccion || '', aforo: f.aforo || '', contacto: [f.contacto, f.telefono].filter(Boolean).join(', '), carga: (f.tecnica || '').slice(0, 300), lat: f.lat ?? null, lng: f.lng ?? null, dirId: f.id };
     ev.ciudad = f.ciudad || ev.ciudad || '';
     if (f.categoria === 'festival') ev.tipo = 'festival';
     if (f.categoria === 'ensayo') ev.tipo = 'ensayo';
@@ -398,7 +398,7 @@ async function elegirDelDirectorio(cats) {
   const pintar = (q) => {
     const t = normaliza(q);
     const r = (lista.length ? lista : todas).filter((f) => !t || normaliza(f.nombre + ' ' + (f.ciudad || '')).includes(t)).slice(0, 60);
-    return r.length ? r.map((f) => h`<button type="button" class="opcion" data-id="${f.id}"><strong>${f.nombre}</strong> <span class="muted">${[CAT_DIR_UNO[f.categoria], f.ciudad].filter(Boolean).join(' · ')}</span></button>`) : h`<p class="muted">Nada con ese nombre.</p>`;
+    return r.length ? r.map((f) => h`<button type="button" class="opcion" data-id="${f.id}"><strong>${f.nombre}</strong> <span class="muted">${[CAT_DIR_UNO[f.categoria], f.ciudad].filter(Boolean).join(', ')}</span></button>`) : h`<p class="muted">Nada con ese nombre.</p>`;
   };
   return new Promise((resolve) => {
     let elegida = null;
@@ -437,7 +437,7 @@ function bannerHoy(ev) {
   const sig = items.find((x) => x.m >= min);
   const falta = sig ? sig.m - min : null;
   return h`<a class="banner-hoy" href="#/evento/${ev.id}" style="--gc:${colorGrupo(ev)}">
-    <span class="badge b-hoy">HOY</span><div><strong>${ev.titulo}</strong><small>${[nombresGrupos(ev)[0], ev.venue?.nombre, ev.ciudad].filter(Boolean).join(' · ')}</small></div>
+    <span class="badge b-hoy">HOY</span><div><strong>${ev.titulo}</strong><small>${[nombresGrupos(ev)[0], ev.venue?.nombre, ev.ciudad].filter(Boolean).join(', ')}</small></div>
     ${sig ? h`<div class="hoy-sig"><time>${sig.hora}</time><span>${sig.actividad}</span><small>${falta < 60 ? `en ${falta} min` : `en ${Math.floor(falta / 60)} h ${String(falta % 60).padStart(2, '0')} min`}</small></div>` : ''}
   </a>`;
 }

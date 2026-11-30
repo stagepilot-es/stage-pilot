@@ -151,10 +151,11 @@ function vistaMas(_, __, main) {
 // ---------- Pantallas de acceso ----------
 function pantalla(contenido) {
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
-    <div class="logo grande"><span>SP</span></div>
-    <h1>${APP_NAME}</h1><p class="sub">Producción de eventos · Hojas de ruta</p>
-    ${contenido}
-    <p class="ver">v${APP_VERSION} · Uso privado</p>
+    <div class="laminado" role="group" aria-label="${APP_NAME}">
+      <div class="laminado-cab"><span class="marca">${APP_NAME}</span><small>Producción de eventos y hojas de ruta</small></div>
+      <div class="laminado-cuerpo">${contenido}</div>
+    </div>
+    <p class="ver">v${APP_VERSION} · uso privado</p>
   </div></div>`);
 }
 function botonEntrar() {
@@ -171,9 +172,9 @@ function onAuth(estado, extra) {
   } else if (estado === 'fuera' && DEMO) {
     pantallaDemo();
   } else if (estado === 'fuera') {
-    pantalla(h`${inv ? h`<div class="aviso ok">Te han invitado a una banda. Entra con tu cuenta de Google para unirte.</div>` : ''}
-      <button class="btn primary grande" id="btn-entrar" type="button">Entrar con Google</button>
-      <p class="mini">${inv ? 'Quedarás unido a la banda con el correo con el que entres.' : 'Solo pueden entrar las oficinas y las bandas invitadas.'}</p>`);
+    pantalla(h`<p class="acceso">${inv ? 'Invitación a una banda' : 'Acceso producción'}</p>
+      <p>${inv ? 'Entra con tu cuenta de Google y quedarás unido a la banda con ese correo.' : 'Solo entran las oficinas y las bandas invitadas.'}</p>
+      <button class="btn primary grande" id="btn-entrar" type="button">Entrar con Google</button>`);
     botonEntrar();
   } else if (estado === 'invitacion-invalida') {
     pantalla(h`<div class="aviso">El enlace de invitación no es válido o la oficina lo ha cambiado. Pide a tu oficina el enlace nuevo de tu banda.</div>
@@ -198,7 +199,7 @@ function onAuth(estado, extra) {
 // ---------- Modo demo: elegir con qué rol entrar ----------
 async function pantallaDemo() {
   const { PERSONAS } = await import('./demo/firebase-auth.js');
-  pantalla(h`<div class="aviso ok"><strong>Modo demo.</strong> Datos de ejemplo guardados solo en este navegador. Elige con quién entrar para ver la app con su rol.</div>
+  pantalla(h`<p class="acceso">Modo demo</p><p>Datos de ejemplo guardados solo en este navegador. Elige con quién entrar para ver la app con su rol.</p>
     <div class="personas">${PERSONAS.map((p) => h`<button class="persona" type="button" data-p="${p.email}"><strong>${p.rol}</strong><span>${p.displayName}</span><small>${p.desc}</small></button>`)}
       <button class="persona nueva" type="button" data-nuevo="1"><strong>Persona nueva con enlace</strong><span>Abre el enlace de «La Banda del Patio»</span><small>Prueba cómo se une alguien a una banda</small></button></div>`);
   $('.personas').onclick = async (e) => {

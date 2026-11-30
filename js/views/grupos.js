@@ -6,7 +6,7 @@ import { campo, lista as listaEd, activarListas, leerFormulario } from '../form.
 import { TIPOS_DIA } from '../catalogos.js';
 import { distanciaKm } from '../geo.js';
 import { imprimirVarias, icsVarios } from '../export.js';
-import { compartirArchivo, normaliza } from '../util.js';
+import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
 
 export function lista(_, __, main) {
   const gs = gruposVisibles();
@@ -19,10 +19,10 @@ export function lista(_, __, main) {
     ${!gs.length ? h`<div class="vacio">${ico('grupos', 'xl')}<p>${crear ? 'Todavía no hay bandas en esta oficina.' : !esStaff() || enVistaLector() ? 'Aún no estás en ninguna banda.' : 'Elige o crea una oficina en Más → Oficinas.'}</p></div>` : h`<div class="tarjetas grid">
       ${gs.map((g) => {
         const evs = state.eventos.filter((e) => e.grupoId === g.id && e.fecha >= hoy);
-        return h`<a class="tarjeta grupo" href="#/grupo/${g.id}" style="--gc:${g.color || 'var(--acento)'}">
+        return h`<a class="tarjeta grupo" href="#/grupo/${g.id}" style="--gc:${g.color || '#F4C430'};--gt:${tintaSobre(g.color || '#F4C430')}">
           <div class="avatar">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
-          <div class="t-cuerpo"><h3>${g.nombre}</h3><p>${[g.estilo, enVistaLector() ? g.oficinaNombre : ''].filter(Boolean).join(' · ')}</p>
-          <p class="t-grupos">${evs.length} fecha${evs.length === 1 ? '' : 's'} próximas${evs[0] ? h` · siguiente: ${fmtFecha(evs[0].fecha, { day: 'numeric', month: 'short' })} ${evs[0].ciudad || ''}` : ''}</p></div></a>`;
+          <div class="t-cuerpo"><h3>${g.nombre}</h3><p>${[g.estilo, enVistaLector() ? g.oficinaNombre : ''].filter(Boolean).join(', ')}</p>
+          <p class="t-grupos">${evs.length} fecha${evs.length === 1 ? '' : 's'} próxima${evs.length === 1 ? '' : 's'}${evs[0] ? h` · siguiente: ${fmtFecha(evs[0].fecha, { day: 'numeric', month: 'short' })} ${evs[0].ciudad || ''}` : ''}</p></div></a>`;
       })}</div>`}
   </div>`);
 }
@@ -38,10 +38,10 @@ export async function detalle(id, _p, main = $('#vista')) {
   let kmGira = 0;
   prox.forEach((e, i) => { const a = prox[i - 1]?.venue, b = e.venue; if (a?.lat && b?.lat) kmGira += distanciaKm(a, b); });
 
-  setHTML(main, h`<div class="pagina ficha" style="--gc:${g.color || 'var(--acento)'}">
+  setHTML(main, h`<div class="pagina ficha" style="--gc:${g.color || '#F4C430'};--gt:${tintaSobre(g.color || '#F4C430')}">
     <a href="#/grupos" class="volver">${ico('atras')} ${deOficina ? 'Bandas' : 'Mis bandas'}</a>
     <header class="ficha-cab"><div class="avatar grande">${(g.nombre || '?').slice(0, 2).toUpperCase()}</div>
-      <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(' · ')}</p>
+      <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
         ${!deOficina ? h`<p>Tu rol: <span class="rol rol-${state.rolBanda[id] === 'editor' ? 'editor' : 'lector'}">${ROLES_BANDA[state.rolBanda[id] || 'lector']}</span></p>` : ''}</div></header>
     <div class="acciones">
       ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>

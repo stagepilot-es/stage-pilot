@@ -1,0 +1,212 @@
+/* =====================================================================
+   STAGE PILOT — FIRMA VISUAL
+   Idea: el material de una gira. Flight cases (asfalto y aluminio),
+   cinta de marcar escenario (spike tape) para identificar bandas,
+   setlists pegados en el suelo (Anton, letra de cartel) y la
+   acreditación de backstage como puerta de entrada.
+   Se carga después de estilos.css y redefine su aspecto.
+   ===================================================================== */
+@font-face { font-family: 'Fira Sans'; font-weight: 400; font-display: swap; src: url('../fonts/fira-400.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-weight: 500; font-display: swap; src: url('../fonts/fira-500.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-weight: 600; font-display: swap; src: url('../fonts/fira-600.woff') format('woff'); }
+@font-face { font-family: 'Fira Sans'; font-weight: 700; font-display: swap; src: url('../fonts/fira-700.woff') format('woff'); }
+@font-face { font-family: 'Anton'; font-weight: 400; font-display: swap; src: url('../fonts/anton-400.woff') format('woff'); }
+
+:root {
+  --asfalto: #24282D; --asfalto-2: #2E3339; --aluminio: #E6E9EC; --cinta: #F4C430; --cinta-borde: #D9A914;
+  --sans: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --cartel: 'Anton', 'Fira Sans', Impact, 'Arial Narrow', sans-serif;
+  --mono: var(--sans);
+  --acento: var(--cinta);
+  --radio: 8px; --radio-s: 5px;
+  --sombra: none;
+  --ok: #2E9E5B; --aviso: #C98A00; --error: #D63B2F;
+}
+[data-tema="claro"] {
+  --bg: #E6E9EC; --bg-2: #DADFE4; --card: #FFFFFF; --card-2: #F1F3F5; --borde: #CBD2D9;
+  --txt: #24282D; --txt-2: #56606B; --txt-3: #7D8791; --enlace: #1E5FA8; --acento-txt: #8A6A00;
+}
+[data-tema="oscuro"] {
+  --bg: #1B1E22; --bg-2: #22262B; --card: #262A30; --card-2: #2E333A; --borde: #3A4048;
+  --txt: #ECEEF0; --txt-2: #A9B2BB; --txt-3: #7F8993; --enlace: #8EC1FF; --acento-txt: #F4C430;
+}
+
+body { font-family: var(--sans); font-feature-settings: 'kern', 'liga'; letter-spacing: 0; }
+a { color: var(--enlace); }
+.num, time, .kpi strong, .cal-num, .dist, .tabla td, .tabla th { font-variant-numeric: tabular-nums lining-nums; }
+::selection { background: var(--cinta); color: var(--asfalto); }
+:focus-visible { outline: 3px solid var(--cinta); outline-offset: 2px; }
+
+/* ---------- Cartel (Anton) ---------- */
+.titulo, .ficha-cab h1, .entrada h1 { font-family: var(--cartel); font-weight: 400; letter-spacing: .005em; line-height: 1.04; }
+.titulo { font-size: clamp(2rem, 6vw, 2.6rem); }
+.ficha-cab h1 { font-size: clamp(1.8rem, 5.5vw, 2.5rem); margin-top: 4px; }
+
+/* Marca con corte de plantilla de flight case */
+.marca { font-family: var(--cartel); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; line-height: 1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); }
+
+/* ---------- Etiquetas sin mayúsculas forzadas ---------- */
+.campo > span, .lf > span, .etq, .caja h2, .mes-tit, .badge, .fecha-bloque small, .kpi span, .cab-txt small, .cal-dia-sem, .rol {
+  text-transform: none; letter-spacing: 0;
+}
+.campo > span, .lf > span, .etq { font-size: .84rem; font-weight: 500; color: var(--txt-2); }
+.badge { font-size: .74rem; font-weight: 600; border-radius: 4px; padding: 2px 7px; }
+
+/* ---------- Cabecera = tapa del case (siempre asfalto) ---------- */
+.cab { background: var(--asfalto); border-bottom: 3px solid var(--cinta); color: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cab-txt strong { font-family: var(--cartel); font-weight: 400; font-size: 1.32rem; letter-spacing: .05em; text-transform: uppercase; color: #fff;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); }
+#cab-sub small { color: #AEB6BF; font-size: .8rem; }
+#cab-sub select { background-color: var(--asfalto-2); color: #fff; border-color: #464C54; }
+.logo { width: 38px; height: 38px; border-radius: 6px; background: var(--cinta); box-shadow: none; }
+.logo span { background: none; color: var(--asfalto); font-family: var(--cartel); font-weight: 400; font-size: 1.15rem; letter-spacing: .02em; padding: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 46%, transparent 46% 56%, #000 56%); mask-image: linear-gradient(to bottom, #000 0 46%, transparent 46% 56%, #000 56%); }
+.logo.grande { width: 76px; height: 76px; border-radius: 12px; } .logo.grande span { font-size: 2.3rem; }
+.rol { background: transparent; border: 1px solid #5B636C; color: #D5DAE0; font-weight: 600; border-radius: 4px; }
+.cab .rol-admin, .cab .rol-responsable { background: var(--cinta); color: var(--asfalto); border-color: var(--cinta); }
+.cab .rol-editor { color: var(--cinta); border-color: var(--cinta); }
+.rejilla .rol-admin, .contactos .rol-admin, .ficha .rol-admin, .pagina .rol-admin { background: var(--cinta); color: var(--asfalto); border-color: var(--cinta-borde); }
+.pagina .rol-editor { color: var(--acento-txt); border-color: currentColor; }
+.pagina .rol, .pagina .rol-lector, .pagina .rol-consulta { color: var(--txt-2); border-color: var(--borde); }
+
+/* ---------- Navegación = pie del case ---------- */
+.nav { background: var(--asfalto); border-top: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.nav a { color: #9AA3AD; font-weight: 500; font-size: .7rem; }
+.nav a.activo { color: #fff; }
+.nav a.activo::before { background: var(--cinta); height: 3px; width: 32px; border-radius: 0; }
+@media (min-width: 900px) {
+  .nav { border-right: 0; }
+  .nav a.activo::before { width: 3px; height: 40px; top: 17px; }
+}
+
+/* ---------- Botones: rectangulares, el principal es cinta amarilla ---------- */
+.btn { border-radius: var(--radio-s); font-weight: 600; font-size: .92rem; letter-spacing: 0; border-color: var(--borde); background: var(--card); }
+.btn:hover { border-color: var(--txt-3); }
+.btn.primary { background: var(--cinta); border-color: var(--cinta-borde); color: var(--asfalto); }
+.btn.primary:hover { filter: none; background: #F7CF4E; }
+.btn.danger { color: var(--error); }
+.btn.primary.danger, .modal .btn.danger:last-child { background: var(--error); border-color: var(--error); color: #fff; }
+.ico-btn { border-radius: var(--radio-s); }
+.chip-btn { border-radius: var(--radio-s); font-weight: 500; }
+.chip-btn.on { background: var(--asfalto); border-color: var(--asfalto); color: #fff; }
+[data-tema="oscuro"] .chip-btn.on { background: var(--cinta); border-color: var(--cinta); color: var(--asfalto); }
+.segmentado { border-radius: var(--radio-s); padding: 3px; }
+.segmentado button { border-radius: 4px; font-weight: 500; }
+.segmentado button.on { background: var(--asfalto); color: #fff; }
+[data-tema="oscuro"] .segmentado button.on { background: var(--cinta); color: var(--asfalto); }
+.buscador { border-radius: var(--radio-s); }
+input, select, textarea { border-radius: var(--radio-s); }
+input:focus, select:focus, textarea:focus { border-color: var(--txt-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cinta) 55%, transparent); }
+.barra-guardar { border-radius: var(--radio); background: var(--asfalto); padding: 8px; }
+.barra-guardar .btn.ghost { color: #fff; border-color: #5B636C; background: transparent; }
+
+/* ---------- Hojas y paneles: papel sobre aluminio, sin sombras ---------- */
+.caja, .form fieldset, .calendario, .lugar, .menu-item, .modal, .tiempo, .persona { border-radius: var(--radio); box-shadow: none; }
+.caja h2 { font-size: 1rem; font-weight: 600; color: var(--txt); padding-bottom: 9px; margin-bottom: 12px; border-bottom: 1px solid var(--borde); }
+.caja h2 small { font-weight: 400; }
+.form legend { font-weight: 600; font-size: 1rem; }
+.form fieldset.privado, .caja.privado { border-style: solid; border-color: var(--borde); background: repeating-linear-gradient(-45deg, transparent 0 14px, color-mix(in srgb, var(--cinta) 7%, transparent) 14px 28px), var(--card); }
+.mapa, .mapa-demo { border-radius: var(--radio-s); }
+
+/* ---------- Listas de hojas de ruta: filas sobre una hoja, como un itinerario ---------- */
+.mes { margin-bottom: 26px; }
+.mes-tit { font-family: var(--cartel); font-weight: 400; font-size: 1.35rem; color: var(--txt); margin-bottom: 8px; letter-spacing: .01em; }
+.tarjetas:not(.grid) { gap: 0; background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+.tarjetas:not(.grid) .tarjeta { border: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--borde); padding: 14px 14px 14px 10px; gap: 12px; position: relative; }
+.tarjetas:not(.grid) .tarjeta:last-child { border-bottom: 0; }
+.tarjetas:not(.grid) .tarjeta:hover { background: var(--card-2); }
+.tarjetas:not(.grid) .tarjeta.t-hoy { box-shadow: inset 5px 0 0 var(--cinta); }
+.tarjeta:active { transform: none; }
+.tarjetas.grid .tarjeta { box-shadow: none; border-left-width: 1px; border-radius: var(--radio); }
+.tarjetas.grid .tarjeta:hover { border-color: var(--txt-3); }
+
+.fecha-bloque { width: 54px; background: transparent; padding: 0; justify-content: flex-start; }
+.fecha-bloque strong { font-family: var(--cartel); font-weight: 400; font-size: 2.15rem; line-height: 1; letter-spacing: 0; }
+.fecha-bloque small { font-size: .74rem; font-weight: 500; color: var(--txt-2); }
+.fecha-bloque.grande { width: 70px; } .fecha-bloque.grande strong { font-size: 3rem; }
+.t-cuerpo h3 { font-size: 1.04rem; font-weight: 600; margin: 3px 0 2px; }
+.t-cuerpo p { font-size: .9rem; }
+.t-grupos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px !important; }
+.t-hora { font-family: var(--sans); color: var(--txt); font-weight: 600; margin-left: 0; }
+
+/* ---------- Cinta de banda (spike tape) ---------- */
+.cinta { display: inline-block; padding: 3px 11px 3px 10px; background: var(--gc, var(--cinta)); color: var(--gt, #fff); font-weight: 700; font-size: .76rem; line-height: 1.25; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 25%, 100% 50%, calc(100% - 3px) 75%, 100% 100%, 0 100%, 3px 75%, 0 50%, 3px 25%); }
+.chip { border: 0; border-radius: 0; padding: 4px 12px; background: var(--gc); color: var(--gt, #fff); font-weight: 700; border-left: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 3px) 25%, 100% 50%, calc(100% - 3px) 75%, 100% 100%, 0 100%, 3px 75%, 0 50%, 3px 25%); }
+.chip-chk { border-left: 0; position: relative; padding-left: 16px; }
+.chip-chk::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; background: var(--gc); }
+.b-hoy { background: var(--cinta); color: var(--asfalto); border-color: var(--cinta-borde); }
+.b-nuevo { background: var(--enlace); border-color: var(--enlace); color: #fff; }
+[data-tema="oscuro"] .b-nuevo { color: #10233a; }
+.avatar { border-radius: 6px; font-family: var(--cartel); font-weight: 400; font-size: 1.35rem; letter-spacing: .02em; color: var(--gt, #fff); }
+
+/* ---------- Ficha: el horario se lee como un setlist ---------- */
+.ficha-cab { align-items: flex-start; gap: 14px; }
+.c-horario { border-top: 1px solid var(--borde); }
+.horario li { gap: 16px; padding: 8px 0; border-bottom: 1px dashed var(--borde); align-items: center; }
+.horario time { font-family: var(--cartel); font-weight: 400; font-size: 1.45rem; min-width: 64px; letter-spacing: .01em; }
+.horario li span { font-size: 1.02rem; }
+.horario li.destacado { background: var(--cinta); color: var(--asfalto); margin: 4px -8px; padding: 8px; border-radius: 0; border-bottom: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 30%, 100% 60%, calc(100% - 4px) 100%, 0 100%, 4px 70%, 0 40%); }
+.horario li.destacado time { color: var(--asfalto); }
+.horario li.destacado span { font-weight: 700; }
+.dato > span { font-weight: 500; }
+.v-ruta time { font-family: var(--cartel); font-weight: 400; font-size: 1.3rem; }
+.v-flecha { color: var(--txt-3); }
+.acciones .btn { white-space: nowrap; }
+
+/* ---------- Cifras grandes ---------- */
+.kpi { border-radius: var(--radio-s); background: var(--card-2); }
+.kpi strong { font-family: var(--cartel); font-weight: 400; font-size: 1.7rem; letter-spacing: .01em; }
+.hoy-sig time { font-family: var(--cartel); font-weight: 400; color: var(--txt); font-size: 1.6rem; }
+.banner-hoy { background: var(--card); border: 1px solid var(--borde); box-shadow: inset 6px 0 0 var(--cinta); border-radius: var(--radio); }
+.dist { color: var(--txt-2); font-weight: 600; }
+.menu-item .ico { color: var(--txt); }
+.subida .ico { color: var(--txt-2); }
+.estrellas { color: #E0A800; }
+.cal-ev { border-radius: 2px; }
+.cal-celda { border-radius: 4px; }
+.cal-celda.hoy { outline: 2px solid var(--cinta); }
+.barra-progreso span { background: var(--ok); }
+.aviso-cambio { border-radius: var(--radio-s); background: color-mix(in srgb, var(--enlace) 10%, var(--card)); border-color: color-mix(in srgb, var(--enlace) 55%, var(--borde)); }
+.toast { border-radius: var(--radio-s); background: var(--asfalto); border-left-color: var(--cinta); }
+.toast.error { border-left-color: var(--error); }
+.volver { color: var(--txt-2); }
+
+/* ---------- Entrada: acreditación de backstage ---------- */
+.entrada { background: var(--asfalto); color: #fff; }
+.entrada-box { max-width: 360px; }
+.laminado { position: relative; background: #fff; color: var(--asfalto); border-radius: 14px; padding: 0 0 22px; text-align: left; overflow: hidden; margin: 26px auto 0; box-shadow: 0 30px 60px rgba(0, 0, 0, .35); }
+.laminado::before { content: ""; position: absolute; top: 14px; left: 50%; width: 46px; height: 9px; margin-left: -23px; border-radius: 9px; background: var(--asfalto); z-index: 2; }
+.laminado-cab { background: var(--cinta); padding: 40px 22px 18px; }
+.laminado-cab .marca { font-size: 2.9rem; color: var(--asfalto); display: block; }
+.laminado-cab small { display: block; margin-top: 8px; font-weight: 600; font-size: .86rem; }
+.laminado-cuerpo { padding: 18px 22px 0; }
+.laminado-cuerpo .acceso { font-family: var(--cartel); font-size: 1.5rem; letter-spacing: .02em; margin: 0 0 4px; }
+.laminado-cuerpo p { color: #56606B; font-size: .92rem; }
+.laminado .btn.grande { margin-top: 14px; }
+.laminado .aviso { background: #F1F3F5; border-color: #CBD2D9; color: var(--asfalto); }
+.entrada .ver { color: #8C959F; }
+.entrada .personas { margin-top: 14px; }
+.persona { background: #fff; color: var(--asfalto); border-color: #CBD2D9; }
+.persona small { color: #6B7580; }
+.persona.nueva { border-color: var(--cinta-borde); background: #FFF8DF; }
+
+/* ---------- Demo ---------- */
+#demo-banda { background: var(--cinta); color: var(--asfalto); }
+#demo-banda button { background: var(--asfalto); color: #fff; border-radius: 4px; }
+#demo-banda button + button { background: transparent; color: var(--asfalto); border: 1px solid var(--asfalto); }
+body.con-demo .cab { top: 32px; }
+
+/* ---------- Impresión: titular de cartel ---------- */
+@media print {
+  #print, #print * { font-family: 'Fira Sans', Arial, sans-serif; }
+  #print h1, #print .p-horario th, #print .p-mt { font-family: 'Anton', Impact, sans-serif !important; font-weight: 400; }
+  .p-head { border-bottom-color: #F4C430; }
+  .p-eyebrow { color: #24282D; }
+}
+body.ver-print #print h1 { font-family: var(--cartel); font-weight: 400; }
+.tarjetas.grid .tarjeta { border-left-color: var(--borde); }
+.laminado-cuerpo .acceso { color: var(--asfalto); }

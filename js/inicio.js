@@ -12,9 +12,9 @@
   setTimeout(function () {
     var app = document.getElementById('app');
     if (app && app.classList.contains('cargando')) {
-      app.innerHTML = '<div class="entrada"><div class="entrada-box"><div class="logo grande"><span>SP</span></div>' +
+      app.innerHTML = '<div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span></div><div class="laminado-cuerpo">' +
         '<p>No se pudo cargar la app. Comprueba la conexión (la primera vez necesita internet) y vuelve a intentarlo.</p>' +
-        '<button class="btn primary" id="recargar" type="button">Reintentar</button></div></div>';
+        '<button class="btn primary" id="recargar" type="button">Reintentar</button></div></div></div></div>';
       document.getElementById('recargar').onclick = function () { location.reload(); };
     }
   }, 15000);

@@ -1,5 +1,18 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.5.0 — 30/11/2026 — Identidad visual propia
+- **Concepto:** el material de una gira. Asfalto y aluminio de flight case, cinta de marcar escenario, setlists y la acreditación de backstage.
+- **Tipografía propia incluida en la app**, que funciona sin conexión: *Anton* (cartel de gira) para la marca, los títulos, las fechas y los horarios; *Fira Sans* (señalética técnica) para el resto, con cifras tabulares.
+- **Marca «STAGE PILOT»** con corte de plantilla, como las letras pintadas en los flight cases. Iconos nuevos: «SP» sobre cinta amarilla.
+- **Las bandas se identifican con una cinta** de su color, con bordes dentados y texto legible calculado según el color.
+- **El horario se lee como un setlist:** horas grandes en Anton y el show marcado con cinta amarilla.
+- **Pantalla de entrada como acreditación de backstage.**
+- **Listas sobre una hoja**, con filas en vez de tarjetas flotantes. Cabecera y menú siempre en asfalto con la cinta amarilla. Botones rectangulares; el principal es la cinta amarilla. Sin sombras ni mayúsculas forzadas.
+- **Paleta:** asfalto #24282D, aluminio #E6E9EC, papel #FFFFFF, cinta #F4C430. Tema claro y oscuro con el mismo concepto.
+- Fuera los separadores «·» en los datos de las fichas.
+- **Revisión:** se han repetido todas las pruebas (184), en claro, oscuro, móvil y escritorio. Corregido «1 fecha próximas».
+
+
 ## v2.4.0 — 30/11/2026 — Mejoras tras investigar apps profesionales (Master Tour, Daysheets…)
 - **Advance por bolo:** checklist de lo que hay que confirmar con la sala o el promotor (contrato, riders, horarios, carga, backline, catering, invitados, liquidación, hotel, viaje…), con plantilla de 14 tareas y tareas propias. El progreso aparece en la lista («Advance 8/11»). Solo lo ve la oficina.
 - **Liquidación del bolo:** entradas × precio × % de taquilla, merchandising, gastos y resultado.
