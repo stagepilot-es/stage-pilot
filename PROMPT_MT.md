@@ -86,10 +86,10 @@ Alrededor del recinto, del hotel o de una dirección: restaurantes, cafeterías,
 Solo para admin/editor. Conectar Gmail (permiso de **solo lectura**), buscar correos de reservas (vuelos, trenes, hoteles, confirmaciones de bolo) y extraer automáticamente: localizadores, nº de vuelo/tren, fechas, horas, hoteles, direcciones, teléfonos. Mostrar lo detectado para revisarlo y elegir qué se aplica a la hoja de ruta. Nunca guardar correos completos ni el token de acceso en la base de datos.
 
 ### 5.7 Oficinas y personal
-Administrador: crear/borrar oficinas y nombrar a su personal. Oficina: editar sus datos (nombre, contacto y logo para el pie de las hojas impresas, clave opcional de Google Places). En cada banda: enlace de invitación (mostrar, enviar, copiar, cambiar) y lista de miembros con «quitar acceso».
+Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** una persona sin acceso puede pedir una oficina (nombre, su nombre, nota); queda «pendiente» hasta que el administrador la aprueba (se crea la oficina y la persona queda como responsable, en una sola escritura atómica) o la rechaza con motivo. Reglas: cada uno solo escribe su propia solicitud y siempre como pendiente. Oficina: editar sus datos (nombre, contacto y logo para el pie de las hojas impresas, clave opcional de Google Places). En cada banda: enlace de invitación (mostrar, enviar, copiar, cambiar) y lista de miembros con «quitar acceso».
 
 ### 5.8 Ajustes
-Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta.
+**Seguridad:** bloqueo opcional con biometría del dispositivo (WebAuthn, autenticador de plataforma, verificación de usuario obligatoria), al abrir y tras X minutos sin uso, ocultando los datos antes de pintarlos. Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta.
 
 ## 6. Diseño
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
@@ -100,6 +100,7 @@ Estética profesional de producción técnica: tipografía clara, alto contraste
 - Sin claves secretas en el código (la configuración web de Firebase es pública por diseño; la seguridad está en las reglas).
 - Restringir la clave de Google por dominio (HTTP referrer).
 - Nota de privacidad: uso privado, datos de contacto solo para la producción.
+- Cerrar sesión borra la caché local (IndexedDB, localStorage). CSP por meta que solo permita código propio y de Firebase/Google; política de referrer.
 
 ## 8. Entregables
 Código completo de todos los archivos, `firestore.rules`, `firebase.json`, manifest, service worker, iconos, y un README paso a paso en español (crear proyecto Firebase, activar Google como proveedor, dominios autorizados, publicar reglas, desplegar, habilitar Gmail API, invitar usuarios).

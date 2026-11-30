@@ -3,6 +3,7 @@ import { h, setHTML, $, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
 import { leerFinanzas } from '../db.js';
 import { compartirArchivo, normaliza } from '../util.js';
+import { aprobarSolicitud, rechazarSolicitud } from '../db.js';
 import { state, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
@@ -21,6 +22,15 @@ export function vista(_, __, main) {
 
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">${state.esSuper ? 'Oficinas y personal' : 'Mi oficina'}</h1>
+    ${state.esSuper ? h`<section class="caja" id="solicitudes"><h2>Solicitudes pendientes${state.solicitudes.length ? h`<span class="contador">${state.solicitudes.length}</span>` : ''}</h2>
+      ${state.solicitudes.length ? h`<ul class="lista-sol">${state.solicitudes.map((x) => h`<li>
+          <strong>${x.oficina}</strong>
+          <span class="muted">${x.nombre ? h`${x.nombre} · ` : ''}${x.email}${x.creadaEn?.seconds ? h` · ${new Date(x.creadaEn.seconds * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : ''}</span>
+          ${x.nota ? h`<p class="nota mini">${x.nota}</p>` : ''}
+          <div class="fila-btn"><button class="btn sm primary" type="button" data-aprobar="${x.id}">Aprobar</button>
+            <button class="btn sm danger" type="button" data-rechazar="${x.id}">Rechazar</button></div></li>`)}</ul>`
+        : h`<p class="muted">No hay solicitudes. Cuando alguien sin acceso pida una oficina, aparecerá aquí para que la apruebes.</p>`}
+    </section>` : ''}
     ${state.esSuper ? h`<section class="caja"><h2>Oficinas (${oficinas.length})</h2>
       ${oficinas.length ? h`<ul class="contactos">${oficinas.map((o) => h`<li><strong>${o.nombre}</strong> <span class="muted">${nBandas(o.id)} banda(s) · ${(state.staff[o.id] || []).length} persona(s)</span>
         <div class="fila-btn">${o.id === of?.id ? h`<span class="badge b-confirmado">Activa</span>` : h`<button class="btn sm" type="button" data-activar="${o.id}">Gestionar</button>`}</div></li>`)}</ul>` : h`<p class="muted">Aún no hay oficinas.</p>`}
@@ -68,6 +78,24 @@ export function vista(_, __, main) {
   </div>`);
 
   main.onclick = async (e) => {
+    const ap = e.target.closest('[data-aprobar]'), re = e.target.closest('[data-rechazar]');
+    const sol = (ap || re) && state.solicitudes.find((x) => x.id === (ap || re).dataset.aprobar || x.id === (ap || re).dataset.rechazar);
+    if (ap && sol) {
+      const nombre = await modal({ titulo: 'Aprobar oficina', cuerpo: h`<p class="mini">Se creará la oficina y <strong>${sol.email}</strong> será su responsable: podrá crear bandas y añadir a su equipo.</p>
+        <label class="campo full"><span>Nombre de la oficina</span><input id="m-n" maxlength="120" value="${sol.oficina}"></label>`,
+        botones: [{ txt: 'Cancelar', val: null }, { txt: 'Aprobar', val: (w) => w.querySelector('#m-n').value.trim() }] });
+      if (!nombre) return;
+      try { await aprobarSolicitud(sol, nombre); toast(`«${nombre}» aprobada. ${sol.email} ya puede entrar`); } catch (er) { toast(er.message, 'error'); }
+      return;
+    }
+    if (re && sol) {
+      const motivo = await modal({ titulo: 'Rechazar solicitud', cuerpo: h`<p class="mini">${sol.email} verá que no se ha aprobado y podrá enviarla otra vez.</p>
+        <label class="campo full"><span>Motivo (opcional, lo verá la persona)</span><input id="m-m" maxlength="500"></label>`,
+        botones: [{ txt: 'Cancelar', val: null }, { txt: 'Rechazar', val: (w) => w.querySelector('#m-m').value.trim() || ' ' }] });
+      if (motivo == null) return;
+      try { await rechazarSolicitud(sol, motivo.trim()); toast('Solicitud rechazada'); } catch (er) { toast(er.message, 'error'); }
+      return;
+    }
     const act = e.target.closest('[data-activar]');
     if (act) { cambiarVista(act.dataset.activar); return; }
     const q = e.target.closest('[data-quitar]');

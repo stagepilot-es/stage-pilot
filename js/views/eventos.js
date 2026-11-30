@@ -419,16 +419,18 @@ async function elegirDelDirectorio(cats) {
 
 // ---------- Novedades (cambios desde la última visita, guardado en este dispositivo) ----------
 // Se guarda por persona (en un dispositivo compartido cada uno tiene sus propias novedades)
+// Marca de tiempo en milisegundos: dos cambios en el mismo segundo no se confunden
+const ms = (ts) => (ts?.seconds ? ts.seconds * 1000 + Math.floor((ts.nanoseconds || 0) / 1e6) : 0);
 let vistosDe = null, vistos = {};
-function cargarVistos() { if (vistosDe !== state.email) { vistosDe = state.email; vistos = store.get('vistos:' + state.email, {}); } }
+function cargarVistos() { if (vistosDe !== state.email) { vistosDe = state.email; vistos = store.get('vistos2:' + state.email, {}); } }
 function novedad(ev) {
   cargarVistos();
-  const t = ev.updatedAt?.seconds;
+  const t = ms(ev.updatedAt);
   if (!t || ev.updatedBy === state.email) return '';
-  if (vistos[ev.id] === undefined) return (ev.createdAt?.seconds || t) > Date.now() / 1000 - 7 * 864e2 && ev.createdBy !== state.email ? 'Nueva' : '';
+  if (vistos[ev.id] === undefined) return (ms(ev.createdAt) || t) > Date.now() - 7 * 864e5 && ev.createdBy !== state.email ? 'Nueva' : '';
   return t > vistos[ev.id] ? 'Actualizada' : '';
 }
-function marcarVisto(ev) { cargarVistos(); if (ev.updatedAt?.seconds) { vistos[ev.id] = ev.updatedAt.seconds; store.set('vistos:' + state.email, vistos); } }
+function marcarVisto(ev) { cargarVistos(); const t = ms(ev.updatedAt); if (t) { vistos[ev.id] = t; store.set('vistos2:' + state.email, vistos); } }
 
 // ---------- Hoy ----------
 function bannerHoy(ev) {

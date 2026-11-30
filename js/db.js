@@ -11,6 +11,7 @@
 //   oficinas/{oid}/grupos/{gid}/eventos/{eid}        hojas de ruta  (+ /privado/finanzas)
 //   staffIdx/{email}__{oid}   { email, oficina, rol }   índice para saber a qué oficinas entra alguien
 //   usuarios/{email}   { bandas: ["oid/gid"] }   índice de bandas a las que se ha unido alguien
+//   solicitudes/{email}  { oficina, nombre, nota, estado }   petición de oficina nueva (la aprueba el administrador)
 import { firebaseConfig, ADMIN_EMAILS } from './config.js';
 import { toast, store } from './util.js';
 
@@ -53,6 +54,7 @@ export const state = {
   eventos: [],             // todas las hojas visibles {id, oficinaId, grupoId, ...}
   rutas: [],               // rutas de la oficina activa
   directorio: {},          // oid -> [fichas del directorio]
+  solicitudes: [],         // solicitudes de oficina pendientes (solo administrador)
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
 };
@@ -112,7 +114,20 @@ export async function entrar() {
     } else if (e.code !== 'auth/popup-closed-by-user') throw e;
   }
 }
-export const salir = () => A.signOut(auth);
+// Cerrar sesión borra TODO lo guardado en el dispositivo: caché de la base de datos, ajustes, bloqueo biométrico.
+// Así otra persona que use el mismo móvil u ordenador no ve nada de la sesión anterior.
+export async function salir() {
+  olvidarGmail();
+  try { await A.signOut(auth); } catch (e) { console.warn(e); }
+  if (DEMO) return;
+  try {
+    const tema = localStorage.getItem('mt.tema');
+    localStorage.clear(); sessionStorage.clear();
+    if (tema) localStorage.setItem('mt.tema', tema);
+  } catch { /* modo privado */ }
+  try { await F.terminate(db); await F.clearIndexedDbPersistence(db); } catch (e) { console.warn('caché', e); }
+  location.reload();
+}
 
 // Token de Gmail (solo lectura). Se pide al usuario y se guarda SOLO en memoria.
 let gmailToken = null, gmailExpira = 0;
@@ -150,7 +165,7 @@ export function iniciar(onAuth) {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, bandasLector: [], directorio: {},
-      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], vista: '', listo: false });
+      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
       state.esSuper = ADMINS.map((x) => x.toLowerCase()).includes(state.email);
@@ -169,7 +184,7 @@ export function iniciar(onAuth) {
       ]);
       si.docs.forEach((d) => { const x = d.data(); if (x.oficina) { state.staffDe.push(x.oficina); state.rolIdx[x.oficina] = x.rol; } });
       state.bandasLector = ui?.exists() ? (ui.data().bandas || []) : [];
-      if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso');
+      if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', await miSolicitud());
       // 3) Oficina activa
       const guardada = store.get('vista', '');
       state.vista = unida ? '__lector' : guardada;
@@ -225,6 +240,11 @@ function suscribirOficina(oid) {
 
 function suscribir() {
   if (state.esSuper) {
+    unsubs.push(F.onSnapshot(F.query(F.collection(db, 'solicitudes'), F.where('estado', '==', 'pendiente')), (qs) => {
+      state.solicitudes = qs.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (a.creadaEn?.seconds || 0) - (b.creadaEn?.seconds || 0));
+      emit('solicitudes');
+    }, err('solicitudes')));
     unsubs.push(F.onSnapshot(F.collection(db, 'oficinas'), (qs) => {
       const vivas = new Set(qs.docs.map((d) => d.id));
       qs.docs.forEach((d) => { state.oficinas[d.id] = { id: d.id, ...d.data() }; suscribirOficina(d.id); });
@@ -393,6 +413,41 @@ export async function salirDeBanda(g) {
     F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', state.email)),
     F.setDoc(F.doc(db, 'usuarios', state.email), { bandas: F.arrayRemove(`${g.oficinaId}/${g.id}`) }, { merge: true })
   ]));
+}
+
+// ---------- Solicitudes de oficina nueva ----------
+const refSolicitud = (email) => F.doc(db, 'solicitudes', email);
+export async function miSolicitud() {
+  try { const s = await F.getDoc(refSolicitud(state.email)); return s.exists() ? { id: s.id, ...s.data() } : null; }
+  catch (e) { console.warn('solicitud', e); return null; }
+}
+export async function enviarSolicitud({ oficina, nombre, nota }) {
+  oficina = (oficina || '').trim(); nombre = (nombre || '').trim(); nota = (nota || '').trim();
+  if (oficina.length < 2) throw new Error('Escribe el nombre de la oficina');
+  if (oficina.length > 120 || nombre.length > 120 || nota.length > 1000) throw new Error('El texto es demasiado largo');
+  await F.setDoc(refSolicitud(state.email), { email: state.email, nombre: nombre || state.nombre || '', oficina, nota, estado: 'pendiente', creadaEn: F.serverTimestamp() });
+}
+export const cancelarSolicitud = () => F.deleteDoc(refSolicitud(state.email));
+// La persona que espera se entera al momento de la respuesta
+export function escucharMiSolicitud(cb) {
+  return F.onSnapshot(refSolicitud(state.email), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), () => {});
+}
+// Aprobar: crea la oficina y nombra responsable a quien la pidió, todo de una vez
+export async function aprobarSolicitud(sol, nombreOficina) {
+  if (!state.esSuper) throw new Error('Solo el administrador aprueba oficinas');
+  const email = sol.email.toLowerCase();
+  const of = F.doc(F.collection(db, 'oficinas'));
+  const b = F.writeBatch(db);
+  b.set(of, { nombre: (nombreOficina || sol.oficina).trim(), contacto: email, ...firma() });
+  b.set(F.doc(db, 'oficinas', of.id, 'staff', email), { email, nombre: sol.nombre || '', rol: 'responsable', ...firma() });
+  b.set(F.doc(db, 'staffIdx', `${email}__${of.id}`), { email, oficina: of.id, rol: 'responsable', ...firma() });
+  b.update(refSolicitud(email), { estado: 'aprobada', oficinaId: of.id, resueltaPor: state.email, resueltaEn: F.serverTimestamp() });
+  await escribir(b.commit());
+  return of.id;
+}
+export async function rechazarSolicitud(sol, motivo = '') {
+  if (!state.esSuper) throw new Error('Solo el administrador rechaza solicitudes');
+  await escribir(F.updateDoc(refSolicitud(sol.email), { estado: 'rechazada', motivo: motivo.slice(0, 500), resueltaPor: state.email, resueltaEn: F.serverTimestamp() }));
 }
 
 // ---------- Oficinas y personal ----------

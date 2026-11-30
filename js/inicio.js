@@ -7,6 +7,13 @@
     document.documentElement.setAttribute('data-tema', osc ? 'oscuro' : 'claro');
   } catch (e) { document.documentElement.setAttribute('data-tema', 'oscuro'); }
 
+  // Bloqueo biométrico: si toca bloquear, se oculta la app ANTES de pintar nada (sin destellos de datos)
+  try {
+    var bq = JSON.parse(localStorage.getItem('mt.bloqueo') || 'null');
+    var ult = +(sessionStorage.getItem('sp.actividad') || 0);
+    if (bq && bq.id && (!ult || Date.now() - ult > (bq.minutos || 5) * 60000)) document.documentElement.classList.add('bloqueada');
+  } catch (e) { /* sin almacenamiento */ }
+
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__mtInstall = e; });
 
   setTimeout(function () {

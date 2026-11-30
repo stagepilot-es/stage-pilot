@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.6.0 — 30/11/2026 — Solicitudes de oficina, bloqueo biométrico y seguridad
+- **Solicitar una oficina:** quien entra sin acceso puede pedir una oficina nueva (nombre, su nombre y una nota). Ve «Solicitud pendiente» hasta que el administrador responde, y puede corregirla o cancelarla. Cuando se aprueba, la app se abre sola.
+- **Aprobación por el administrador:** en *Más → Oficinas y personal* aparecen las solicitudes pendientes, con un contador en «Más» y un aviso al llegar. **Aprobar** crea la oficina y nombra responsable a quien la pidió, todo de una vez. **Rechazar** permite indicar un motivo, y la persona puede volver a enviarla.
+- **Reglas nuevas `solicitudes/{email}`:** cada persona solo crea o edita su propia solicitud y siempre como «pendiente». Solo el administrador la aprueba, y nadie puede crear una oficina sin él.
+- **Bloqueo con biometría:** Face ID, Touch ID, huella de Android o Windows Hello, usando WebAuthn con el autenticador del propio dispositivo. Bloquea al abrir la app y tras 1–60 minutos sin usarla, y oculta los datos antes de pintar nada. Se activa en *Ajustes → Seguridad*.
+- **Cerrar sesión borra el dispositivo:** caché de la base de datos (IndexedDB), ajustes, bloqueo y token de Gmail. Solo se conserva el tema.
+- **Política de seguridad de contenido (CSP):** solo se ejecuta código propio y de Firebase/Google, sin objetos incrustados ni formularios externos. Se añade además la política de *referrer*.
+- **Novedades con precisión de milisegundos:** dos cambios en el mismo segundo ya no se confunden.
+- **Revisión:** 26 pruebas nuevas, entre ellas el flujo completo de solicitud → aprobación → entrada, el rechazo, los intentos de saltarse las reglas y la biometría con un autenticador virtual. Se han repetido las pruebas anteriores del directorio, la demo y la v2.4: todo en verde.
+
 ## v2.5.0 — 30/11/2026 — Identidad visual propia
 - **Concepto:** el material de una gira. Asfalto y aluminio de flight case, cinta de marcar escenario, setlists y la acreditación de backstage.
 - **Tipografía propia incluida en la app**, que funciona sin conexión: *Anton* (cartel de gira) para la marca, los títulos, las fechas y los horarios; *Fira Sans* (señalética técnica) para el resto, con cifras tabulares.

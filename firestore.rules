@@ -52,6 +52,24 @@ service cloud.firestore {
         && nuevo().bandas is list && nuevo().bandas.size() <= 50;
     }
 
+    // ---------- Solicitudes de oficina nueva ----------
+    // Una persona sin acceso pide crear su oficina (un documento por correo).
+    // Solo el administrador la aprueba (crea la oficina y la nombra responsable) o la rechaza.
+    function solicitudValida(mail) {
+      return nuevo().keys().hasOnly(['email', 'nombre', 'oficina', 'nota', 'estado', 'creadaEn'])
+        && nuevo().email == mail && nuevo().estado == 'pendiente'
+        && nuevo().oficina is string && nuevo().oficina.size() >= 2 && nuevo().oficina.size() <= 120
+        && nuevo().nombre is string && nuevo().nombre.size() <= 120
+        && (!('nota' in nuevo()) || (nuevo().nota is string && nuevo().nota.size() <= 1000));
+    }
+    match /solicitudes/{mail} {
+      allow read: if esSuper() || (dentro() && correo() == mail);
+      allow create: if dentro() && correo() == mail && solicitudValida(mail);
+      allow update: if esSuper()
+        || (dentro() && correo() == mail && resource.data.estado != 'aprobada' && solicitudValida(mail));
+      allow delete: if esSuper() || (dentro() && correo() == mail && resource.data.estado != 'aprobada');
+    }
+
     // ---------- Oficinas ----------
     match /oficinas/{oid} {
       allow read: if veOficina(oid);

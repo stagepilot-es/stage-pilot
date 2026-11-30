@@ -14,6 +14,8 @@ import * as Usuarios from './views/usuarios.js';
 import * as Directorio from './views/directorio.js';
 import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
+import { pantallaSinAcceso } from './acceso.js';
+import { vigilar, liberar } from './bloqueo.js';
 
 // ---------- Tema ----------
 aplicarTema();
@@ -99,6 +101,7 @@ window.addEventListener('hashchange', () => {
 onChange((qué) => {
   if (qué === 'error') { toast('Sin permiso o sin conexión con la base de datos', 'error'); return; }
   if (!dentro) return;
+  if (qué === 'solicitudes') avisarSolicitudes();
   pintarCabecera();
   const { path } = rutaActual();
   if (qué === 'vista' || !VISTAS_FORM.test(path) || puedeRepintarFormulario(path)) pintar();
@@ -134,11 +137,11 @@ function montarShell() {
 
 function vistaMas(_, __, main) {
   const items = [
-    esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? 'Crea oficinas y nombra a su personal' : 'Equipo, roles y datos de la oficina'],
+    esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
-    ['ajustes', '/ajustes', 'Ajustes', 'Tema, combustible, instalación, privacidad']
+    ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación']
   ].filter(Boolean);
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Más</h1>
@@ -163,9 +166,24 @@ function botonEntrar() {
   if (b) b.onclick = async () => { try { await entrar(); } catch (e) { toast('No se pudo iniciar sesión: ' + (e.code || e.message), 'error'); } };
 }
 
+// Aviso al administrador cuando llega una solicitud de oficina nueva
+let solicitudesVistas = -1;
+function avisarSolicitudes() {
+  const n = state.solicitudes.length;
+  const enlace = $('.nav a[data-nav="mas"]');
+  if (enlace) {
+    enlace.querySelector('.contador')?.remove();
+    if (n) { const c = document.createElement('span'); c.className = 'contador'; c.textContent = n; c.setAttribute('aria-label', `${n} solicitudes pendientes`); enlace.querySelector('span')?.after(c); }
+  }
+  if (n > solicitudesVistas && solicitudesVistas >= 0) toast(`Nueva solicitud de oficina: ${state.solicitudes.at(-1)?.oficina || ''}`);
+  else if (solicitudesVistas < 0 && n) toast(n === 1 ? 'Una solicitud de oficina espera tu aprobación en Más → Oficinas y personal' : `${n} solicitudes de oficina esperan tu aprobación en Más → Oficinas y personal`);
+  solicitudesVistas = n;
+}
+
 function onAuth(estado, extra) {
   $('#app').classList.remove('cargando');
   dentro = false;
+  if (estado !== 'dentro') liberar();
   const inv = invitacionPendiente();
   if (estado === 'sin-config') {
     pantalla(h`<div class="aviso">Falta conectar Firebase. Abre <code>js/config.js</code> y pega la configuración de tu proyecto (lo explica el README).</div>`);
@@ -181,15 +199,14 @@ function onAuth(estado, extra) {
       <button class="btn ghost" id="btn-seguir" type="button">Continuar</button>`);
     $('#btn-seguir').onclick = () => location.reload();
   } else if (estado === 'sin-acceso') {
-    pantalla(h`<div class="aviso">La cuenta <strong>${state.email}</strong> todavía no está en ninguna banda ni oficina. Abre el enlace de invitación que te ha enviado tu oficina.</div>
-      <button class="btn ghost" id="btn-salir" type="button">Usar otra cuenta</button>`);
-    $('#btn-salir').onclick = () => salir();
+    pantallaSinAcceso(pantalla, extra);
   } else if (estado === 'error') {
     pantalla(h`<div class="aviso">No se pudo conectar: ${extra?.message || ''}</div><button class="btn" type="button" id="btn-reintentar">Reintentar</button>`);
     $('#btn-reintentar').onclick = () => location.reload();
   } else if (estado === 'dentro') {
     dentro = true;
     montarShell();
+    vigilar(state.email, { onSalir: () => salir() });
     if (DEMO) bandaDemo();
     if (extra?.nombre) toast(`Te has unido a «${extra.nombre}»`);
     pintar();
@@ -201,14 +218,16 @@ async function pantallaDemo() {
   const { PERSONAS } = await import('./demo/firebase-auth.js');
   pantalla(h`<p class="acceso">Modo demo</p><p>Datos de ejemplo guardados solo en este navegador. Elige con quién entrar para ver la app con su rol.</p>
     <div class="personas">${PERSONAS.map((p) => h`<button class="persona" type="button" data-p="${p.email}"><strong>${p.rol}</strong><span>${p.displayName}</span><small>${p.desc}</small></button>`)}
-      <button class="persona nueva" type="button" data-nuevo="1"><strong>Persona nueva con enlace</strong><span>Abre el enlace de «La Banda del Patio»</span><small>Prueba cómo se une alguien a una banda</small></button></div>`);
+      <button class="persona nueva" type="button" data-nuevo="1"><strong>Persona nueva con enlace</strong><span>Abre el enlace de «La Banda del Patio»</span><small>Prueba cómo se une alguien a una banda</small></button>
+      <button class="persona nueva" type="button" data-oficina="1"><strong>Persona nueva sin enlace</strong><span>Pide crear su propia oficina</span><small>Luego entra como administrador para aprobarla</small></button></div>`);
   $('.personas').onclick = async (e) => {
     const b = e.target.closest('.persona'); if (!b) return;
     if (b.dataset.nuevo) { guardarInvitacion({ o: 'o_mt', g: 'g_patio', t: 'demo-patio-456' }); window.__spPersona = 'nuevo' + Date.now().toString(36).slice(-4) + '@banda.demo'; }
+    else if (b.dataset.oficina) window.__spPersona = 'nueva.oficina@agencia.demo';
     else window.__spPersona = b.dataset.p;
-    if (b.dataset.nuevo) {
+    if (b.dataset.nuevo || b.dataset.oficina) {
       const m = await import('./demo/firebase-auth.js');
-      m.PERSONAS.push({ email: window.__spPersona, displayName: 'Persona nueva', rol: 'Nueva', desc: '' });
+      if (!m.PERSONAS.some((x) => x.email === window.__spPersona)) m.PERSONAS.push({ email: window.__spPersona, displayName: b.dataset.oficina ? 'Lucía (agencia nueva)' : 'Persona nueva', rol: 'Nueva', desc: '' });
     }
     entrar();
   };

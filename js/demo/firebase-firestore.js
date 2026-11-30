@@ -46,6 +46,16 @@ function puede(op, path, data) {
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
   }
   if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
+  if (p[0] === 'solicitudes') {
+    if (lee) return sup || p[1] === e;
+    if (sup) return true;
+    const prev = S.get(path);
+    if (p[1] !== e || prev?.estado === 'aprobada') return false;
+    if (op === 'delete') return true;
+    const ok = ['email', 'nombre', 'oficina', 'nota', 'estado', 'creadaEn'];
+    return Object.keys(data).every((k) => ok.includes(k)) && data.email === e && data.estado === 'pendiente'
+      && typeof data.oficina === 'string' && data.oficina.length >= 2 && data.oficina.length <= 120 && (data.nota || '').length <= 1000;
+  }
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
@@ -74,7 +84,7 @@ export const initializeFirestore = () => ({});
 export const getFirestore = () => ({});
 export const persistentLocalCache = () => ({});
 export const persistentMultipleTabManager = () => ({});
-export const serverTimestamp = () => ({ seconds: Math.floor(Date.now() / 1000) });
+export const serverTimestamp = () => { const t = Date.now(); return { seconds: Math.floor(t / 1000), nanoseconds: (t % 1000) * 1e6 }; };
 export const arrayUnion = (...v) => ({ __union: v });
 export const arrayRemove = (...v) => ({ __remove: v });
 export function collection(db, ...p) { return { kind: 'col', path: p.join('/') }; }
@@ -118,7 +128,7 @@ function aplicar(prev, d) {
   for (const [k, v] of Object.entries(d)) {
     if (v && v.__union) out[k] = [...new Set([...(out[k] || []), ...v.__union])];
     else if (v && v.__remove) out[k] = (out[k] || []).filter((x) => !v.__remove.includes(x));
-    else if (v && typeof v === 'object' && 'toDate' in v) out[k] = { seconds: v.seconds };
+    else if (v && typeof v === 'object' && 'toDate' in v) out[k] = { seconds: v.seconds, nanoseconds: v.nanoseconds || 0 };
     else out[k] = v;
   }
   return out;
@@ -138,9 +148,15 @@ export async function updateDoc(r, d) {
 export async function deleteDoc(r) { if (!S.has(r.path)) return; if (!puede('delete', r.path)) throw denied(); S.delete(r.path); fire(); }
 export function writeBatch() {
   const ops = [];
-  return { update: (r, d) => { ops.push([r, d]); }, commit: async () => {
-    for (const [r, d] of ops) if (!puede('update', r.path, aplicar(S.get(r.path), d))) throw denied();
-    for (const [r, d] of ops) S.set(r.path, aplicar(S.get(r.path), d));
-    fire();
-  } };
+  // [ref, datos, base]: update parte del documento actual; set parte de vacío
+  const nuevoDe = ([r, d, set]) => aplicar(set ? {} : S.get(r.path), d);
+  return {
+    update: (r, d) => { ops.push([r, d, false]); },
+    set: (r, d) => { ops.push([r, d, true]); },
+    commit: async () => {
+      for (const o of ops) if (!puede(o[2] && !S.has(o[0].path) ? 'create' : 'update', o[0].path, nuevoDe(o))) throw denied();
+      for (const o of ops) S.set(o[0].path, nuevoDe(o));
+      fire();
+    }
+  };
 }

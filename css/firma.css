@@ -210,3 +210,21 @@ body.con-demo .cab { top: 32px; }
 body.ver-print #print h1 { font-family: var(--cartel); font-weight: 400; }
 .tarjetas.grid .tarjeta { border-left-color: var(--borde); }
 .laminado-cuerpo .acceso { color: var(--asfalto); }
+
+/* ---------- Bloqueo biométrico ---------- */
+html.bloqueada #app, html.bloqueada #toasts, html.bloqueada #demo-banda { visibility: hidden; }
+html.bloqueada body { overflow: hidden; }
+#bloqueo { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; padding-top: calc(24px + var(--safe-t, 0px));
+  background: var(--asfalto); color: #fff; overflow-y: auto; }
+#bloqueo .laminado { width: 100%; max-width: 360px; margin: 0; }
+#bloqueo .laminado-cuerpo { display: grid; gap: 12px; }
+#bloqueo .btn.ghost { color: var(--asfalto); }
+
+/* ---------- Solicitud de oficina ---------- */
+.solicitud { margin-top: 16px; text-align: left; display: grid; gap: 10px; }
+.solicitud h3 { margin: 0; font-size: 1.05rem; }
+.solicitud textarea { resize: vertical; }
+.lista-sol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lista-sol li { border: 1px solid var(--borde, #D5DADF); border-left: 6px solid var(--cinta); border-radius: 10px; padding: 12px 14px; display: grid; gap: 6px; }
+.lista-sol .nota { white-space: pre-wrap; margin: 0; }
+.contador { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 .4em; border-radius: 99px; background: var(--cinta); color: var(--asfalto); font-weight: 700; font-size: .8rem; margin-left: 6px; }

@@ -18,12 +18,13 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
                  Lector (por defecto) → solo leer su banda
                  Editor de banda      → además editar la ficha y las hojas de su banda (sin finanzas)
 ```
-- **Tú, como administrador:** creas oficinas y nombras a su primer responsable (*Más → Oficinas y personal*). En *Más → Usuarios y roles* ves a todas las personas y cambias su rol en cualquier oficina o banda.
+- **Tú, como administrador:** creas oficinas y nombras a su primer responsable (*Más → Oficinas y personal*). También puede pedirla la propia persona: entra con Google, rellena **Solicitar una oficina** y tú la apruebas o la rechazas en *Más → Oficinas y personal → Solicitudes pendientes*. Al aprobarla, esa persona queda como responsable. En *Más → Usuarios y roles* ves a todas las personas y cambias su rol en cualquier oficina o banda.
 - **Cada oficina** solo ve lo suyo. Su responsable añade compañeros y les da rol, siempre dentro de su oficina. No puede tocar otras oficinas: lo impiden las reglas de la base de datos.
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v2.4.0)
+## Qué incluye (v2.6.0)
+- **Seguridad:** bloqueo con huella, cara o Windows Hello (*Ajustes → Seguridad*). Al cerrar sesión se borran los datos del dispositivo. Política CSP.
 - **Hojas de ruta** por banda: recinto con mapa, promotor, horario (plantilla de concierto), viajes, hotel y rooming list, catering, backline, merch, invitados, contactos, lugares y notas. Duplicar, mover de banda, PDF, compartir y calendario.
 - **Finanzas privadas y liquidación** (caché, taquilla, merch, gastos, resultado) y **resumen económico** por banda y periodo: solo la oficina.
 - **Advance** de cada bolo (checklist), **calendario mensual**, **banner de hoy**, **novedades**, **tiempo previsto**, **documentos**, **tour book en PDF**, **calendario .ics de la gira** y **copia de seguridad**.
