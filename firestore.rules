@@ -200,9 +200,17 @@ service cloud.firestore {
           allow read: if veOficina(oid) || enBanda(oid, gid);
           allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
             && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200
-            && (!('plot' in nuevo()) || (nuevo().plot is map && nuevo().plot.get('items', []).size() <= 150))
+            && (!('plot' in nuevo()) || (nuevo().plot is map && nuevo().plot.get('items', []).size() <= 400))
+            && (!('adjuntos' in nuevo()) || (nuevo().adjuntos is list && nuevo().adjuntos.size() <= 8))
             && (!('canales' in nuevo()) || (nuevo().canales is list && nuevo().canales.size() <= 128));
           allow delete: if permisoBanda(oid, gid, 'riders');
+          // Plano de iluminación y otros adjuntos (imagen o PDF en trozos de base64)
+          match /adjuntos/{parte} {
+            allow read: if veOficina(oid) || enBanda(oid, gid);
+            allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
+              && nuevo().datos is string && nuevo().datos.size() <= 900000 && parte.matches('^[a-z0-9]{4,16}-[0-9]{1,2}$');
+            allow delete: if permisoBanda(oid, gid, 'riders');
+          }
           match /pdf/{parte} {
             allow read: if veOficina(oid) || enBanda(oid, gid);
             allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()

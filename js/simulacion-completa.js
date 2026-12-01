@@ -52,6 +52,24 @@ function pdfRider() {
   return { b64: btoa(s), bytes: s.length };
 }
 
+// Plano de iluminación ficticio dibujado en el dispositivo (para probar los adjuntos del rider)
+function planoLuces() {
+  const [c, x] = lienzo(1400, 900);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1400, 900);
+  x.strokeStyle = '#999'; x.lineWidth = 1; for (let i = 0; i <= 14; i++) { x.beginPath(); x.moveTo(100 + i * 85, 120); x.lineTo(100 + i * 85, 780); x.stroke(); }
+  x.fillStyle = '#111'; x.font = 'bold 34px sans-serif'; x.fillText('PLANO DE ILUMINACIÓN · LOS FAROS DEL SUR (SIMULACIÓN)', 60, 70);
+  x.font = '20px sans-serif'; x.fillText('Mesa Avolites T3 · Art-Net · 4 universos + 1 de la banda · hazer base agua', 60, 100);
+  const truss = (y, txt) => { x.strokeStyle = '#333'; x.lineWidth = 14; x.beginPath(); x.moveTo(140, y); x.lineTo(1260, y); x.stroke(); x.fillStyle = '#333'; x.font = 'bold 18px sans-serif'; x.fillText(txt, 1275, y + 6); };
+  truss(200, 'TRUSS TRASERO'); truss(430, 'TRUSS MEDIO'); truss(640, 'TRUSS FRONTAL');
+  const fijo = (cx, cy, color, n) => { x.fillStyle = color; x.beginPath(); x.arc(cx, cy, 20, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#000'; x.font = 'bold 14px sans-serif'; x.textAlign = 'center'; x.fillText(String(n), cx, cy + 40); x.textAlign = 'left'; };
+  let n = 1; [260, 420, 580, 820, 980, 1140].forEach((cx) => fijo(cx, 200, '#ff3fa4', n++));
+  [300, 500, 700, 900, 1100].forEach((cx) => fijo(cx, 430, '#2f7de1', n++));
+  [220, 360, 500, 640, 780, 920, 1060, 1200].forEach((cx) => fijo(cx, 640, '#f4c430', n++));
+  x.fillStyle = '#111'; x.font = '18px sans-serif';
+  [['#ff3fa4', 'Cabeza móvil spot (1–6)'], ['#2f7de1', 'Wash LED (7–11)'], ['#f4c430', 'PAR LED frontal (12–19)']].forEach(([col, t], i) => { x.fillStyle = col; x.fillRect(80 + i * 420, 830, 26, 26); x.fillStyle = '#111'; x.fillText(t, 116 + i * 420, 850); });
+  return c.toDataURL('image/png');
+}
+
 // ---------- Contenido ----------
 const MIEMBROS = [
   { nombre: 'Berta Llorente', funcion: 'Voz', telefono: '600 210 001', dieta: 'Vegetariana' },
@@ -86,7 +104,7 @@ const PLOT = { ancho: 12, fondo: 8, items: [
   ['d1', 'di', 4.5, 5.2, 0, 0.3, 0.3, 'DI acústica'], ['s1', 'sidefill', 0.6, 6.8, 0, 0.9, 0.9, 'Sidefill L'], ['s2', 'sidefill', 11.4, 6.8, 0, 0.9, 0.9, 'Sidefill R'],
   ['tl1', 'telon', 3, 0.3, 0, 1.5, 0.15, 'Telón izq.'], ['tl2', 'telon', 6, 0.3, 0, 1.5, 0.15, 'Telón centro'], ['tl3', 'telon', 9, 0.3, 0, 1.5, 0.15, 'Telón der.'],
   ['x1', 'texto', 6, 4.6, 0, 1.2, 0.4, 'Zona de paso libre']
-].map(([id, tipo, x, y, r, w, hh, label]) => ({ id, tipo, x, y, r, w, h: hh, label })) };
+].map(([id, tipo, x, y, r, w, hh, label]) => ({ id, tipo, x, y, r, w, h: hh, label })), leyenda: true, titulo: 'LOS FAROS DEL SUR · STAGE PLOT 2026' };
 const SECCIONES = [
   ['Sistema de audio', 'El sistema debe cubrir todo el recinto de forma homogénea a 105–108 dB sin distorsión.\nLine array obligatorio. Marcas por orden de preferencia: L-Acoustics, d&b, Adamson, Meyer, Nexo, RCF.\nFrontfill alineado con el sistema principal cuando la boca supere 8 m.\nNo se insertan limitadores sin conocimiento de nuestro técnico.'],
   ['Control (F.O.H.)', 'Centrado, en triángulo con el sistema y vallado. En exteriores de día, con carpa.\nMesas aceptadas: Yamaha Rivage/CL/QL, DiGiCo Quantum/SD, Allen & Heath dLive, Midas M32.\nNO aceptadas: Yamaha TF1, Soundcraft Ui16, DiGiCo S21.\nAsistente del proveedor durante prueba y show.'],
@@ -201,12 +219,15 @@ export async function crearBandaCompleta(alAvanzar = () => {}) {
   // Riders (con PDF)
   alAvanzar('Riders y stage plot…');
   const pdf = pdfRider();
+  const luces = planoLuces();
   await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', 'rider-completo'), {
     nombre: 'Rider técnico Los Faros del Sur', version: '2026–2027', intro: 'En primer lugar, gracias a todas las personas que hacen que cada concierto salga adelante. Cualquier duda, llamad a producción técnica.',
     tiempos: { descarga: '30', montaje: '45', prueba: '45', show: '80', desmontaje: '30', notas: 'Viajamos con backline completo propio de uso exclusivo. Se agradecen 2 hands para descarga, montaje, desmontaje y carga.' },
     secciones: SECCIONES, canales: CANALES, plot: PLOT, miembros: MIEMBROS.slice(0, 5).map((m) => ({ nombre: m.nombre, funcion: m.funcion })), contactos: CONTACTOS,
-    pdf: { nombre: 'rider-faros-del-sur-2026.pdf', bytes: pdf.bytes, partes: 1 }, ...yo
+    pdf: { nombre: 'rider-faros-del-sur-2026.pdf', bytes: pdf.bytes, partes: 1 },
+    adjuntos: [{ id: 'lucessim', tipo: 'luces', nombre: 'plano-iluminacion-faros.png', mime: 'image/png', bytes: Math.round(luces.length * 0.75), partes: 1 }], ...yo
   });
+  await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', 'rider-completo', 'adjuntos', 'lucessim-0'), { datos: luces, ...yo });
   await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', 'rider-completo', 'pdf', 'p0'), { datos: pdf.b64, ...yo });
   await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', 'rider-acustico'), {
     nombre: 'Rider formato acústico', version: '2026', intro: 'Formato reducido para promos, radios y salas pequeñas.',

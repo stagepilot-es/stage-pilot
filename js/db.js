@@ -518,7 +518,8 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   const lectores = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'lectores')).catch(() => ({ docs: [] }));
   const riders = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'riders')).catch(() => ({ docs: [] }));
   await borrarRefs([
-    ...riders.docs.flatMap((d) => [...Array.from({ length: d.data().pdf?.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'pdf', 'p' + i)), d.ref]),
+    ...riders.docs.flatMap((d) => [...Array.from({ length: d.data().pdf?.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'pdf', 'p' + i)),
+      ...(d.data().adjuntos || []).flatMap((a) => Array.from({ length: a.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'adjuntos', `${a.id}-${i}`))), d.ref]),
     ...evs.docs.flatMap((d) => [refFinanzas(oid, gid, d.id), refCompartido(oid, gid, d.id), F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', d.id, 'privado', 'produccion'), d.ref]),
     ...lectores.docs.map((d) => d.ref),
     F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'),

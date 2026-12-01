@@ -6,6 +6,8 @@ import { ico } from '../iconos.js';
 import { state, interno, gruposVisibles, permisoBanda, registrar } from '../db.js';
 import { estiloInline, imgSrc, SIMBOLO } from '../marca.js';
 import { lanzarImpresion } from '../export.js';
+import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
+export { svgPlot };
 
 const { F } = interno;
 const colRiders = (g) => F.collection(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'riders');
@@ -27,24 +29,7 @@ export const SECCIONES_BASE = [
   ['Hospitality: catering y camerino', 'Personas que viajan, catering sólido y líquido, menús especiales, agua, camerino, mesa de merch con luz y corriente…'],
   ['Alojamiento y parking', 'Tipo de alojamiento, distribución de habitaciones, plazas de parking para furgonetas…']
 ];
-export const TIPOS_PLOT = {
-  bateria: { t: 'Batería', w: 2.2, h: 2, forma: 'bateria' },
-  tarima: { t: 'Tarima', w: 2, h: 2, forma: 'tarima' },
-  ampliGt: { t: 'Ampli guitarra', w: 0.8, h: 0.45, forma: 'caja' },
-  ampliBajo: { t: 'Ampli bajo', w: 0.9, h: 0.6, forma: 'caja' },
-  teclado: { t: 'Teclado', w: 1.4, h: 0.5, forma: 'teclado' },
-  voz: { t: 'Voz', w: 0.45, h: 0.45, forma: 'mic' },
-  pie: { t: 'Pie de micro', w: 0.4, h: 0.4, forma: 'mic' },
-  cuna: { t: 'Monitor (cuña)', w: 0.7, h: 0.5, forma: 'cuna' },
-  iem: { t: 'IEM / pala', w: 0.4, h: 0.4, forma: 'iem' },
-  sidefill: { t: 'Sidefill', w: 0.9, h: 0.9, forma: 'caja' },
-  rack: { t: 'Rack', w: 0.7, h: 0.7, forma: 'caja' },
-  di: { t: 'DI / caja', w: 0.3, h: 0.3, forma: 'di' },
-  corriente: { t: '220 V', w: 0.4, h: 0.4, forma: 'corriente' },
-  musico: { t: 'Músico', w: 0.6, h: 0.6, forma: 'musico' },
-  telon: { t: 'Telón', w: 1.5, h: 0.15, forma: 'telon' },
-  texto: { t: 'Texto', w: 1.2, h: 0.4, forma: 'texto' }
-};
+export const TIPOS_PLOT = ELEMENTOS; // compatibilidad
 export function riderVacio(g) {
   return {
     nombre: `Rider ${g?.nombre || ''} ${new Date().getFullYear()}`.trim(), version: '', intro: '',
@@ -71,6 +56,7 @@ async function guardarRider(g, rid, datos) {
 async function borrarRider(g, r) {
   const partes = r.pdf?.partes || 0;
   for (let i = 0; i < partes; i++) await interno.escribir(F.deleteDoc(refParte(g, r.id, i)));
+  for (const a of r.adjuntos || []) await borrarAdjunto(g, r.id, a);
   await interno.escribir(F.deleteDoc(refRider(g, r.id)));
   registrar(g.oficinaId, 'borrar-rider', `${r.nombre} (${g.nombre})`);
 }
@@ -81,6 +67,50 @@ async function subirPdf(g, rid, archivo, anterior) {
   for (let i = partes; i < (anterior?.partes || 0); i++) await interno.escribir(F.deleteDoc(refParte(g, rid, i)));
   return { nombre: archivo.name.slice(0, 120), bytes: archivo.size, partes };
 }
+// ---------- Adjuntos (plano de iluminación, planos, input list…) ----------
+export const TIPOS_ADJUNTO = { luces: 'Plano de iluminación', escenario: 'Plano de escenario', input: 'Input list', patch: 'Patch / DMX', otro: 'Otro documento' };
+const refAdj = (g, rid, aid, i) => F.doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'riders', rid, 'adjuntos', `${aid}-${i}`);
+const MAX_ADJ = 5 * 1024 * 1024;
+async function aDataURL(archivo) {
+  const leer = (f) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(f); });
+  // Fotos grandes: se reducen a 2400 px para que ocupen menos (los PDF y las imágenes pequeñas van tal cual)
+  if (/^image\/(jpeg|png|webp)$/.test(archivo.type) && archivo.size > 1.5 * 1024 * 1024) {
+    const url = URL.createObjectURL(archivo); const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const f = Math.min(1, 2400 / Math.max(img.width, img.height)); const cv = document.createElement('canvas'); cv.width = Math.round(img.width * f); cv.height = Math.round(img.height * f);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    return cv.toDataURL('image/jpeg', 0.85);
+  }
+  return leer(archivo);
+}
+async function subirAdjunto(g, rid, { archivo, tipo }) {
+  const datos = await aDataURL(archivo);
+  const aid = Math.random().toString(36).slice(2, 10);
+  const partes = Math.ceil(datos.length / TROZO);
+  for (let i = 0; i < partes; i++) await interno.escribir(F.setDoc(refAdj(g, rid, aid, i), { datos: datos.slice(i * TROZO, (i + 1) * TROZO), ...interno.firma() }));
+  return { id: aid, tipo, nombre: archivo.name.slice(0, 120), mime: datos.slice(5, datos.indexOf(';')).slice(0, 60), bytes: Math.round(datos.length * 0.75), partes };
+}
+async function borrarAdjunto(g, rid, a) { for (let i = 0; i < (a.partes || 0); i++) await interno.escribir(F.deleteDoc(refAdj(g, rid, a.id, i))); }
+const cacheAdj = new Map();
+export async function leerAdjunto(g, rid, a) {
+  const k = `${rid}/${a.id}`; if (cacheAdj.has(k)) return cacheAdj.get(k);
+  let d = ''; for (let i = 0; i < a.partes; i++) { const s = await F.getDoc(refAdj(g, rid, a.id, i)); d += s.data()?.datos || ''; }
+  if (!/^data:(image\/(png|jpeg|webp|gif)|application\/pdf);base64,/.test(d)) throw new Error('Adjunto dañado o de un tipo no admitido');
+  cacheAdj.set(k, d); return d;
+}
+function abrirDataURL(d, nombre) {
+  const [cab, b64] = d.split(','); const bin = atob(b64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: cab.slice(5, cab.indexOf(';')) }));
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = nombre || 'adjunto'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// Pinta las imágenes de los adjuntos dentro de un contenedor (vista y vista de impresión)
+async function cargarImagenesAdjuntos(root, g, r) {
+  for (const a of (r.adjuntos || []).filter((x) => /^image\//.test(x.mime))) {
+    const box = root.querySelector(`[data-adj-img="${a.id}"]`); if (!box) continue;
+    try { const d = await leerAdjunto(g, r.id, a); setHTML(box, h`<img src="${d}" alt="${TIPOS_ADJUNTO[a.tipo] || a.nombre}" class="adj-img">`); } catch (e) { setHTML(box, h`<p class="muted">${e.message}</p>`); }
+  }
+}
+
 async function abrirPdf(g, r) {
   toast('Abriendo PDF…');
   let b64 = '';
@@ -89,97 +119,6 @@ async function abrirPdf(g, r) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = r.pdf.nombre || 'rider.pdf';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
-// ---------- Stage plot (SVG) ----------
-function forma(it, esc) {
-  const w = it.w * esc, hh = it.h * esc;
-  switch (TIPOS_PLOT[it.tipo]?.forma) {
-    case 'bateria': return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" rx="6" class="pl-tarima"/><circle r="${hh * 0.26}" cy="${hh * 0.12}" class="pl-pieza"/><circle r="${hh * 0.14}" cx="${-w * 0.27}" cy="${-hh * 0.15}" class="pl-pieza"/><circle r="${hh * 0.14}" cx="${w * 0.27}" cy="${-hh * 0.15}" class="pl-pieza"/><circle r="${hh * 0.11}" cx="${w * 0.36}" cy="${hh * 0.25}" class="pl-pieza"/><circle r="${hh * 0.12}" cx="${-w * 0.36}" cy="${hh * 0.22}" class="pl-plato"/>`);
-    case 'tarima': return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" class="pl-tarima" stroke-dasharray="6 4"/>`);
-    case 'mic': return raw(`<circle r="${Math.min(w, hh) / 2}" class="pl-mic"/><line x1="0" y1="0" x2="0" y2="${-Math.min(w, hh) * 0.9}" class="pl-linea"/>`);
-    case 'cuna': return raw(`<path d="M${-w / 2},${hh / 2} L${-w * 0.35},${-hh / 2} L${w * 0.35},${-hh / 2} L${w / 2},${hh / 2} Z" class="pl-caja"/>`);
-    case 'iem': return raw(`<circle r="${Math.min(w, hh) / 2}" class="pl-iem"/><text class="pl-mini" dy="4">IEM</text>`);
-    case 'teclado': return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" class="pl-caja"/>${Array.from({ length: 9 }, (_, i) => `<line x1="${-w / 2 + (i + 1) * w / 10}" y1="${-hh / 2}" x2="${-w / 2 + (i + 1) * w / 10}" y2="${hh * 0.15}" class="pl-linea"/>`).join('')}`);
-    case 'di': return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" class="pl-di"/>`);
-    case 'corriente': return raw(`<circle r="${Math.min(w, hh) / 2}" class="pl-corriente"/><path d="M${-w * 0.08},${-hh * 0.28} L${w * 0.1},${-hh * 0.02} L${-w * 0.04},${hh * 0.02} L${w * 0.08},${hh * 0.3}" class="pl-rayo"/>`);
-    case 'musico': return raw(`<circle r="${Math.min(w, hh) / 2}" class="pl-musico"/>`);
-    case 'telon': return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${Math.max(hh, 6)}" class="pl-telon"/>`);
-    case 'texto': return '';
-    default: return raw(`<rect x="${-w / 2}" y="${-hh / 2}" width="${w}" height="${hh}" rx="3" class="pl-caja"/>`);
-  }
-}
-export function svgPlot(plot, { editable = false, sel = null, ancho = 900 } = {}) {
-  const A = +plot?.ancho || 10, Fo = +plot?.fondo || 8;
-  const esc = ancho / A, alto = Fo * esc, pie = 34;
-  const rej = [];
-  for (let x = 1; x < A; x++) rej.push(`<line x1="${x * esc}" y1="0" x2="${x * esc}" y2="${alto}"/>`);
-  for (let y = 1; y < Fo; y++) rej.push(`<line x1="0" y1="${y * esc}" x2="${ancho}" y2="${y * esc}"/>`);
-  return h`<svg class="plot ${editable ? 'editable' : ''}" viewBox="0 0 ${ancho} ${alto + pie}" role="img" aria-label="Plano de escenario ${A} × ${Fo} m" data-esc="${esc}">
-    <rect width="${ancho}" height="${alto}" class="pl-suelo"/><g class="pl-rejilla">${raw(rej.join(''))}</g>
-    <text x="${ancho / 2}" y="16" class="pl-cota">FONDO · ${A} × ${Fo} m</text>
-    ${(plot?.items || []).map((it) => h`<g class="pl-item ${sel === it.id ? 'sel' : ''}" data-id="${it.id}" transform="translate(${it.x * esc} ${it.y * esc}) rotate(${it.r || 0})">
-      ${forma(it, esc)}<text class="pl-txt" y="${(it.h * esc) / 2 + 14}" transform="rotate(${-(it.r || 0)} 0 0)">${it.label || TIPOS_PLOT[it.tipo]?.t || ''}</text></g>`)}
-    <rect y="${alto}" width="${ancho}" height="${pie}" class="pl-publico"/><text x="${ancho / 2}" y="${alto + 22}" class="pl-cota claro">PÚBLICO · BOCA DE ESCENARIO</text>
-  </svg>`;
-}
-
-function editorPlot(box, plot, alCambiar) {
-  let sel = null;
-  const pintar = () => {
-    const it = plot.items.find((x) => x.id === sel);
-    setHTML(box, h`<div class="plot-barra">
-        <label class="mini">Ancho (m) <input type="number" min="3" max="40" step="0.5" data-pl="ancho" value="${plot.ancho}"></label>
-        <label class="mini">Fondo (m) <input type="number" min="2" max="30" step="0.5" data-pl="fondo" value="${plot.fondo}"></label>
-        <span class="muted mini">Toca un elemento para añadirlo al centro; arrástralo para moverlo.</span></div>
-      <div class="plot-paleta">${Object.entries(TIPOS_PLOT).map(([k, t]) => h`<button type="button" class="chip-btn" data-add="${k}">${t.t}</button>`)}</div>
-      <div class="plot-lienzo">${svgPlot(plot, { editable: true, sel })}</div>
-      ${it ? h`<div class="plot-sel">
-        <input data-sel="label" value="${it.label || ''}" placeholder="${TIPOS_PLOT[it.tipo]?.t}" aria-label="Etiqueta">
-        <button type="button" class="btn sm" data-acc="rot">↻ 45°</button>
-        <button type="button" class="btn sm" data-acc="menos">−</button><button type="button" class="btn sm" data-acc="mas">+</button>
-        <button type="button" class="btn sm" data-acc="dup">Duplicar</button>
-        <button type="button" class="btn sm danger" data-acc="borrar">Quitar</button></div>` : h`<p class="muted mini">Selecciona un elemento para ponerle nombre (p. ej. «Berta – voz»), girarlo o cambiar su tamaño.</p>`}`);
-  };
-  const cambio = () => { alCambiar(); pintar(); };
-  box.onclick = (e) => {
-    const add = e.target.closest('[data-add]');
-    if (add) { const t = TIPOS_PLOT[add.dataset.add]; const it = { id: uid(), tipo: add.dataset.add, x: plot.ancho / 2, y: plot.fondo / 2, r: 0, w: t.w, h: t.h, label: '' }; if (plot.items.length >= 150) return toast('Máximo 150 elementos', 'error'); plot.items.push(it); sel = it.id; cambio(); return; }
-    const acc = e.target.closest('[data-acc]')?.dataset.acc; const it = plot.items.find((x) => x.id === sel);
-    if (acc && it) {
-      if (acc === 'rot') it.r = ((it.r || 0) + 45) % 360;
-      if (acc === 'mas' || acc === 'menos') { const f = acc === 'mas' ? 1.15 : 1 / 1.15; it.w = +(it.w * f).toFixed(2); it.h = +(it.h * f).toFixed(2); }
-      if (acc === 'dup') { const c = { ...it, id: uid(), x: Math.min(plot.ancho, it.x + 0.6), y: Math.min(plot.fondo, it.y + 0.6) }; plot.items.push(c); sel = c.id; }
-      if (acc === 'borrar') { plot.items = plot.items.filter((x) => x !== it); sel = null; }
-      cambio();
-    }
-  };
-  box.onchange = (e) => {
-    const pl = e.target.dataset.pl; if (pl) { const v = Math.min(40, Math.max(2, +e.target.value || 0)); plot[pl] = v; plot.items.forEach((i) => { i.x = Math.min(i.x, plot.ancho); i.y = Math.min(i.y, plot.fondo); }); cambio(); }
-    if (e.target.dataset.sel === 'label') { const it = plot.items.find((x) => x.id === sel); if (it) { it.label = e.target.value.slice(0, 60); cambio(); } }
-  };
-  // Arrastrar (ratón, dedo o lápiz)
-  let arr = null;
-  box.addEventListener('pointerdown', (e) => {
-    const g = e.target.closest('.pl-item'); const svg = e.target.closest('svg.plot'); if (!svg) return;
-    if (!g) { if (sel) { sel = null; pintar(); } return; }
-    sel = g.dataset.id; const it = plot.items.find((x) => x.id === sel);
-    const pt = svg.createSVGPoint(); const m = svg.getScreenCTM().inverse(); const esc = +svg.dataset.esc;
-    const pos = (ev) => { pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(m); return { x: p.x / esc, y: p.y / esc }; };
-    const p0 = pos(e); arr = { it, dx: it.x - p0.x, dy: it.y - p0.y, pos, g, esc, movido: false };
-    svg.querySelectorAll('.pl-item.sel').forEach((n) => n.classList.remove('sel')); g.classList.add('sel');
-    g.setPointerCapture?.(e.pointerId); e.preventDefault();
-  });
-  box.addEventListener('pointermove', (e) => {
-    if (!arr) return;
-    const p = arr.pos(e); const paso = 0.1;
-    arr.it.x = Math.min(plot.ancho, Math.max(0, Math.round((p.x + arr.dx) / paso) * paso));
-    arr.it.y = Math.min(plot.fondo, Math.max(0, Math.round((p.y + arr.dy) / paso) * paso));
-    arr.g.setAttribute('transform', `translate(${arr.it.x * arr.esc} ${arr.it.y * arr.esc}) rotate(${arr.it.r || 0})`); arr.movido = true;
-  });
-  const soltar = () => { if (!arr) return; const m = arr.movido; arr = null; if (m) alCambiar(); pintar(); };
-  box.addEventListener('pointerup', soltar); box.addEventListener('pointercancel', soltar);
-  pintar();
 }
 
 // ---------- Vistas ----------
@@ -223,35 +162,47 @@ export async function detalle(_, m, main = $('#vista')) {
     </div>
     <div class="rider-cuerpo">${cuerpoRider(r, g)}</div>
   </div>`);
+  cargarImagenesAdjuntos(main, g, r);
+  main.querySelector('.rider-cuerpo').onclick = async (e) => {
+    const b = e.target.closest('[data-adj-abrir]'); if (!b) return;
+    const a = r.adjuntos.find((x) => x.id === b.dataset.adjAbrir);
+    try { abrirDataURL(await leerAdjunto(g, r.id, a), a.nombre); } catch (er) { toast(er.message, 'error'); }
+  };
   main.querySelector('.acciones').onclick = async (e) => {
     const a = e.target.closest('[data-acc]')?.dataset.acc; if (!a) return;
     if (a === 'imprimir') imprimirRider(r, g);
     if (a === 'pdf') abrirPdf(g, r).catch((er) => toast(er.message, 'error'));
-    if (a === 'duplicar') { const { id, pdf, ...resto } = r; try { const nid = await guardarRider(g, null, { ...resto, nombre: r.nombre + ' (copia)', pdf: null }); toast('Rider duplicado'); ir(`/rider/${g.id}/${nid}/editar`); } catch (er) { toast(er.message, 'error'); } }
+    if (a === 'duplicar') { const { id, pdf, adjuntos: _adj, ...resto } = r; try { const nid = await guardarRider(g, null, { ...resto, nombre: r.nombre + ' (copia)', pdf: null, adjuntos: [] }); toast('Rider duplicado'); ir(`/rider/${g.id}/${nid}/editar`); } catch (er) { toast(er.message, 'error'); } }
     if (a === 'borrar' && await confirmar('Borrar rider', `¿Borrar «${r.nombre}»? No se puede deshacer.`, 'Borrar', 'danger')) {
       try { await borrarRider(g, r); toast('Rider borrado'); ir('/riders?grupo=' + g.id); } catch (er) { toast(er.message, 'error'); }
     }
   };
 }
 
-export function cuerpoRider(r, g) {
+export function cuerpoRider(r, g, opc = {}) {
   const t = r.tiempos || {};
   const tiempos = [['Descarga', t.descarga], ['Montaje', t.montaje], ['Prueba de sonido', t.prueba], ['Show', t.show], ['Desmontaje', t.desmontaje]].filter(([, v]) => v);
+  const vacio = !r.intro && !tiempos.length && !t.notas && !(r.secciones || []).some((x) => x.texto) && !r.canales?.length && !r.plot?.items?.length && !r.adjuntos?.length && !r.miembros?.length && !r.contactos?.length;
   return h`
+    ${vacio ? h`<p class="vacio">Este rider aún está vacío. Pulsa «Editar» para añadir secciones, canales, el stage plot o el plano de iluminación.</p>` : ''}
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
     ${tiempos.length || t.notas ? h`<section class="caja"><h2>Montaje, prueba y show</h2><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</section>` : ''}
     ${(r.secciones || []).filter((s) => s.texto).map((s) => h`<section class="caja"><h2>${s.titulo}</h2><p class="pre">${s.texto}</p></section>`)}
     ${r.canales?.length ? h`<section class="caja ancha"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
       <tbody>${r.canales.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div></section>` : ''}
-    ${r.plot?.items?.length ? h`<section class="caja ancha"><h2>Stage plot</h2>${svgPlot(r.plot)}</section>` : ''}
+    ${r.plot?.items?.length ? h`<section class="caja ancha sp-vista"><h2>Stage plot</h2>${svgPlot(r.plot, { tema: opc.tema })}</section>` : ''}
+    ${(r.adjuntos || []).map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>
+      ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>📎 ${a.nombre} <span class="muted">(${Math.round(a.bytes / 1024)} KB)</span></p>`}
+      <p class="no-print"><button type="button" class="btn sm" data-adj-abrir="${a.id}">${/^image\//.test(a.mime) ? 'Ver a tamaño completo' : 'Abrir PDF'}</button></p></section>`)}
     ${r.miembros?.length ? h`<section class="caja"><h2>${g.nombre} son</h2><ul class="simple">${r.miembros.map((x) => h`<li><strong>${x.nombre}</strong> ${x.funcion ? h`<span class="muted">${x.funcion}</span>` : ''}</li>`)}</ul></section>` : ''}
     ${r.contactos?.length ? h`<section class="caja"><h2>Contacto</h2><ul class="contactos">${r.contactos.map((c) => h`<li><strong>${c.funcion}</strong> ${c.nombre}<div>${c.telefono ? h`<a class="link-ico" href="${telHref(c.telefono)}">${ico('tel')}${c.telefono}</a>` : ''} ${c.email ? h`<a class="link-ico" href="mailto:${c.email}">${ico('mail')}${c.email}</a>` : ''}</div></li>`)}</ul></section>` : ''}`;
 }
 
-export function imprimirRider(r, g) {
+export async function imprimirRider(r, g) {
   setHTML($('#print'), h`<div class="p-hoja p-rider">
     <div class="p-cab">${imgSrc(g.logo) ? h`<img src="${imgSrc(g.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre}</h1><p>${[g.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
-    ${cuerpoRider(r, g)}</div>`);
+    ${cuerpoRider(r, g, { tema: 'claro' })}</div>`);
+  if ((r.adjuntos || []).some((a) => /^image\//.test(a.mime))) { toast('Preparando los planos…'); await cargarImagenesAdjuntos($('#print'), g, r); }
   lanzarImpresion();
 }
 
@@ -280,6 +231,7 @@ export async function editar(_, m, main = $('#vista')) {
   r = { ...riderVacio(g), ...r }; r.secciones = (r.secciones || []).map((s) => ({ id: s.id || uid(), ...s, ayuda: ayudas[s.titulo] || '' }));
   r.plot = { ancho: 10, fondo: 8, items: [], ...(r.plot || {}) };
   let pdfNuevo = null, quitarPdf = false;
+  let adjuntos = [...(r.adjuntos || [])], adjNuevos = [], adjQuitar = [];
   const t = r.tiempos || {};
   setHTML(main, h`<div class="pagina rider-editor" style="${g.marca?.estetica ? estiloInline(g.marca) : ''}">
     <a href="#/riders?grupo=${g.id}" class="volver">${ico('atras')} Riders</a>
@@ -305,9 +257,17 @@ export async function editar(_, m, main = $('#vista')) {
           <button type="button" class="btn ghost sm" id="r-pegar-canales">Pegar lista de canales</button></div>
         <div id="r-pegar" hidden><textarea rows="5" id="r-pegar-txt" placeholder="Una línea por canal, columnas separadas por tabulador o ; (canal; instrumento; micro; posición; soporte; notas). Sirve copiar desde Excel."></textarea>
           <button type="button" class="btn sm" id="r-pegar-ok">Añadir canales</button></div></fieldset>
-      <fieldset><legend>Stage plot</legend><div id="r-plot"></div></fieldset>
+      <fieldset><legend>Stage plot</legend>
+        <div id="r-plot-prev" class="sp-previa"></div>
+        <div class="fila-btn"><button type="button" class="btn primary" id="r-plot-abrir">🎛 Abrir el editor de stage plot (pantalla completa)</button></div>
+        <p class="muted mini">Más de 100 instrumentos y elementos, etiquetas de dos líneas, colores, giro libre, tarimas con altura, leyenda numerada, plantillas y descarga en PNG.</p></fieldset>
       <fieldset><legend>Miembros</legend><div class="lista" id="r-miembros"><div class="lrows">${r.miembros.map((x) => filaPar('miembros', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="miembros">+ Añadir miembro</button></fieldset>
       <fieldset><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
+      <fieldset><legend>Plano de iluminación y otros adjuntos</legend>
+        <ul class="adj-lista" id="r-adj-lista"></ul>
+        <div class="campos"><label class="campo"><span>Tipo</span><select id="r-adj-tipo">${Object.entries(TIPOS_ADJUNTO).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></label>
+          <label class="campo"><span>Archivo</span><label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" id="r-adj" hidden> 📎 Adjuntar imagen o PDF</label></label></div>
+        <p class="muted mini">Imagen (JPG, PNG) o PDF de hasta 5 MB. Las imágenes salen dentro del rider y en la versión para imprimir.</p></fieldset>
       <fieldset><legend>Rider en PDF</legend>
         <p id="r-pdf-estado">${r.pdf ? h`Adjunto: <strong>${r.pdf.nombre}</strong> (${Math.round(r.pdf.bytes / 1024)} KB) <button type="button" class="btn sm ghost danger" id="r-pdf-quitar">Quitar</button>` : h`<span class="muted">Sin PDF adjunto.</span>`}</p>
         <label class="btn sm"><input type="file" accept="application/pdf" id="r-pdf" hidden> 📎 ${r.pdf ? 'Cambiar PDF' : 'Adjuntar PDF'}</label>
@@ -316,7 +276,10 @@ export async function editar(_, m, main = $('#vista')) {
     </form></div>`);
   const form = $('#f-rider');
   const marcar = () => form.setAttribute('data-cambiado', '1');
-  editorPlot($('#r-plot'), r.plot, marcar);
+  const previa = () => setHTML($('#r-plot-prev'), r.plot.items.length ? svgPlot(r.plot) : h`<p class="vacio">Aún no hay stage plot. Ábrelo y empieza con una plantilla o añadiendo instrumentos.</p>`);
+  previa();
+  $('#r-plot-abrir').onclick = () => abrirEditorPlot(r.plot, (nuevo) => { r.plot = nuevo; previa(); marcar(); });
+  $('#r-plot-prev').onclick = () => $('#r-plot-abrir').click();
   form.addEventListener('input', marcar);
   form.addEventListener('click', (e) => {
     if (e.target.closest('#r-add-sec')) { const s = { id: uid(), titulo: 'Nueva sección', texto: '' }; $('#r-secciones').insertAdjacentHTML('beforeend', String(bloqueSeccion(s))); $('#r-secciones').lastElementChild.querySelector('input').select(); marcar(); }
@@ -334,6 +297,24 @@ export async function editar(_, m, main = $('#vista')) {
     }
     if (e.target.closest('#r-pdf-quitar')) { quitarPdf = true; pdfNuevo = null; setHTML($('#r-pdf-estado'), h`<span class="muted">El PDF se quitará al guardar.</span>`); marcar(); }
   });
+  const pintarAdj = () => setHTML($('#r-adj-lista'), [...adjuntos.map((a) => ({ ...a, guardado: true })), ...adjNuevos.map((a, i) => ({ id: 'n' + i, tipo: a.tipo, nombre: a.archivo.name, bytes: a.archivo.size, nuevo: true }))].map((a) => h`<li>
+    <strong>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</strong> · ${a.nombre} <span class="muted">(${Math.round(a.bytes / 1024)} KB)${a.nuevo ? ' · se subirá al guardar' : ''}</span>
+    <button type="button" class="ico-btn danger" data-adj-quitar="${a.id}" aria-label="Quitar ${a.nombre}">✕</button></li>`));
+  pintarAdj();
+  $('#r-adj-lista').onclick = (e) => {
+    const b = e.target.closest('[data-adj-quitar]'); if (!b) return;
+    const id = b.dataset.adjQuitar;
+    if (id.startsWith('n') && !adjuntos.some((a) => a.id === id)) adjNuevos.splice(+id.slice(1), 1); else { adjQuitar.push(adjuntos.find((a) => a.id === id)); adjuntos = adjuntos.filter((a) => a.id !== id); }
+    pintarAdj(); marcar();
+  };
+  $('#r-adj').onchange = (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) return toast('Tiene que ser una imagen JPG, PNG o WebP, o un PDF', 'error');
+    if (f.size > MAX_ADJ && f.type === 'application/pdf') return toast('El PDF pesa más de 5 MB. Comprímelo y vuelve a intentarlo.', 'error');
+    if (f.size > 25 * 1024 * 1024) return toast('La imagen es demasiado grande (máx. 25 MB; se reduce al subirla)', 'error');
+    if (adjuntos.length + adjNuevos.length >= 8) return toast('Máximo 8 adjuntos por rider', 'error');
+    adjNuevos.push({ archivo: f, tipo: $('#r-adj-tipo').value }); pintarAdj(); marcar();
+  };
   $('#r-pdf').onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
     if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return toast('Tiene que ser un PDF', 'error');
@@ -349,15 +330,21 @@ export async function editar(_, m, main = $('#vista')) {
       tiempos: Object.fromEntries($$('[data-t]', form).map((i) => [i.dataset.t, i.value.trim().slice(0, 1000)])),
       secciones: $$('.r-seccion', form).map((s) => ({ id: s.dataset.sec, titulo: $('[data-s="titulo"]', s).value.trim().slice(0, 120) || 'Sección', texto: $('[data-s="texto"]', s).value.trim().slice(0, 8000) })),
       canales: $$('#r-canales tr').map(leer).filter((c) => c.instrumento || c.micro).slice(0, 128),
-      plot: { ancho: r.plot.ancho, fondo: r.plot.fondo, items: r.plot.items.map((i) => ({ ...i, x: +(+i.x).toFixed(2), y: +(+i.y).toFixed(2) })) },
+      plot: { ...r.plot, items: r.plot.items.map((i) => ({ ...i, x: +(+i.x).toFixed(2), y: +(+i.y).toFixed(2) })) },
       miembros: $$('#r-miembros .lrow').map(leer).filter((x) => x.nombre).slice(0, 40),
       contactos: $$('#r-contactos .lrow').map(leer).filter((x) => x.nombre || x.funcion).slice(0, 40),
-      pdf: quitarPdf ? null : (r.pdf || null)
+      pdf: quitarPdf ? null : (r.pdf || null), adjuntos
     };
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const id = await guardarRider(g, rid, datos);
       if (pdfNuevo) { toast('Subiendo PDF…'); const info = await subirPdf(g, id, pdfNuevo, r.pdf); await interno.escribir(F.updateDoc(refRider(g, id), { pdf: info, ...interno.firma() })); }
+      if (adjNuevos.length || adjQuitar.length) {
+        for (const a of adjQuitar) await borrarAdjunto(g, id, a).catch(() => {});
+        const subidos = [];
+        for (const [i, a] of adjNuevos.entries()) { toast(`Subiendo adjunto ${i + 1} de ${adjNuevos.length}…`); subidos.push(await subirAdjunto(g, id, a)); }
+        await interno.escribir(F.updateDoc(refRider(g, id), { adjuntos: [...adjuntos, ...subidos], ...interno.firma() }));
+      }
       if (quitarPdf && r.pdf) for (let i = 0; i < r.pdf.partes; i++) await interno.escribir(F.deleteDoc(refParte(g, id, i)));
       form.removeAttribute('data-cambiado'); toast('Rider guardado'); ir(`/rider/${g.id}/${id}`);
     } catch (er) { btn.disabled = false; toast('No se pudo guardar: ' + (er.code || er.message), 'error'); }

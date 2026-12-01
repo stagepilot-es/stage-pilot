@@ -115,6 +115,9 @@ Vehículos con alto, ancho, largo y MMA. En Lugares → Parkings se elige vehíc
 ### 5.11 ter Lugares con Google Maps (v3.2)
 Fuente por defecto «Google Maps (gratis)»: iframe maps.google.com/maps?q=<categoría> cerca de <punto>&ll=&z=&output=embed + enlace api=1 a la app; debajo, lista OSM para guardar y comprobar medidas. CSP frame-src incluye maps.google.com y www.google.com.
 
+### 5.14 Stage plot y adjuntos del rider (v3.4)
+js/views/stageplot.js: catálogo ELEMENTOS (117, 11 categorías), svgPlot con estilos en línea y datos saneados, editor a pantalla completa (paleta con buscador, propiedades, asas de giro y tamaño, imán, zoom, deshacer, multi-selección, atajos, leyenda numerada, plantillas, export PNG/SVG). Rider.adjuntos[] (luces, escenario, input, patch, otro) en riders/{rid}/adjuntos/{id}-{n}, imágenes reducidas a 2400 px.
+
 ### 5.13 Notificaciones (v3.3)
 Ajustes → Notificaciones por dispositivo con preferencias (cambios, recordatorios, preproducción, vehículos, solicitudes). Locales vía service worker con la app abierta; push con FCM (token en avisos_tokens/{sha}) enviado por GitHub Actions cada 15 min (scripts/avisos.mjs, firebase-admin con secreto FIREBASE_SERVICE_ACCOUNT). notificationclick abre la ruta. Al salir se borra el token.
 

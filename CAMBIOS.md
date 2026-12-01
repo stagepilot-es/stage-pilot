@@ -1,5 +1,19 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.4.0 — 01/12/2026 — Stage plot profesional y plano de iluminación
+- **Editor de stage plot a pantalla completa**, en ordenador, tablet y móvil:
+  - **117 elementos** en 11 categorías, con buscador: batería y percusión, guitarras, bajo y cuerdas, teclados, viento, micros y DI, monitores y P.A., escenario, iluminación y efectos, corriente y cableado, personas, formas y texto.
+  - Cada elemento tiene etiqueta de dos líneas (p. ej. «Berta – voz» y «Ch 19 · SM58»), nota, color (12 colores o cualquiera), giro libre, voltear, tamaño exacto en metros, posición X/Y, posición y tamaño del texto, número de piezas (altavoces, congas…), altura de tarimas, traer delante o detrás y bloquear.
+  - Asas para girar y cambiar el tamaño con el ratón o el dedo. Imán de 5 a 50 cm, rejilla, zoom y deshacer/rehacer.
+  - Selección múltiple con Mayúsculas para alinear, repartir, duplicar o quitar.
+  - Atajos de teclado: flechas, Supr, Ctrl+Z/Y/D/C/V.
+  - **Leyenda numerada** automática. Título y texto del público personalizables. Estilo oscuro o claro.
+  - **5 plantillas**: cuarteto rock, trío acústico, banda con vientos, DJ + voz y formación grande.
+  - Descarga en **PNG** y **SVG**. El rider impreso usa el estilo claro.
+- **Plano de iluminación y otros adjuntos en el rider:** plano de iluminación, plano de escenario, input list, patch/DMX u otro documento, con un máximo de 8 por rider. Valen imágenes JPG, PNG o WebP, que se reducen solas si son muy grandes, y PDF de hasta 5 MB. Las imágenes se ven dentro del rider y salen en la versión para imprimir.
+- Seguridad: los datos del plano se limpian al dibujarlos, para que no puedan inyectar código. Nuevas reglas para los adjuntos.
+- La banda completa de la simulación incluye ahora leyenda en el stage plot y un plano de iluminación.
+
 ## v3.3.1 — 01/12/2026 — Clave de push
 - Creada la clave pública de notificaciones push en Firebase y añadida a la app: al activar las notificaciones, el dispositivo queda registrado para recibirlas con la app cerrada.
 - **Avisos con la app cerrada en marcha:** el proceso de GitHub entra en Google Cloud **sin claves** (Workload Identity Federation: grupo `github`, proveedor `stage-pilot`, limitado a este repositorio). Lee Firestore y envía con la API v1 de FCM. Probado en GitHub Actions: se conecta y funciona.
