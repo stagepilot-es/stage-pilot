@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.7.1 — 01/12/2026 — La guía completa sale siempre entera
+- La guía enseñaba solo los pasos de lo que ya existía en la oficina abierta. Si aún no había bandas, hojas de ruta, fichas o vehículos, se saltaba unos 27 pasos (salían 74 en lugar de 101).
+- Ahora **explica siempre todo** (101 pasos para el administrador). Cuando aún no hay datos, el paso se explica igual, sin señalar nada en la pantalla.
+
 ## v3.7.0 — 01/12/2026 — Guía interactiva de toda la app
 - **La guía explica ahora absolutamente todo**: 12 capítulos y más de 100 pasos para la oficina, adaptados a cada rol (la banda ve los suyos, sin las partes de la oficina).
 - **Capítulos nuevos:** «Preproducción» (fases, plantilla, tareas, avance) y «Riders y stage plot» (secciones, lista de canales, stage plot a pantalla completa, plano de luces y adjuntos, PDF).

@@ -21,6 +21,8 @@ function capitulos() {
   const veh = oficina && of ? (state.vehiculos?.[of.id] || [])[0] : null;
   const nombre = state.nombre ? state.nombre.split(' ')[0] : '';
   const C = [];
+  // Si aún no hay hojas, bandas, fichas o vehículos, el paso se explica igual (sin señalar) desde la lista
+  const con = (dato, fallback) => (ruta, sel, t, texto) => p(dato ? ruta : fallback, dato ? sel : null, t, texto);
   const cap = (id, titulo, desc) => { const c = { id, titulo, desc, pasos: [] }; C.push(c); return (ruta, sel, t, texto) => { c.pasos.push({ ruta, sel, titulo: t, texto }); }; };
 
   // 1. Primeros pasos
@@ -47,17 +49,18 @@ function capitulos() {
   p('/eventos', '.nav a[data-nav="eventos"]', 'Todas las fechas', 'Cada concierto, festival, día de viaje, ensayo o día libre es una hoja de ruta. Aquí ves las próximas, ordenadas por fecha.');
   p('/eventos', '#f-vista', 'Lista o calendario', '«Lista» enseña las próximas fechas una debajo de otra. «Calendario» enseña el mes entero; pulsa un día para ver su hoja.');
   p('/eventos', '.filtros', 'Buscar y filtrar', 'Busca por ciudad, sala o banda y filtra por tipo, estado (confirmado, provisional, cancelado) o banda. «Ver pasados» enseña también las fechas que ya pasaron.');
-  if (ev) p('/eventos', '.tarjeta', 'Cada tarjeta', 'Fecha, tipo, estado, título, sala y la etiqueta de color de la banda. «Nueva» o «Actualizada» avisan de los cambios desde tu última visita. Las oficinas ven también el avance de la preproducción.');
+  p('/eventos', ev ? '.tarjeta' : null, 'Cada tarjeta', 'Fecha, tipo, estado, título, sala y la etiqueta de color de la banda. «Nueva» o «Actualizada» avisan de los cambios desde tu última visita. Las oficinas ven también el avance de la preproducción.');
   if (edita) p('/eventos', '.titulo-fila a[href="#/evento/nuevo"]', 'Crear una hoja de ruta', 'Pulsa «Nuevo» para crear una fecha. Te enseño el formulario en un momento.');
-  if (ev) {
-    p(`/evento/${ev.id}`, '.ficha-cab', 'La hoja de ruta', 'Arriba están la fecha, el tipo, el estado y la cuenta atrás. Si la fecha es dentro de 15 días o menos, también la previsión del tiempo en la sala.');
-    p(`/evento/${ev.id}`, '.acciones:has([data-acc="compartir"])', 'Compartir, imprimir y calendario', '«Compartir» manda la hoja como texto (WhatsApp, correo). «PDF / Imprimir» la deja lista para imprimir. «Calendario» la añade a tu móvil. Con permiso, también puedes editar, duplicar o borrar.');
-    if (puedeEditar(state.grupos[ev.grupoId])) p(`/evento/${ev.id}`, '[data-acc="duplicar"]', 'Editar, duplicar y borrar', '«Editar» abre el formulario. «Duplicar» crea una hoja nueva con los mismos datos para cambiar la fecha o la banda (útil en festivales y giras con días parecidos). «Borrar» la elimina tras pedirte confirmación.');
-    p(`/evento/${ev.id}?tab=hoja`, '#panel-hoja', 'La hoja de ruta, por bloques', 'Recinto, técnica del recinto, show y setlist, horario, cartel, viajes, hotel, entradas, hospitality, merch, invitados, contactos, prensa, seguridad y emergencias, documentos y notas. Toca cada título para abrirlo.');
-    if (ev.horario?.length) p(`/evento/${ev.id}?tab=hoja`, '.c-horario', 'El horario del día', 'Como un setlist: horas grandes y el show resaltado con la cinta. Arriba de la lista sale la próxima actividad del día.');
-    if (ev.vehiculos?.length || ev.material?.length) p(`/evento/${ev.id}?tab=hoja`, '#rec-hoja', 'Vehículos y lista de carga', 'Qué vehículos van y qué material se carga, agrupado por flight case. Marca lo que ya va en la furgoneta; se recuerda en tu dispositivo.');
-    if (oficina) p(`/evento/${ev.id}?tab=pre`, '#preproduccion', 'Preproducción (solo la oficina)', 'La primera pestaña del evento, antes de la hoja de ruta: todo lo que hay que cerrar por fases (contratación, técnica, logística, hospitality, promoción y cierre). Cada tarea tiene responsable, fecha límite (en rojo si se pasa) y notas. Crea el checklist completo con un toque y añade las tuyas. El avance se ve en la lista de hojas.');
-    if (oficina && edita) p(`/evento/${ev.id}?tab=hoja`, '#finanzas', 'Finanzas y liquidación (solo la oficina)', 'Caché, entradas, precio, porcentaje de taquilla, merchandising y gastos. La liquidación calcula sola lo que cobra la banda. Los músicos nunca ven esta parte.');
+  {
+    const pE = con(ev, '/eventos');
+    pE(`/evento/${ev?.id}`, '.ficha-cab', 'La hoja de ruta', 'Arriba están la fecha, el tipo, el estado y la cuenta atrás. Si la fecha es dentro de 15 días o menos, también la previsión del tiempo en la sala.');
+    pE(`/evento/${ev?.id}`, '.acciones:has([data-acc="compartir"])', 'Compartir, imprimir y calendario', '«Compartir» manda la hoja como texto (WhatsApp, correo). «PDF / Imprimir» la deja lista para imprimir. «Calendario» la añade a tu móvil. Con permiso, también puedes editar, duplicar o borrar.');
+    if (ev ? puedeEditar(state.grupos[ev.grupoId]) : edita) pE(`/evento/${ev?.id}`, '[data-acc="duplicar"]', 'Editar, duplicar y borrar', '«Editar» abre el formulario. «Duplicar» crea una hoja nueva con los mismos datos para cambiar la fecha o la banda (útil en festivales y giras con días parecidos). «Borrar» la elimina tras pedirte confirmación.');
+    pE(`/evento/${ev?.id}?tab=hoja`, '#panel-hoja', 'La hoja de ruta, por bloques', 'Recinto, técnica del recinto, show y setlist, horario, cartel, viajes, hotel, entradas, hospitality, merch, invitados, contactos, prensa, seguridad y emergencias, documentos y notas. Toca cada título para abrirlo.');
+    pE(`/evento/${ev?.id}?tab=hoja`, ev?.horario?.length ? '.c-horario' : null, 'El horario del día', 'Como un setlist: horas grandes y el show resaltado con la cinta. Arriba de la lista sale la próxima actividad del día.');
+    if (oficina || ev?.vehiculos?.length || ev?.material?.length) pE(`/evento/${ev?.id}?tab=hoja`, ev?.vehiculos?.length || ev?.material?.length ? '#rec-hoja' : null, 'Vehículos y lista de carga', 'Qué vehículos van y qué material se carga, agrupado por flight case. Marca lo que ya va en la furgoneta; se recuerda en tu dispositivo.');
+    if (oficina) pE(`/evento/${ev?.id}?tab=pre`, '#preproduccion', 'Preproducción (solo la oficina)', 'La primera pestaña del evento, antes de la hoja de ruta: todo lo que hay que cerrar por fases (contratación, técnica, logística, hospitality, promoción y cierre). Cada tarea tiene responsable, fecha límite (en rojo si se pasa) y notas. Crea el checklist completo con un toque y añade las tuyas. El avance se ve en la lista de hojas.');
+    if (oficina && edita) pE(`/evento/${ev?.id}?tab=hoja`, '#finanzas', 'Finanzas y liquidación (solo la oficina)', 'Caché, entradas, precio, porcentaje de taquilla, merchandising y gastos. La liquidación calcula sola lo que cobra la banda. Los músicos nunca ven esta parte.');
   }
   if (edita) {
     p('/evento/nuevo', '#f-ev fieldset', 'El formulario por bloques', 'Cada bloque sale plegado: toca su título para abrirlo. El tick verde dice que el bloque está completo y el amarillo que falta algo. Es solo informativo: puedes guardar igualmente.');
@@ -83,39 +86,42 @@ function capitulos() {
     p('/evento/nuevo', '.barra-guardar', 'Guardar', 'Se guarda aunque falten datos: un aviso te dice qué bloques quedan en amarillo. Los miembros de la banda la ven al momento con la etiqueta «Nueva». Sin cobertura se guarda en el dispositivo y se envía al volver la señal.');
   }
 
-  if (oficina && ev) {
+  if (oficina) {
     p = cap('pre', 'Preproducción', 'La lista de tareas de cada fecha, por fases (solo la oficina)');
-    p(`/evento/${ev.id}?tab=pre`, '#t-pre', 'La pestaña de preproducción', 'Cada fecha tiene su lista de tareas para cerrarla bien: contratación, técnica, logística y viaje, hospitality, promoción y venta, y día del show y cierre. La banda no la ve.');
-    p(`/evento/${ev.id}?tab=pre`, '#pre-plantilla', 'Empezar con una plantilla', 'Carga las tareas típicas de una fecha y adáptalas. Abajo puedes añadir las tuyas en la fase que quieras.');
-    p(`/evento/${ev.id}?tab=pre`, '.pre-fase', 'Cada tarea', 'Márcala como hecha, ponle responsable, fecha límite y notas. Las vencidas se marcan y, si activas las notificaciones, te avisa de las que vencen hoy o mañana.');
-    p(`/evento/${ev.id}?tab=pre`, '.pre-total', 'El avance', 'El porcentaje de tareas hechas se ve aquí y en la tarjeta de la fecha, en la lista de hojas de ruta.');
+    const pP = con(ev, '/eventos');
+    pP(`/evento/${ev?.id}?tab=pre`, '#t-pre', 'La pestaña de preproducción', 'Cada fecha tiene su lista de tareas para cerrarla bien: contratación, técnica, logística y viaje, hospitality, promoción y venta, y día del show y cierre. La banda no la ve.');
+    pP(`/evento/${ev?.id}?tab=pre`, '#pre-plantilla', 'Empezar con una plantilla', 'Carga las tareas típicas de una fecha y adáptalas. Abajo puedes añadir las tuyas en la fase que quieras.');
+    pP(`/evento/${ev?.id}?tab=pre`, '.pre-fase', 'Cada tarea', 'Márcala como hecha, ponle responsable, fecha límite y notas. Las vencidas se marcan y, si activas las notificaciones, te avisa de las que vencen hoy o mañana.');
+    pP(`/evento/${ev?.id}?tab=pre`, '.pre-total', 'El avance', 'El porcentaje de tareas hechas se ve aquí y en la tarjeta de la fecha, en la lista de hojas de ruta.');
   }
 
   // 3. Bandas
   p = cap('bandas', oficina ? 'Bandas' : 'Tu banda', oficina ? 'Crear bandas, su imagen, invitar a los músicos y sus roles' : 'La ficha de tu banda');
   p('/grupos', '.nav a[data-nav="grupos"]', oficina ? 'Las bandas de la oficina' : 'Tu banda', oficina ? 'Cada banda tiene su ficha, sus fechas, su enlace de invitación y su propia imagen.' : 'Aquí está tu banda, con su logo y sus próximas fechas.');
   if (edita) p('/grupos', '.titulo-fila a[href="#/grupo/nuevo"]', 'Nueva banda', 'Crea una banda con su nombre, estilo, color, componentes, rider, hospitality y documentos.');
-  if (g) {
-    p(`/grupo/${g.id}`, '.ficha-cab', 'La ficha de la banda', 'Portada, logo, estilo y oficina. Debajo: próximas fechas con los kilómetros de la gira, componentes con teléfono y dieta, rider y documentos.');
-    p(`/grupo/${g.id}`, '#b-tourbook', 'Tour book y calendario', '«Tour book» imprime todas las próximas fechas, una por página, con portada. «Fechas al calendario» las mete todas en el calendario del móvil.');
+  {
+    const pG = con(g, '/grupos');
+    pG(`/grupo/${g?.id}`, '.ficha-cab', 'La ficha de la banda', 'Portada, logo, estilo y oficina. Debajo: próximas fechas con los kilómetros de la gira, componentes con teléfono y dieta, rider y documentos.');
+    pG(`/grupo/${g?.id}`, '#b-tourbook', 'Tour book y calendario', '«Tour book» imprime todas las próximas fechas, una por página, con portada. «Fechas al calendario» las mete todas en el calendario del móvil.');
     if (oficina && edita) {
-      p(`/grupo/${g.id}`, '#invitacion', 'El enlace secreto de la banda', 'Mándalo solo a sus miembros. Cada uno entra con su Google y queda como lector de esta banda, sin ver otras bandas ni las finanzas. El enlace caduca (7, 30 o 90 días) y «Cambiar enlace» anula el anterior.');
-      p(`/grupo/${g.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
-      p(`/grupo/${g.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
+      pG(`/grupo/${g?.id}`, '#invitacion', 'El enlace secreto de la banda', 'Mándalo solo a sus miembros. Cada uno entra con su Google y queda como lector de esta banda, sin ver otras bandas ni las finanzas. El enlace caduca (7, 30 o 90 días) y «Cambiar enlace» anula el anterior.');
+      pG(`/grupo/${g?.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
+      pG(`/grupo/${g?.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
     }
-    if (puedeEditar(g)) p(`/grupo/${g.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
+    if (g ? puedeEditar(g) : edita) pG(`/grupo/${g?.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
   }
 
   // Riders y stage plot
   p = cap('riders', 'Riders y stage plot', 'El rider técnico y de hospitality de cada banda, con canales, plano de escenario y PDF');
   p('/riders', '#rep-riders', 'Todos los riders', 'Cada banda puede tener varios riders (gira grande, acústico, festival…). Desde aquí los abres, los imprimes o creas uno nuevo. En cada hoja de ruta eliges el rider de esa fecha.');
-  if (g && (edita || puedeEditar(g))) {
-    p(`/rider/${g.id}/nuevo`, '#r-nombre', 'El formulario del rider', 'Nombre y versión, introducción, y los tiempos de montaje, prueba y show. Todos los bloques salen plegados, como en el resto de la app.');
-    p(`/rider/${g.id}/nuevo`, '#r-secciones', 'Secciones del rider', 'Sonido, luces, escenario, backline, hospitality, camerino, merch… Cámbiales el título, reordénalas o añade las tuyas.');
-    p(`/rider/${g.id}/nuevo`, '#r-canales', 'Lista de canales', 'Canal, instrumento, micro, posición, soporte y notas. Puedes pegarla desde Excel. Hasta 32 canales caben en una hoja al imprimir.');
-    p(`/rider/${g.id}/nuevo`, '#r-plot-abrir', 'Stage plot a pantalla completa', 'Dibuja el escenario con 117 elementos (batería, amplis, micros, monitores, tarimas, luces, personas…). Gira, cambia el tamaño, colorea y etiqueta cada pieza, usa plantillas y descárgalo en PNG o SVG. Funciona con el dedo y con el ratón.');
-    p(`/rider/${g.id}/nuevo`, '#r-adj', 'Plano de luces y otros adjuntos', 'Sube el plano de iluminación, el plano de escenario, el patch o cualquier documento en imagen o PDF. Salen dentro del rider impreso.');
-    p(`/rider/${g.id}/nuevo`, '#r-pdf', 'Rider en PDF', 'Si ya tienes el rider en PDF, súbelo y quedará junto al de la app.');
+  if (edita || (g && puedeEditar(g))) {
+    const pR = con(g, '/riders');
+    pR(`/rider/${g?.id}/nuevo`, '#r-nombre', 'El formulario del rider', 'Nombre y versión, introducción, y los tiempos de montaje, prueba y show. Todos los bloques salen plegados, como en el resto de la app.');
+    pR(`/rider/${g?.id}/nuevo`, '#r-secciones', 'Secciones del rider', 'Sonido, luces, escenario, backline, hospitality, camerino, merch… Cámbiales el título, reordénalas o añade las tuyas.');
+    pR(`/rider/${g?.id}/nuevo`, '#r-canales', 'Lista de canales', 'Canal, instrumento, micro, posición, soporte y notas. Puedes pegarla desde Excel. Hasta 32 canales caben en una hoja al imprimir.');
+    pR(`/rider/${g?.id}/nuevo`, '#r-plot-abrir', 'Stage plot a pantalla completa', 'Dibuja el escenario con 117 elementos (batería, amplis, micros, monitores, tarimas, luces, personas…). Gira, cambia el tamaño, colorea y etiqueta cada pieza, usa plantillas y descárgalo en PNG o SVG. Funciona con el dedo y con el ratón.');
+    pR(`/rider/${g?.id}/nuevo`, '#r-adj', 'Plano de luces y otros adjuntos', 'Sube el plano de iluminación, el plano de escenario, el patch o cualquier documento en imagen o PDF. Salen dentro del rider impreso.');
+    pR(`/rider/${g?.id}/nuevo`, '#r-pdf', 'Rider en PDF', 'Si ya tienes el rider en PDF, súbelo y quedará junto al de la app.');
   }
 
   // 4. Directorio
@@ -125,7 +131,7 @@ function capitulos() {
     p('/directorio', '#d-cats', 'Por categoría', 'Filtra por salas, festivales, hoteles, locales de ensayo o restaurantes. El buscador también mira dentro de las notas.');
     if (edita) p('/directorio', '.titulo-fila a.btn.primary', 'Nueva ficha', 'Crea una ficha con categoría, dirección, contacto, aforo, precio, valoración de 1 a 5 estrellas y etiquetas.');
     p('/directorio', '.menu-acc', 'Más opciones (⋯)', (edita ? '«Importar de Google Maps» trae tus listas guardadas (Takeout: CSV o GeoJSON), mapas en KML o una lista de enlaces, y detecta duplicados. ' : '') + '«Exportar CSV» descarga el directorio para Excel.');
-    if (dir) p(`/directorio/${dir.id}`, '.ficha-cab', 'Una ficha', 'Desde aquí abres el lugar en Google Maps, creas una hoja de ruta con él y añades notas. Las notas guardan quién las escribió y cuándo.');
+    con(dir, '/directorio')(`/directorio/${dir?.id}`, '.ficha-cab', 'Una ficha', 'Desde aquí abres el lugar en Google Maps, creas una hoja de ruta con él y añades notas. Las notas guardan quién las escribió y cuándo.');
   }
 
   // 5. Vehículos y material
@@ -134,7 +140,7 @@ function capitulos() {
     p('/recursos?t=vehiculos', '#r-tipo', 'Dos bases de datos', '«Vehículos» guarda furgonetas, coches, camiones y remolques. «Material» guarda el inventario: sonido, luces, backline, vídeo, cableado o merchandising.');
     p('/recursos?t=vehiculos', '.avisos-rec', 'Avisos de ITV y seguro', 'Si la ITV, el seguro o la revisión caducan en menos de 30 días (o ya caducaron), se avisa aquí y en la ficha.');
     if (edita) p('/recursos?t=vehiculos', '.titulo-fila a.btn.primary', 'Añadir un vehículo', 'Matrícula, plazas, carga, consumo, combustible, si es propio o de alquiler y las fechas de ITV, seguro y revisión.');
-    if (veh) p(`/recurso/vehiculos/${veh.id}`, '.rejilla', 'La ficha del vehículo', 'Datos, propiedad y documentación, y en qué fechas está asignado. «Calcular un viaje» abre la calculadora con su consumo y sus plazas.');
+    con(veh, '/recursos?t=vehiculos')(`/recurso/vehiculos/${veh?.id}`, '.rejilla', 'La ficha del vehículo', 'Datos, propiedad y documentación, y en qué fechas está asignado. «Calcular un viaje» abre la calculadora con su consumo y sus plazas.');
     p('/recursos?t=material', '#r-tipo', 'El inventario de material', 'Cada ficha guarda marca, modelo, número de serie, cantidad, flight case, peso, valor, ubicación y estado (operativo, revisar, averiado, prestado). Abajo ves el valor total del inventario.');
     p('/recursos?t=material', '#r-csv', 'Exportar', 'Descarga vehículos o material en CSV para Excel, el seguro o un carnet ATA.');
   }
