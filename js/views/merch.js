@@ -152,6 +152,7 @@ export async function editar(gid, mid, main = $('#vista')) {
         <div class="merch-foto-form"><div id="m-foto-prev">${foto ? h`<img src="${foto}" alt="">` : h`<span class="muted mini">Sin foto</span>`}</div>
           <div class="fila-btn sin-margen"><label class="btn sm">Elegir foto<input type="file" accept="image/*" id="m-foto" hidden></label>
           <button type="button" class="btn sm ghost danger" id="m-foto-quitar" ${foto ? '' : 'hidden'}>Quitar</button></div></div>
+        <p class="medidas">📐 Cuadrada, ideal 800 × 800 px, con fondo liso. JPG o PNG. Se reduce sola a 600 px.</p>
       </fieldset>
       <fieldset class="privado"><legend>🔒 Coste y proveedor (solo oficina y editores)</legend><div class="campos">
         ${campo('Coste por unidad (€)', 'priv.coste', priv.coste ?? '', { type: 'number' })}

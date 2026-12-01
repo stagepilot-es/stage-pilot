@@ -1,5 +1,18 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.11.0 — 01/12/2026 — Stage plot profesional, arrastre arreglado y medidas de cada archivo
+- **Arreglado:** en el editor del stage plot, al arrastrar un elemento se iba muy desplazado a la derecha (más de 100 px). La app medía el ratón sobre el dibujo anterior, que ya no estaba en pantalla. Ahora el elemento sigue al ratón y al dedo, en ordenador, tablet y móvil (en vertical y en horizontal).
+- **Stage plot rediseñado como un plano técnico:**
+  - papel blanco con elementos de contorno oscuro y relleno suave (también en la paleta);
+  - cotas del ancho y del fondo en metros;
+  - título del plano y medidas en la cabecera;
+  - «Fondo del escenario» arriba y la boca del escenario marcada;
+  - debajo, «Izquierda · Público · Derecha» vistos desde el público;
+  - escala gráfica de 2 m y leyenda numerada más limpia.
+  - Es el estilo por defecto, en pantalla, en el PDF, en PNG y en SVG. El estilo oscuro sigue disponible.
+- **Medidas recomendadas en cada subida de archivo:** logo (cuadrado, 512 × 512 px, PNG transparente), portada (5:2, 1200 × 480 px), fotos del DNI, foto de merch (800 × 800 px), adjuntos y PDF del rider (formatos y límites).
+- Si subes un logo o una portada más pequeños de lo recomendado, o un logo que no es cuadrado, la app avisa de que puede verse mal.
+
 ## v3.10.0 — 01/12/2026 — Ventas de merch por concierto y arreglo de la lista de canales
 - **Arreglado:** al editar un rider, la lista de canales salía vacía y no se podían quitar canales. La tabla y sus botones ✕ se quedaban fuera de la pantalla, a la derecha, por el estilo de los títulos de bloque de la v3.5. Ya se ven y se pueden quitar, en ordenador y en móvil. El arreglo vale para cualquier bloque con una tabla deslizable.
 - **Ventas de merch por concierto:** si la banda tiene merch, cada hoja de ruta tiene el bloque **«Ventas de merch»**. Con «Apuntar ventas» se pone cuántas unidades de cada talla se han vendido esa noche, con el total en unidades y euros, y **se descuentan solas del stock**.

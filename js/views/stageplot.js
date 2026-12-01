@@ -145,9 +145,19 @@ export const elemento = (tipo) => ELEMENTOS[tipo] || ELEMENTOS[ALIAS[tipo]] || E
 export const COLORES_PLOT = ['', '#e8e8e8', '#3a3e48', '#c0392b', '#ff7a1a', '#f4c430', '#1f9d55', '#2f7de1', '#7b5cd6', '#ff3fa4', '#b07a45', '#9aa3b2'];
 
 const TEMAS = {
-  oscuro: { fondo: '#1d1f24', suelo: '#24272e', rej: 'rgba(255,255,255,.08)', txt: '#f2f2f2', sombra: 'rgba(0,0,0,.65)', trazo: '#c9ccd4', publico: '#111317', cota: 'rgba(255,255,255,.6)', amp: C.amp, pieza: C.piel, tarima: '#3a3e48' },
-  claro: { fondo: '#ffffff', suelo: '#ffffff', rej: 'rgba(0,0,0,.07)', txt: '#111111', sombra: 'rgba(255,255,255,.9)', trazo: '#333333', publico: '#e6e6e6', cota: '#555555', amp: '#d8dbe2', pieza: '#f4f4f4', tarima: '#eef0f3' }
+  oscuro: { num: '#ffb020', numTxt: '#111111', rejF: 'rgba(255,255,255,.16)', fondo: '#1d1f24', suelo: '#24272e', rej: 'rgba(255,255,255,.08)', txt: '#f2f2f2', sombra: 'rgba(0,0,0,.65)', trazo: '#c9ccd4', publico: '#111317', cota: 'rgba(255,255,255,.6)', amp: C.amp, pieza: C.piel, tarima: '#3a3e48' },
+  // Plano técnico (por defecto, también al imprimir): papel blanco, contorno oscuro y rellenos suaves
+  claro: { fondo: '#ffffff', suelo: '#fcfcfb', rej: 'rgba(25,35,55,.06)', rejF: 'rgba(25,35,55,.13)', txt: '#111111', sombra: '#ffffff', trazo: '#1f2328', publico: '#eef0f3', cota: '#4b5361', amp: '#e7e9ee', pieza: '#f5f5f4', tarima: '#eff1f4', num: '#1f2328', numTxt: '#ffffff', tinte: true }
 };
+// En el plano técnico, los rellenos de las piezas se aclaran (color suave con contorno oscuro), como en un plano de CAD
+function tinte(hex, k = 0.72) {
+  let c = hex.slice(1); if (c.length === 3 || c.length === 4) c = c.slice(0, 3).split('').map((x) => x + x).join(''); c = c.slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(c)) return hex;
+  const v = [0, 2, 4].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - k) + 255 * k));
+  return '#' + v.map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const tintar = (svg) => svg.replace(/<(rect|circle|ellipse|path|polygon)\b[^>]*>/g, (tag) => tag.replace(/fill="(#[0-9a-fA-F]{3,8})"/, (m, c) => `fill="${tinte(c)}"`));
+const metros = (n) => (Math.round(n * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
 const esc$ = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Dibujo de una forma centrada en (0,0) de W×H píxeles
@@ -221,22 +231,41 @@ export function leyendaDe(plot) {
 
 // SVG completo del plano. editable: añade clases y asas para el editor
 export function svgPlot(plot, { editable = false, sel = new Set(), ancho = 1000, tema, rejilla = true, impresion = false } = {}) {
-  const T = TEMAS[tema || plot?.tema || 'oscuro'] || TEMAS.oscuro;
+  const T = TEMAS[tema || plot?.tema || 'claro'] || TEMAS.claro;
   const A = +plot?.ancho || 10, Fo = +plot?.fondo || 8;
-  const esc = ancho / A, alto = Fo * esc, pie = plot?.publico === false ? 0 : 36;
+  const esc = ancho / A, alto = Fo * esc, pie = plot?.publico === false ? 0 : 40;
   const ley = plot?.leyenda ? leyendaDe(plot) : [];
   const numDe = new Map(ley.map((x) => [x.it.id, x.n]));
-  const filasLey = Math.ceil(ley.length / 2), altoLey = ley.length ? 34 + filasLey * 20 : 0;
-  const total = alto + pie + altoLey;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" class="plot ${editable ? 'editable' : ''}" viewBox="0 0 ${ancho} ${total}" width="100%" role="img" aria-label="Stage plot ${A} × ${Fo} m" data-esc="${esc}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`;
-  s += `<rect width="${ancho}" height="${total}" fill="${T.fondo}"/><rect width="${ancho}" height="${alto}" fill="${T.suelo}" stroke="${T.trazo}" stroke-width="1"/>`;
+  const filasLey = Math.ceil(ley.length / 2), altoLey = ley.length ? 40 + filasLey * 21 : 0;
+  // Márgenes para las cotas (arriba el ancho, a la izquierda el fondo) y el pie con la escala
+  const ML = 46, MR = 22, MT = 58, escala = 34;
+  const totalW = ML + ancho + MR, totalH = MT + alto + pie + escala + altoLey;
+  const F = 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" class="plot ${editable ? 'editable' : ''}" viewBox="0 0 ${totalW} ${totalH}" width="100%" role="img" aria-label="Stage plot ${A} × ${Fo} m" data-esc="${esc}" data-ox="${ML}" data-oy="${MT}" font-family="${F}">`;
+  s += `<rect width="${totalW}" height="${totalH}" fill="${T.fondo}"/>`;
+  // Cabecera: título y medidas
+  s += `<text x="${ML}" y="22" font-size="15" font-weight="800" fill="${T.txt}" letter-spacing=".4">${esc$((plot?.titulo || 'Stage plot').toUpperCase())}</text>`;
+  s += `<text x="${ML + ancho}" y="22" font-size="11" font-weight="600" text-anchor="end" fill="${T.cota}">${esc$(String(A).replace('.', ','))} × ${esc$(String(Fo).replace('.', ','))} m · vista desde el público</text>`;
+  // Cota del ancho
+  const yc = MT - 14, tick = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${T.cota}" stroke-width="1"/>`;
+  s += `<g>${tick(ML, yc, ML + ancho, yc)}${tick(ML, yc - 5, ML, yc + 5)}${tick(ML + ancho, yc - 5, ML + ancho, yc + 5)}${tick(ML, yc, ML + 7, yc - 3)}${tick(ML, yc, ML + 7, yc + 3)}${tick(ML + ancho, yc, ML + ancho - 7, yc - 3)}${tick(ML + ancho, yc, ML + ancho - 7, yc + 3)}`
+    + `<rect x="${ML + ancho / 2 - 34}" y="${yc - 8}" width="68" height="15" fill="${T.fondo}"/><text x="${ML + ancho / 2}" y="${yc + 4}" font-size="11" font-weight="700" text-anchor="middle" fill="${T.cota}">${metros(A)}</text></g>`;
+  // Cota del fondo
+  const xc = ML - 18;
+  s += `<g>${tick(xc, MT, xc, MT + alto)}${tick(xc - 5, MT, xc + 5, MT)}${tick(xc - 5, MT + alto, xc + 5, MT + alto)}${tick(xc, MT, xc - 3, MT + 7)}${tick(xc, MT, xc + 3, MT + 7)}${tick(xc, MT + alto, xc - 3, MT + alto - 7)}${tick(xc, MT + alto, xc + 3, MT + alto - 7)}`
+    + `<rect x="${xc - 8}" y="${MT + alto / 2 - 34}" width="16" height="68" fill="${T.fondo}"/><text transform="translate(${xc + 4} ${MT + alto / 2}) rotate(-90)" font-size="11" font-weight="700" text-anchor="middle" fill="${T.cota}">${metros(Fo)}</text></g>`;
+  // Escenario (todo lo que va dentro se dibuja en metros × esc desde su esquina)
+  s += `<g transform="translate(${ML} ${MT})">`;
+  s += `<rect width="${ancho}" height="${alto}" fill="${T.suelo}"/>`;
   if (rejilla) {
     let g = '';
-    for (let x = 0.5; x < A; x += 0.5) g += `<line x1="${x * esc}" y1="0" x2="${x * esc}" y2="${alto}" stroke="${T.rej}" stroke-width="${Number.isInteger(x) ? 1 : 0.5}"/>`;
-    for (let y = 0.5; y < Fo; y += 0.5) g += `<line x1="0" y1="${y * esc}" x2="${ancho}" y2="${y * esc}" stroke="${T.rej}" stroke-width="${Number.isInteger(y) ? 1 : 0.5}"/>`;
+    for (let x = 0.5; x < A; x += 0.5) g += `<line x1="${x * esc}" y1="0" x2="${x * esc}" y2="${alto}" stroke="${Number.isInteger(x) ? T.rejF : T.rej}" stroke-width="1"${Number.isInteger(x) ? '' : ' stroke-dasharray="2 4"'}/>`;
+    for (let y = 0.5; y < Fo; y += 0.5) g += `<line x1="0" y1="${y * esc}" x2="${ancho}" y2="${y * esc}" stroke="${Number.isInteger(y) ? T.rejF : T.rej}" stroke-width="1"${Number.isInteger(y) ? '' : ' stroke-dasharray="2 4"'}/>`;
     s += `<g pointer-events="none">${g}</g>`;
   }
-  s += `<text x="${ancho / 2}" y="16" font-size="12" font-weight="600" text-anchor="middle" fill="${T.cota}" letter-spacing="1">${esc$(plot?.titulo || 'FONDO DEL ESCENARIO')} · ${String(A).replace('.', ',')} × ${String(Fo).replace('.', ',')} m</text>`;
+  s += `<rect width="${ancho}" height="${alto}" fill="none" stroke="${T.trazo}" stroke-width="2"/>`;
+  s += `<line x1="0" y1="${alto}" x2="${ancho}" y2="${alto}" stroke="${T.trazo}" stroke-width="4"/>`;
+  s += `<text x="${ancho / 2}" y="16" font-size="10" font-weight="700" text-anchor="middle" fill="${T.cota}" letter-spacing="2" pointer-events="none">FONDO DEL ESCENARIO</text>`;
   for (const bruto of plot?.items || []) {
     // Datos que vienen de la base de datos: solo números, colores #hex y textos escapados
     const it = { ...bruto, id: String(bruto.id || '').replace(/[^\w-]/g, ''), x: +bruto.x || 0, y: +bruto.y || 0, w: Math.max(0.02, +bruto.w || 0.5), h: Math.max(0.02, +bruto.h || 0.5),
@@ -252,19 +281,34 @@ export function svgPlot(plot, { editable = false, sel = new Set(), ancho = 1000,
     const txt = lp === 'oculta' ? '' : lineas.map((l, i) => `<text x="0" y="${yTxt + i * ts * 1.05}" font-size="${i ? ts * 0.8 : ts}" font-weight="${i ? 500 : 700}" text-anchor="middle" fill="${T.txt}" stroke="${T.sombra}" stroke-width="3" paint-order="stroke">${esc$(l)}</text>`).join('');
     const num = numDe.get(it.id);
     s += `<g class="pl-item${sel.has(it.id) ? ' sel' : ''}${it.lock ? ' bloqueado' : ''}" data-id="${it.id}" transform="translate(${it.x * esc} ${it.y * esc})">`
-      + `<g transform="rotate(${r})${flip}">${dibujo(it, W, H, T)}</g>${txt}`
-      + (num ? `<g transform="translate(${-W / 2 - 2} ${-H / 2 - 2})"><circle r="9" fill="#ffb020" stroke="#000" stroke-width="1"/><text y="3.5" font-size="10" font-weight="800" text-anchor="middle" fill="#111">${num}</text></g>` : '')
+      + `<g transform="rotate(${r})${flip}">${T.tinte ? tintar(dibujo(it, W, H, T)) : dibujo(it, W, H, T)}</g>${txt}`
+      + (num ? `<g transform="translate(${-W / 2 - 2} ${-H / 2 - 2})"><circle r="9" fill="${T.num}" stroke="${T.fondo}" stroke-width="1.5"/><text y="3.5" font-size="10" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${num}</text></g>` : '')
       + (editable && sel.has(it.id) ? `<g transform="rotate(${r})" class="pl-asas"><rect x="${-W / 2 - 4}" y="${-H / 2 - 4}" width="${W + 8}" height="${H + 8}" fill="none" stroke="#ffb020" stroke-width="2" stroke-dasharray="5 3"/>${sel.size === 1 && !it.lock ? `<line x1="0" y1="${-H / 2 - 4}" x2="0" y2="${-H / 2 - 26}" stroke="#ffb020" stroke-width="2"/><circle class="asa-rot" cx="0" cy="${-H / 2 - 30}" r="9" fill="#ffb020" stroke="#000"/><rect class="asa-tam" x="${W / 2 - 4}" y="${H / 2 - 4}" width="16" height="16" fill="#ffb020" stroke="#000"/>` : ''}</g>` : '')
       + '</g>';
   }
-  if (pie) s += `<rect y="${alto}" width="${ancho}" height="${pie}" fill="${T.publico}"/><text x="${ancho / 2}" y="${alto + 23}" font-size="13" font-weight="700" text-anchor="middle" fill="${T.cota}" letter-spacing="2">${esc$(plot?.textoPublico || 'PÚBLICO · BOCA DE ESCENARIO')}</text>`;
+  s += '</g>';
+  if (pie) {
+    const y = MT + alto;
+    s += `<rect x="${ML}" y="${y + 4}" width="${ancho}" height="${pie - 4}" fill="${T.publico}"/>`;
+    s += `<text x="${ML + 12}" y="${y + 27}" font-size="11" font-weight="700" fill="${T.cota}" letter-spacing="1">◀ IZQUIERDA</text>`;
+    s += `<text x="${ML + ancho - 12}" y="${y + 27}" font-size="11" font-weight="700" text-anchor="end" fill="${T.cota}" letter-spacing="1">DERECHA ▶</text>`;
+    s += `<text x="${ML + ancho / 2}" y="${y + 27}" font-size="13" font-weight="800" text-anchor="middle" fill="${T.txt}" letter-spacing="3">${esc$((plot?.textoPublico || 'PÚBLICO').toUpperCase())}</text>`;
+  }
+  // Escala gráfica (2 m)
+  {
+    const y = MT + alto + pie + 18, m = Math.min(2, A), L = m * esc;
+    s += `<g font-size="10" fill="${T.cota}"><rect x="${ML}" y="${y - 5}" width="${L / 2}" height="5" fill="${T.trazo}"/><rect x="${ML + L / 2}" y="${y - 5}" width="${L / 2}" height="5" fill="${T.fondo}" stroke="${T.trazo}" stroke-width="1"/>`
+      + `<text x="${ML}" y="${y + 9}">0</text><text x="${ML + L / 2}" y="${y + 9}" text-anchor="middle">${m / 2} m</text><text x="${ML + L}" y="${y + 9}" text-anchor="middle">${m} m</text></g>`;
+    s += `<text x="${ML + ancho}" y="${y + 4}" font-size="9" text-anchor="end" fill="${T.cota}" opacity=".7">Stage Pilot</text>`;
+  }
   if (ley.length) {
-    const y0 = alto + pie + 24;
-    s += `<text x="16" y="${y0 - 4}" font-size="13" font-weight="800" fill="${T.txt}">Leyenda</text>`;
+    const y0 = MT + alto + pie + escala + 18;
+    s += `<line x1="${ML}" y1="${y0 - 14}" x2="${ML + ancho}" y2="${y0 - 14}" stroke="${T.rejF}" stroke-width="1"/>`;
+    s += `<text x="${ML}" y="${y0 + 2}" font-size="12" font-weight="800" fill="${T.txt}" letter-spacing="1">LEYENDA</text>`;
     ley.forEach(({ n, it }, i) => {
-      const x = 16 + (i % 2) * (ancho / 2), y = y0 + 14 + Math.floor(i / 2) * 20;
-      s += `<circle cx="${x + 8}" cy="${y - 4}" r="8" fill="#ffb020"/><text x="${x + 8}" y="${y - 0.5}" font-size="9.5" font-weight="800" text-anchor="middle" fill="#111">${n}</text>`
-        + `<text x="${x + 22}" y="${y}" font-size="12" fill="${T.txt}"><tspan font-weight="700">${esc$(it.label || elemento(it.tipo).t)}</tspan>${it.sub ? ` · ${esc$(it.sub)}` : ''}${it.nota ? ` — ${esc$(it.nota)}` : ''}</text>`;
+      const x = ML + (i % 2) * (ancho / 2), y = y0 + 22 + Math.floor(i / 2) * 21;
+      s += `<circle cx="${x + 9}" cy="${y - 4}" r="9" fill="${T.num}"/><text x="${x + 9}" y="${y - 0.5}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${n}</text>`
+        + `<text x="${x + 25}" y="${y}" font-size="12" fill="${T.txt}"><tspan font-weight="700">${esc$(it.label || elemento(it.tipo).t)}</tspan>${it.sub ? ` · ${esc$(it.sub)}` : ''}${it.nota ? ` — ${esc$(it.nota)}` : ''}</text>`;
     });
   }
   return raw(s + '</svg>');
@@ -299,7 +343,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
         const items = Object.entries(ELEMENTOS).filter(([k, e]) => e.cat === cat && (!f || e.t.toLowerCase().includes(f) || k.toLowerCase().includes(f)));
         if (!items.length) return '';
         return h`<details class="sp-cat" ${f || cat === 'bateria' || cat === 'cuerdas' || cat === 'voz' ? 'open' : ''}><summary>${nombre} <small>${items.length}</small></summary>
-          <div class="sp-elems">${items.map(([k, e]) => h`<button type="button" class="sp-elem" data-add="${k}" title="${e.t}">${raw(`<svg viewBox="-24 -24 48 48" width="40" height="40">${dibujo({ tipo: k }, Math.min(40, e.w / Math.max(e.w, e.h) * 40), Math.min(40, e.h / Math.max(e.w, e.h) * 40), TEMAS.oscuro)}</svg>`)}<span>${e.t}</span></button>`)}</div></details>`;
+          <div class="sp-elems">${items.map(([k, e]) => h`<button type="button" class="sp-elem" data-add="${k}" title="${e.t}">${raw(`<svg viewBox="-24 -24 48 48" width="40" height="40">${tintar(dibujo({ tipo: k }, Math.min(40, e.w / Math.max(e.w, e.h) * 40), Math.min(40, e.h / Math.max(e.w, e.h) * 40), TEMAS.claro))}</svg>`)}<span>${e.t}</span></button>`)}</div></details>`;
       })}`;
   };
   const props = () => {
@@ -308,9 +352,9 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
       <div class="sp-campos">
         <label>Ancho (m)<input type="number" min="2" max="40" step="0.5" data-pl="ancho" value="${plot.ancho}"></label>
         <label>Fondo (m)<input type="number" min="2" max="30" step="0.5" data-pl="fondo" value="${plot.fondo}"></label>
-        <label class="ancho">Título superior<input data-pl="titulo" value="${plot.titulo || ''}" placeholder="FONDO DEL ESCENARIO"></label>
-        <label class="ancho">Texto del público<input data-pl="textoPublico" value="${plot.textoPublico || ''}" placeholder="PÚBLICO · BOCA DE ESCENARIO"></label>
-        <label>Estilo<select data-pl="tema"><option value="oscuro" ${plot.tema !== 'claro' ? 'selected' : ''}>Oscuro</option><option value="claro" ${plot.tema === 'claro' ? 'selected' : ''}>Claro (para imprimir)</option></select></label>
+        <label class="ancho">Título del plano<input data-pl="titulo" value="${plot.titulo || ''}" placeholder="p. ej. Gira 2026 · formato completo"></label>
+        <label class="ancho">Texto del público<input data-pl="textoPublico" value="${plot.textoPublico || ''}" placeholder="PÚBLICO"></label>
+        <label>Estilo<select data-pl="tema"><option value="claro" ${plot.tema !== 'oscuro' ? 'selected' : ''}>Plano técnico (recomendado)</option><option value="oscuro" ${plot.tema === 'oscuro' ? 'selected' : ''}>Oscuro (pantalla)</option></select></label>
         <label class="chk"><input type="checkbox" data-pl="leyenda" ${plot.leyenda ? 'checked' : ''}> Leyenda numerada</label>
         <label class="chk"><input type="checkbox" data-pl="publico" ${plot.publico !== false ? 'checked' : ''}> Mostrar zona de público</label>
       </div>
@@ -416,7 +460,8 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
   window.addEventListener('resize', alRedimensionar); window.addEventListener('orientationchange', alRedimensionar);
   const cerrar = () => { capa.remove(); document.documentElement.classList.remove('sp-abierto'); document.removeEventListener('keydown', teclas); window.removeEventListener('resize', alRedimensionar); window.removeEventListener('orientationchange', alRedimensionar); };
   const exportar = async (formato) => {
-    const svg = String(svgPlot(plot, { tema: 'claro', ancho: 1600, rejilla })).replace('width="100%"', 'width="1600"');
+    const base = String(svgPlot(plot, { tema: plot.tema === 'oscuro' ? 'oscuro' : 'claro', ancho: 1600, rejilla }));
+    const svg = base.replace('width="100%"', `width="${(base.match(/viewBox="0 0 (\d+(?:\.\d+)?)/) || [0, 1700])[1]}"`);
     const nombre = (plot.titulo || 'stage-plot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stage-plot';
     const descargar = (url, ext) => { const a = document.createElement('a'); a.href = url; a.download = `${nombre}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000); };
     const blobSvg = new Blob([svg], { type: 'image/svg+xml' });
@@ -425,7 +470,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
     const vb = svg.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
     const cv = document.createElement('canvas'); cv.width = +vb[1]; cv.height = Math.round(+vb[2]);
-    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    const cx = cv.getContext('2d'); cx.fillStyle = plot.tema === 'oscuro' ? '#1d1f24' : '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
     URL.revokeObjectURL(url);
     cv.toBlob((b) => descargar(URL.createObjectURL(b), 'png'), 'image/png');
   };
@@ -497,7 +542,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
 
   // Arrastrar, girar y cambiar tamaño (ratón, dedo o lápiz)
   let arr = null;
-  const punto = (svg, ev) => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); const esc = +svg.dataset.esc; return { x: p.x / esc, y: p.y / esc }; };
+  const punto = (svg, ev) => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); const esc = +svg.dataset.esc, ox = +svg.dataset.ox || 0, oy = +svg.dataset.oy || 0; return { x: (p.x - ox) / esc, y: (p.y - oy) / esc }; };
   capa.addEventListener('pointerdown', (e) => {
     const svg = e.target.closest('svg.plot.editable'); if (!svg) return;
     const g = e.target.closest('.pl-item');
@@ -516,7 +561,9 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
   });
   capa.addEventListener('pointermove', (e) => {
     if (!arr) return;
-    const p = punto(arr.svg, e);
+    // El lienzo se vuelve a dibujar en cada movimiento: se mide siempre sobre el dibujo que está en pantalla
+    const svgActual = capa.querySelector('.sp-lienzo-interior svg.plot') || arr.svg;
+    const p = punto(svgActual, e);
     if (arr.modo === 'mover') { arr.ini.forEach(({ i, x, y }) => { i.x = ajustarPaso(x + p.x - arr.p0.x); i.y = ajustarPaso(y + p.y - arr.p0.y); lim(i); }); }
     if (arr.modo === 'rot') { let a = Math.atan2(p.y - arr.it.y, p.x - arr.it.x) * 180 / Math.PI + 90; a = (a + 360) % 360; arr.it.r = e.shiftKey ? Math.round(a) : Math.round(a / 15) * 15 % 360; }
     if (arr.modo === 'tam') { const rad = -(arr.it.r || 0) * Math.PI / 180, dx = p.x - arr.it.x, dy = p.y - arr.it.y; const lx = dx * Math.cos(rad) - dy * Math.sin(rad), ly = dx * Math.sin(rad) + dy * Math.cos(rad); arr.it.w = Math.max(0.05, +(Math.abs(lx) * 2).toFixed(2)); arr.it.h = Math.max(0.05, +(Math.abs(ly) * 2).toFixed(2)); }

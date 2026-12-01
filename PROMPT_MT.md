@@ -135,6 +135,8 @@ Rooming y merch (v3.9): `rooming` en la banda (tipo de habitación, ocupantes, n
 
 Ventas de merch (v3.10): `oficinas/{oid}/grupos/{gid}/ventasMerch/{eid}` con líneas {mid, nombre, talla, precio, cantidad}, unidades y total. Se apuntan en `#/evento/{id}/merch`; al guardar se descuenta del stock solo la diferencia con lo apuntado antes. La banda lo lee y lo cambia quien edita la banda.
 
+Stage plot (v3.11): estilo «plano técnico» por defecto (tema `claro`): papel blanco, rellenos aclarados con `tintar()`, márgenes con cotas (ancho arriba y fondo a la izquierda), cabecera con título y medidas, fondo y boca del escenario, «Izquierda · Público · Derecha» vistos desde el público, escala gráfica y leyenda. El SVG lleva `data-ox` y `data-oy` (margen); al arrastrar se mide sobre el SVG que está en pantalla. Cada subida de archivo enseña sus medidas recomendadas (`.medidas`), y el logo y la portada avisan si son pequeños.
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

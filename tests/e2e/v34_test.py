@@ -41,7 +41,7 @@ async def main():
                 await pg.fill('[data-p="nota"]', 'Colgado del truss trasero'); await pg.press('[data-p="nota"]', 'Tab')
                 await pg.click('.sp-color[data-color="#ff3fa4"]'); await pg.click('[data-acc="rot90"]'); await pg.click('[data-acc="mas"]')
                 await pg.select_option('[data-p="lp"]', 'arriba'); await pg.wait_for_timeout(200)
-                t = await pg.inner_text('.sp-lienzo'); ok('Spot 1' in t and 'DMX 1/101' in t and 'Leyenda' in t and 'Colgado del truss' in t, 'Etiqueta de dos líneas, nota y leyenda numerada')
+                t = await pg.inner_text('.sp-lienzo'); ok('Spot 1' in t and 'DMX 1/101' in t and 'leyenda' in t.lower() and 'Colgado del truss' in t, 'Etiqueta de dos líneas, nota y leyenda numerada')
                 # teclado: mover y borrar
                 svg0 = await pg.evaluate("document.querySelector('.sp-editor .pl-item.sel').getAttribute('transform')")
                 await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Shift+ArrowDown'); await pg.wait_for_timeout(100)

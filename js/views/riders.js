@@ -266,11 +266,13 @@ export async function editar(_, m, main = $('#vista')) {
       <fieldset><legend>Plano de iluminación y otros adjuntos</legend>
         <ul class="adj-lista" id="r-adj-lista"></ul>
         <div class="campos"><label class="campo"><span>Tipo</span><select id="r-adj-tipo">${Object.entries(TIPOS_ADJUNTO).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></label>
-          <label class="campo"><span>Archivo</span><label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" id="r-adj" hidden> 📎 Adjuntar imagen o PDF</label></label></div>
+          <label class="campo"><span>Archivo</span><label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" id="r-adj" hidden> 📎 Adjuntar imagen o PDF</label></label>
+          <p class="medidas campo full">📐 Imagen JPG, PNG o WebP (hasta 25 MB; si pasa de 1,5 MB se reduce a 2400 px) o PDF de hasta 5 MB. Máximo 8 adjuntos. Los planos se imprimen mejor en horizontal (A4 apaisado, 3508 × 2480 px).</p></div>
         <p class="muted mini">Imagen (JPG, PNG) o PDF de hasta 5 MB. Las imágenes salen dentro del rider y en la versión para imprimir.</p></fieldset>
       <fieldset><legend>Rider en PDF</legend>
         <p id="r-pdf-estado">${r.pdf ? h`Adjunto: <strong>${r.pdf.nombre}</strong> (${Math.round(r.pdf.bytes / 1024)} KB) <button type="button" class="btn sm ghost danger" id="r-pdf-quitar">Quitar</button>` : h`<span class="muted">Sin PDF adjunto.</span>`}</p>
         <label class="btn sm"><input type="file" accept="application/pdf" id="r-pdf" hidden> 📎 ${r.pdf ? 'Cambiar PDF' : 'Adjuntar PDF'}</label>
+        <p class="medidas">📐 PDF de hasta 5 MB.</p>
         <p class="muted mini">Máximo 5 MB. Lo podrá abrir cualquiera de la banda y de la oficina.</p></fieldset>
       <div class="barra-guardar"><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar rider</span></button></div>
     </form></div>`);

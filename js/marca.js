@@ -68,13 +68,21 @@ export function imgSrc(v) {
 }
 
 // Reduce una imagen en el dispositivo: logo (cuadrado ≤ 256 px, con transparencia) o portada (≤ 1200×480)
-export async function comprimirImagen(file, tipo = 'logo') {
+// Medidas recomendadas de cada imagen que se sube (se enseñan junto al botón)
+export const MEDIDAS = {
+  logo: { txt: 'Cuadrado, de 512 × 512 px o más. PNG con fondo transparente. Hasta 15 MB (se reduce sola).', min: [256, 256] },
+  portada: { txt: 'Horizontal 5:2, ideal 1200 × 480 px (mínimo 1000 × 400). JPG o PNG. Hasta 15 MB (se reduce sola). Con otra forma se recorta por arriba y por abajo.', min: [1000, 400] }
+};
+export async function comprimirImagen(file, tipo = 'logo', { aviso } = {}) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Elige una imagen (JPG, PNG o WebP)');
   if (file.size > 15 * 1024 * 1024) throw new Error('La imagen pesa demasiado (máximo 15 MB)');
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la imagen')); i.src = url; });
     const [maxW, maxH, limite] = tipo === 'logo' ? [256, 256, 140000] : [1200, 480, 330000];
+    const [mw, mh] = MEDIDAS[tipo]?.min || [0, 0];
+    if (aviso && (img.width < mw || img.height < mh)) aviso(`La imagen mide ${img.width} × ${img.height} px y puede verse borrosa. Recomendado: ${tipo === 'logo' ? '512 × 512' : '1200 × 480'} px.`);
+    else if (aviso && tipo === 'logo' && Math.abs(img.width / img.height - 1) > 0.2) aviso('El logo no es cuadrado: se verá con márgenes. Mejor uno cuadrado.');
     let esc = Math.min(1, maxW / img.width, maxH / img.height);
     for (let intento = 0; intento < 5; intento++) {
       const w = Math.max(1, Math.round(img.width * esc)), hh = Math.max(1, Math.round(img.height * esc));
@@ -100,11 +108,13 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
       <div class="marca-img" data-tipo="logo"><span class="etq">Logo</span>
         <div class="marca-prev logo-prev">${imgSrc(logo) ? h`<img alt="Logo" src="${imgSrc(logo)}">` : h`<span class="muted mini">Sin logo</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir logo<input type="file" accept="image/*" data-subir="logo" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div></div>
+          <button class="btn sm ghost" type="button" data-quitar="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div>
+        <p class="medidas">📐 ${MEDIDAS.logo.txt}</p></div>
       ${portada !== null ? h`<div class="marca-img" data-tipo="portada"><span class="etq">Imagen de portada</span>
         <div class="marca-prev portada-prev">${imgSrc(portada) ? h`<img alt="Portada" src="${imgSrc(portada)}">` : h`<span class="muted mini">Sin portada</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir portada<input type="file" accept="image/*" data-subir="portada" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div></div>` : ''}
+          <button class="btn sm ghost" type="button" data-quitar="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
+        <p class="medidas">📐 ${MEDIDAS.portada.txt}</p></div>` : ''}
     </div>
     <span class="etq">Estética</span>
     <div class="esteticas" role="radiogroup" aria-label="Estética">${Object.entries(ESTETICAS).map(([k, e]) => h`<button type="button" role="radio" class="estetica ${r.estetica === k ? 'on' : ''}" aria-checked="${r.estetica === k ? 'true' : 'false'}" data-estetica="${k}">
@@ -153,7 +163,7 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
   raiz.querySelectorAll('[data-subir]').forEach((inp) => inp.addEventListener('change', async () => {
     const tipo = inp.dataset.subir, f = inp.files[0]; inp.value = '';
     if (!f) return;
-    try { v[tipo] = await comprimirImagen(f, tipo); pintarImg(tipo); }
+    try { v[tipo] = await comprimirImagen(f, tipo, { aviso: (t) => import('./util.js').then((u) => u.toast(t, 'aviso', 6000)) }); pintarImg(tipo); }
     catch (er) { const { toast } = await import('./util.js'); toast(er.message, 'error'); }
   }));
   vista(false);

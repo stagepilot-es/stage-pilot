@@ -212,3 +212,11 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .tabla.ventas-merch input.corto { width: 5.5em; min-height: 36px; padding: 4px 8px; text-align: right; }
 .tabla.ventas-merch tr.sin-stock td[data-stock] { color: var(--error); font-weight: 700; }
 .tabla.ventas-merch tfoot th { padding-top: 10px; }
+
+/* ---------- Stage plot: plano técnico (v3.11) ---------- */
+.sp-elem { background: #fff; color: #1f2328; border-color: #d5d9df; }
+[data-tema="oscuro"] .sp-elem { background: #f4f5f7; }
+.sp-elem:hover, .sp-elem:focus-visible { border-color: #1f2328; box-shadow: 0 0 0 2px color-mix(in srgb, var(--acento) 45%, transparent); }
+.sp-vista svg.plot, #r-plot-prev svg.plot { border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
+/* Medidas recomendadas junto a cada subida de archivo */
+.medidas { font-size: .78rem; line-height: 1.35; color: var(--txt-2); margin: 6px 0 0; padding: 6px 9px; border-left: 3px solid var(--borde); background: var(--card-2); border-radius: 0 4px 4px 0; }

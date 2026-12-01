@@ -70,6 +70,7 @@ export function bloqueDni(g, id = 'dni-banda') {
   if (!veDni(g)) return '';
   return h`<section class="caja ancha privado" id="${id}"><h2>🔒 DNI de los miembros</h2>
     <p class="muted mini">Solo lo ven la oficina y quien edita la banda. Los miembros de la banda no lo ven.</p>
+    <p class="medidas">📐 Una foto de cada cara, en horizontal, enfocada y sin reflejos. JPG, PNG o WebP, ideal 1600 × 1000 px. Hasta 30 MB (se reduce sola).</p>
     <div class="dni-lista" data-dni-lista><p class="muted">Cargando…</p></div></section>`;
 }
 export async function montarDni(caja, g) {
