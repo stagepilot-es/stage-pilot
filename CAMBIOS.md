@@ -1,5 +1,17 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.0.1 — 01/12/2026 — Simulación «banda completa»
+- Nuevo botón en *Más → Oficinas y personal → Simulación → Crear banda completa* (solo administrador).
+- Crea la oficina ficticia «SIM · Faro Producciones» con la banda «Los Faros del Sur», que tiene **todos los campos de la app rellenos**:
+  - ficha con logo, portada, estética, 8 miembros con dietas, enlaces y notas;
+  - 5 miembros con permisos distintos e invitación que caduca;
+  - 2 riders (32 canales, stage plot de 25 elementos, 8 secciones y PDF adjunto);
+  - 9 hojas (concierto, festival con cartel de 4 bandas, viaje, día libre, promo, ensayo, cancelado, provisional y uno pasado) con todos los campos;
+  - preproducción con responsables, fechas y notas;
+  - finanzas y datos compartidos;
+  - directorio con un tipo de cada, 3 vehículos con avisos, 18 materiales, rutas guardadas, autorrelleno aprendido y registro de actividad.
+- Se borra con «Borrar la simulación».
+
 ## v3.0.0 — 01/12/2026 — Preproducción, autorrelleno, riders con stage plot y permisos por persona
 - **Preproducción (solo la oficina):** cada evento tiene dos pestañas, *Preproducción* (primero) y *Hoja de ruta*.
   - Checklist por fases (contratación, técnica, logística y viaje, hospitality, promoción y venta, día del show y cierre), con 29 tareas de plantilla.

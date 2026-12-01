@@ -6,6 +6,7 @@ import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
+import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
 import { state, editaOf, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
@@ -45,6 +46,8 @@ export function vista(_, __, main) {
       ${haySimulacion() ? h`<p><strong>${oficinas.filter((o) => o.simulacion).length} oficinas de simulación</strong> activas.</p>
         <button class="btn danger sm" type="button" id="b-sim-borrar">${ico('borrar')} Borrar la simulación</button>`
       : h`<button class="btn primary sm" type="button" id="b-sim-crear">Crear simulación completa</button>`}
+      ${!hayCompleta() ? h`<p class="mini">O crea <strong>una banda con absolutamente todos los campos rellenos</strong> (ficha, miembros, permisos, riders con stage plot y PDF, preproducción, hojas con cartel, viajes, hotel, entradas, hospitality, finanzas, vehículos, material, directorio y autorrelleno) para revisar cada pantalla.</p>
+        <button class="btn sm" type="button" id="b-sim-completa">Crear banda completa</button>` : h`<p class="mini">✅ Banda completa creada: <strong>Los Faros del Sur</strong> en «SIM · Faro Producciones».</p>`}
       <p class="muted mini" id="sim-estado" aria-live="polite"></p>
     </section>` : ''}
 
@@ -197,6 +200,15 @@ export function vista(_, __, main) {
     e.target.closest('button').disabled = true;
     try { const n = await crearSimulacion((t) => { $('#sim-estado').textContent = t; }); toast(`Simulación creada (${n} registros)`); }
     catch (er) { toast('No se pudo crear: ' + er.message, 'error'); e.target.closest('button').disabled = false; }
+  });
+  $('#b-sim-completa')?.addEventListener('click', async (e) => {
+    if (!await confirmar('Crear banda completa', 'Se creará la oficina «SIM · Faro Producciones» con la banda «Los Faros del Sur» y todos los campos de la app rellenos. Todo es ficticio y se borra con «Borrar la simulación».', 'Crear')) return;
+    e.target.closest('button').disabled = true;
+    try {
+      const r = await crearBandaCompleta((t) => { $('#sim-estado').textContent = t; });
+      toast(`Banda completa creada (${r.total} registros)`);
+      cambiarVista(r.oid); location.hash = '#/grupo/' + r.gid;
+    } catch (er) { toast('No se pudo crear: ' + er.message, 'error'); e.target.closest('button').disabled = false; }
   });
   $('#b-sim-borrar')?.addEventListener('click', async (e) => {
     if (!await confirmar('Borrar simulación', 'Se borrarán todas las oficinas «SIM ·» con todo su contenido. Los datos reales no se tocan.', 'Borrar simulación', 'danger')) return;
