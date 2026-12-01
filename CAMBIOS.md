@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.1.0 — 01/12/2026 — Parkings según las medidas del vehículo
+- **Vehículos:** nuevos campos de alto, ancho (con retrovisores), largo y peso máximo autorizado. Salen en la ficha y en el CSV.
+- **Buscador de lugares → Parkings:**
+  - Eliges un vehículo de la oficina o de la hoja de ruta (si la hoja lleva uno, se propone solo) o escribes las medidas a mano.
+  - Se leen de OpenStreetMap la altura, anchura, longitud y peso máximos, el tipo de parking (subterráneo, de plantas, en superficie…), si admite camiones, las plazas y si es de pago.
+  - Cada parking dice **✅ Cabe**, **⛔ No cabe** (y por qué: «altura máx. 1,9 m, el vehículo mide 2,55 m») o **⚠️ Sin confirmar**: subterráneo o de plantas sin altura indicada, o plazas normales para un vehículo de más de 5,5 m.
+  - Ordena primero los que caben, con opción de **ocultar los que no caben**.
+  - Ahora salen también los parkings sin nombre en el mapa.
+  - Con Google Places avisa de que Google no da medidas.
+
 ## v3.0.2 — 01/12/2026 — Corrección
 - Corregido: «Nuevo rider» daba el error «Cannot set properties of undefined». Añadida una prueba que crea un rider desde cero.
 

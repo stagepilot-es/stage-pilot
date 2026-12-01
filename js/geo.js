@@ -19,9 +19,12 @@ function geoDemo(texto) {
 function lugaresDemo(lat, lng, cat) {
   const nombres = { restaurantes: ['Mesón El Cordero', 'La Tasca de Pepe', 'Pizzería Nápoles', 'Asador Duero'], cafeterias: ['Café Central', 'La Tostadora'], bares: ['Bar La Sepia', 'El Garito'],
     hoteles: ['Hotel Imperial', 'Hostal Plaza', 'Apartamentos Centro'], interes: ['Catedral', 'Museo de la Ciudad', 'Plaza Mayor'], farmacias: ['Farmacia 24 h Centro', 'Farmacia López'],
-    gasolineras: ['Gasolinera Repsol', 'Estación Cepsa'], super: ['Supermercado Día', 'Mercadona'], musica: ['Tienda de Música Acordes', 'Backline Pro'], hospitales: ['Hospital Universitario (urgencias)'], parking: ['Parking Plaza Mayor', 'Parking Estación'] }[cat] || ['Lugar de ejemplo'];
+    gasolineras: ['Gasolinera Repsol', 'Estación Cepsa'], super: ['Supermercado Día', 'Mercadona'], musica: ['Tienda de Música Acordes', 'Backline Pro'], hospitales: ['Hospital Universitario (urgencias)'], parking: ['Parking Plaza Mayor (subterráneo)', 'Aparcamiento disuasorio Estación', 'Parking Centro Comercial', 'Área de camiones Polígono', 'Parking Catedral'] }[cat] || ['Lugar de ejemplo'];
+  const tagsParking = [{ parking: 'underground', maxheight: '1.90', fee: 'yes', capacity: '320' }, { parking: 'surface', fee: 'no', capacity: '80' }, { parking: 'multi-storey', maxheight: '2.10', fee: 'yes' },
+    { parking: 'surface', hgv: 'designated', 'capacity:hgv': '12', maxlength: '12', fee: 'yes' }, { parking: 'underground', fee: 'yes' }];
   return nombres.map((nombre, i) => { const la = lat + (i + 1) * 0.0021 * (i % 2 ? 1 : -1), ln = lng + (i + 1) * 0.0017;
-    return { nombre, lat: la, lng: ln, direccion: `Calle de ejemplo ${i + 3}`, tipo: 'ejemplo', telefono: '', web: '', horario: i === 0 ? 'Mo-Su 09:00-23:00' : '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln }) }; });
+    return { nombre, lat: la, lng: ln, direccion: `Calle de ejemplo ${i + 3}`, tipo: 'ejemplo', telefono: '', web: '', horario: i === 0 ? 'Mo-Su 09:00-23:00' : '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln }),
+      ...(cat === 'parking' ? datosParking(tagsParking[i] || {}) : {}) }; });
 }
 
 let ultimaPeticion = 0;
@@ -102,17 +105,59 @@ export async function lugaresOSM(lat, lng, radio, cat) {
     .map((e) => {
       const t = e.tags || {};
       const la = e.lat ?? e.center?.lat, ln = e.lon ?? e.center?.lon;
-      if (la == null || !t.name) return null;
+      if (la == null || (!t.name && cat !== 'parking')) return null;
+      if (cat === 'parking' && !t.name && ['private', 'no'].includes(t.access)) return null;
       const dir = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ') + (t['addr:city'] ? ', ' + t['addr:city'] : '');
       return {
-        nombre: t.name, lat: la, lng: ln, direccion: dir.trim().replace(/^,\s*/, ''),
+        nombre: t.name || `Parking${t.parking && TIPOS_PARKING[t.parking] ? ' ' + TIPOS_PARKING[t.parking].toLowerCase() : ''} (sin nombre)`, lat: la, lng: ln, direccion: dir.trim().replace(/^,\s*/, ''),
         tipo: t.cuisine ? t.cuisine.replace(/;/g, ', ') : (t.amenity || t.tourism || t.shop || t.historic || ''),
         telefono: t.phone || t['contact:phone'] || '', web: t.website || t['contact:website'] || '',
-        horario: t.opening_hours || '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln })
+        horario: t.opening_hours || '', distancia: distanciaKm({ lat, lng }, { lat: la, lng: ln }),
+        ...(cat === 'parking' ? datosParking(t) : {})
       };
     })
     .filter(Boolean)
     .sort((a, b) => a.distancia - b.distancia);
+}
+
+// ---------- Parkings: gálibo y límites (etiquetas de OpenStreetMap) ----------
+// Convierte «2.1», «2,10 m», «6'6"», «210 cm» a metros; «none»/«default» = sin límite indicado
+export function aMetros(v) {
+  if (v == null || v === '') return null;
+  const t = String(v).trim().toLowerCase().replace(',', '.');
+  if (/^(none|no|unsigned|default|below_default)$/.test(t)) return null;
+  let m = t.match(/^(\d+)\s*'\s*(\d+(?:\.\d+)?)?\s*"?$/); if (m) return +((+m[1] * 0.3048) + ((+m[2] || 0) * 0.0254)).toFixed(2);
+  m = t.match(/^(\d+(?:\.\d+)?)\s*(m|cm|ft)?$/); if (!m) return null;
+  const n = +m[1]; return m[2] === 'cm' ? n / 100 : m[2] === 'ft' ? +(n * 0.3048).toFixed(2) : n;
+}
+const aKg = (v) => { const m = String(v || '').replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(t|kg)?/i); return m ? (m[2]?.toLowerCase() === 'kg' ? +m[1] : +m[1] * 1000) : null; };
+export const TIPOS_PARKING = { surface: 'En superficie', underground: 'Subterráneo', 'multi-storey': 'Edificio de plantas', rooftop: 'En azotea', street_side: 'En la calle', lane: 'En el carril', layby: 'Apartadero', sheds: 'Cubierto', carports: 'Marquesina', garage_boxes: 'Garajes' };
+export function datosParking(t) {
+  return {
+    limites: { alto: aMetros(t.maxheight ?? t['maxheight:physical']), ancho: aMetros(t.maxwidth ?? t['maxwidth:physical']), largo: aMetros(t.maxlength), peso: aKg(t.maxweight) },
+    tipoParking: t.parking || '', camiones: t.hgv || t['capacity:hgv'] ? (t.hgv === 'no' ? 'no' : 'si') : '', autocaravanas: t.motorhome || '',
+    plazasParking: t.capacity || '', pago: t.fee === 'no' ? 'Gratis' : t.fee === 'yes' ? 'De pago' : '', acceso: t.access || '', cubierto: t.covered || ''
+  };
+}
+// ¿Cabe este vehículo? → { estado: 'cabe' | 'no' | 'duda', motivos: [...] }
+export function cabeEnParking(r, v) {
+  const L = r.limites || {}, motivos = [], f = (n) => String(n).replace('.', ',');
+  if (!v || !(v.alto || v.ancho || v.largo || v.mma)) return { estado: 'sinvehiculo', motivos };
+  if (['private', 'no'].includes(r.acceso)) motivos.push('acceso privado');
+  if (v.alto && L.alto != null && v.alto > L.alto) motivos.push(`altura máx. ${f(L.alto)} m (el vehículo mide ${f(v.alto)} m)`);
+  if (v.ancho && L.ancho != null && v.ancho > L.ancho) motivos.push(`anchura máx. ${f(L.ancho)} m (el vehículo mide ${f(v.ancho)} m)`);
+  if (v.largo && L.largo != null && v.largo > L.largo) motivos.push(`longitud máx. ${f(L.largo)} m (el vehículo mide ${f(v.largo)} m)`);
+  if (v.mma && L.peso != null && v.mma > L.peso) motivos.push(`peso máx. ${f(L.peso / 1000)} t (el vehículo pesa ${f(v.mma / 1000)} t)`);
+  if (r.camiones === 'no' && v.mma > 3500) motivos.push('no admite camiones');
+  if (motivos.length) return { estado: 'no', motivos };
+  const cerrado = ['underground', 'multi-storey', 'rooftop', 'sheds', 'carports', 'garage_boxes'].includes(r.tipoParking) || r.cubierto === 'yes';
+  const dudas = [];
+  const aireLibre = ['surface', 'street_side', 'lane', 'layby'].includes(r.tipoParking) && r.cubierto !== 'yes';
+  if (v.alto && L.alto == null && !aireLibre && v.alto > (cerrado ? 1.85 : 1.9)) dudas.push(cerrado ? `${TIPOS_PARKING[r.tipoParking] || 'Cubierto'} sin altura indicada: suelen ser de 1,90–2,10 m` : 'no indica si es cubierto ni la altura máxima');
+  if (v.largo > 5.5 && L.largo == null && !r.camiones) dudas.push('las plazas normales miden unos 5 m: puede que ocupes dos');
+  if (v.ancho > 2.3 && L.ancho == null && cerrado) dudas.push('no indica anchura máxima');
+  if (dudas.length) return { estado: 'duda', motivos: dudas };
+  return { estado: 'cabe', motivos: [L.alto != null ? `altura máx. ${f(L.alto)} m` : aireLibre ? 'al aire libre, sin límites indicados' : 'sin límites indicados'] };
 }
 
 // Google Places API (New) — Text Search. Necesita clave con Places API (New) activada y restringida a tu dominio.

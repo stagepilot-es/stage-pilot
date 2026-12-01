@@ -23,7 +23,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.0.0)
+## Qué incluye (v3.1.0)
+- **Parkings según el vehículo:** el buscador comprueba altura, anchura, longitud y peso máximos de cada parking con las medidas del vehículo.
 - **Preproducción** de cada evento (solo la oficina): checklist por fases con responsable, fecha límite y notas, en una pestaña antes de la hoja de ruta.
 - **Autorrelleno** de hojas pegando un texto o un correo, que **aprende** las etiquetas de cada oficina; buzones de la oficina para Gmail (solo lectura).
 - **Riders** por banda: secciones a medida, lista de canales, **stage plot** dibujado, contactos y PDF adjunto; se vinculan a las hojas.

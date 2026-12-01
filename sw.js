@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión (furgoneta, recintos, aviones).
 // Cambia VERSION en cada publicación para que todos los dispositivos se actualicen.
-const VERSION = 'stagepilot-v3.0.2';
+const VERSION = 'stagepilot-v3.1.0';
 const BASE = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css', './css/firma.css', './fonts/fira-400.woff', './fonts/fira-500.woff', './fonts/fira-600.woff', './fonts/fira-700.woff', './fonts/anton-400.woff',
   './js/inicio.js', './js/app.js', './js/config.js', './js/db.js', './js/util.js', './js/tema.js', './js/iconos.js',

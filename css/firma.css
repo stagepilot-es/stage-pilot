@@ -436,3 +436,13 @@ html { scroll-padding-top: 96px; scroll-padding-bottom: 96px; }
 .plot-sel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; } .plot-sel input { flex: 1 1 180px; min-height: 36px; }
 @media print { .p-rider .caja { break-inside: avoid; border: 1px solid #ccc; padding: 8px 10px; margin-bottom: 8px; } .p-rider .plot { background: #fff; } .p-rider .pl-suelo { fill: #fff; } .p-rider .pl-rejilla line { stroke: #0001; }
   .p-rider .pl-txt { fill: #000; stroke: #fff; } .p-rider .pl-publico { fill: #ddd; } .p-rider .pl-cota { fill: #333; } }
+
+/* ---------- Parkings: ¿cabe el vehículo? (v3.1) ---------- */
+.caja-vehiculo { border: 1px dashed var(--borde); border-radius: var(--radio-s); padding: 10px 12px; margin: 10px 0; }
+.caja-vehiculo .campos { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.aviso-mini { background: var(--card-2); border-left: 3px solid var(--acento-2); padding: 8px 10px; border-radius: var(--radio-s); font-size: .88rem; }
+.resumen-cabe { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; }
+.cabe { font-size: .88rem; font-weight: 600; padding: 6px 9px; border-radius: var(--radio-s); margin: 6px 0; }
+.cabe-cabe, .cabe-si { color: #1f8a43; } .cabe.cabe-cabe { background: #1f8a4318; }
+.cabe-duda { color: #b7791f; } .cabe.cabe-duda { background: #b7791f1c; }
+.cabe-no { color: var(--error); } .cabe.cabe-no { background: #d6303018; }

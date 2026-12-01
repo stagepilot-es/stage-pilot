@@ -109,6 +109,9 @@ Base de datos por oficina de vehículos (matrícula, plazas, carga, consumo, pro
 - RGPD: aviso de privacidad, descargar mis datos, darse de baja, aviso sobre datos de salud.
 - Simulación solo para el administrador con correos .invalid, que se borra con un botón.
 
+### 5.11 bis Parkings y medidas (v3.1)
+Vehículos con alto, ancho, largo y MMA. En Lugares → Parkings se elige vehículo (o medidas a mano) y cada parking de OSM se marca cabe / no cabe / sin confirmar con maxheight, maxwidth, maxlength, maxweight, parking=*, hgv; orden y filtro «ocultar los que no caben».
+
 ### 5.12 Preproducción, autorrelleno y riders (v3.0)
 - Evento con pestañas «Preproducción | Hoja de ruta» (solo oficina). Checklist por fases con responsable, fecha límite y notas (privado/produccion; resumen avance en el evento).
 - Autorrelleno: pegar texto o correo → filas «etiqueta: valor» y horarios → campo propuesto (diccionario + aprendido por oficina en oficinas/{oid}/ajustes/autorrelleno.mapa) → aplicar. Buzones de la oficina (ajustes.correos) para Gmail solo lectura con sesión aparte.

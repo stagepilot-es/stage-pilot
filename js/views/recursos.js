@@ -102,7 +102,7 @@ export function lista(params = {}, __, main) {
   $('#r-texto').addEventListener('input', (e) => { filtros.texto = e.target.value; buscar(); });
   $('#r-csv')?.addEventListener('click', () => {
     const cols = filtros.t === 'vehiculos'
-      ? [['nombre', 'Nombre'], ['categoria', 'Tipo'], ['matricula', 'Matrícula'], ['plazas', 'Plazas'], ['cargaKg', 'Carga (kg)'], ['volumen', 'Volumen (m³)'], ['consumo', 'Consumo (l/100 km)'], ['combustible', 'Combustible'], ['propiedad', 'Propiedad'], ['proveedor', 'Proveedor'], ['telefono', 'Teléfono'], ['itv', 'ITV'], ['seguro', 'Seguro'], ['revision', 'Revisión'], ['estado', 'Estado'], ['notas', 'Notas']]
+      ? [['nombre', 'Nombre'], ['categoria', 'Tipo'], ['matricula', 'Matrícula'], ['plazas', 'Plazas'], ['cargaKg', 'Carga (kg)'], ['volumen', 'Volumen (m³)'], ['consumo', 'Consumo (l/100 km)'], ['combustible', 'Combustible'], ['alto', 'Alto (m)'], ['ancho', 'Ancho (m)'], ['largo', 'Largo (m)'], ['mma', 'MMA (kg)'], ['propiedad', 'Propiedad'], ['proveedor', 'Proveedor'], ['telefono', 'Teléfono'], ['itv', 'ITV'], ['seguro', 'Seguro'], ['revision', 'Revisión'], ['estado', 'Estado'], ['notas', 'Notas']]
       : [['nombre', 'Nombre'], ['categoria', 'Categoría'], ['marca', 'Marca'], ['modelo', 'Modelo'], ['serie', 'N.º de serie'], ['cantidad', 'Cantidad'], ['propiedad', 'Propiedad'], ['ubicacion', 'Ubicación'], ['flightcase', 'Flight case'], ['peso', 'Peso (kg)'], ['valor', 'Valor (€)'], ['estado', 'Estado'], ['notas', 'Notas']];
     const esc = (v) => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const csv = '﻿' + [cols.map((c) => c[1]).join(';'), ...todas.map((f) => cols.map(([k]) => esc(k === 'categoria' ? T.cats[f[k]] || f[k] : k === 'estado' ? T.estados[f[k]] || f[k] : k === 'propiedad' ? PROPIEDAD[f[k]] || f[k] : f[k])).join(';'))].join('\n');
@@ -133,7 +133,8 @@ export function detalle(tipo, id, main = $('#vista')) {
     <div class="rejilla">
       <section class="caja"><h2>Datos</h2>
         ${tipo === 'vehiculos' ? h`${dato('Matrícula', f.matricula)}${dato('Plazas', f.plazas)}${dato('Carga máxima', f.cargaKg ? `${f.cargaKg} kg` : '')}${dato('Volumen de carga', f.volumen ? `${f.volumen} m³` : '')}
-          ${dato('Consumo', f.consumo ? `${f.consumo} l/100 km` : '')}${dato('Combustible', f.combustible)}`
+          ${dato('Consumo', f.consumo ? `${f.consumo} l/100 km` : '')}${dato('Combustible', f.combustible)}
+          ${dato('Medidas', [f.alto && `${f.alto} m de alto`, f.ancho && `${f.ancho} m de ancho`, f.largo && `${f.largo} m de largo`].filter(Boolean).join(' · '))}${dato('Peso máximo', f.mma ? `${f.mma} kg` : '')}`
         : h`${dato('Marca', f.marca)}${dato('Modelo', f.modelo)}${dato('N.º de serie', f.serie)}${dato('Cantidad', f.cantidad || 1)}${dato('Flight case', f.flightcase)}${dato('Peso', f.peso ? `${f.peso} kg` : '')}
           ${dato('Valor', f.valor ? fmtEuro(+f.valor) + ((+f.cantidad || 1) > 1 ? ` (unidad) · ${fmtEuro(+f.valor * (+f.cantidad || 1))} total` : '') : '')}${dato('Ubicación', f.ubicacion)}`}
       </section>
@@ -171,6 +172,8 @@ export function editar(tipo, id, main = $('#vista')) {
           ${campo('Matrícula', 'matricula', f.matricula)}${campo('Plazas', 'plazas', f.plazas, { type: 'number' })}
           ${campo('Carga máxima (kg)', 'cargaKg', f.cargaKg, { type: 'number' })}${campo('Volumen de carga (m³)', 'volumen', f.volumen, { type: 'number' })}
           ${campo('Consumo (l/100 km)', 'consumo', f.consumo, { type: 'number' })}
+          ${campo('Alto total (m)', 'alto', f.alto, { type: 'number', ph: 'p. ej. 2,55 con baca' })}${campo('Ancho (m, con retrovisores)', 'ancho', f.ancho, { type: 'number', ph: 'p. ej. 2,45' })}
+          ${campo('Largo (m, con remolque si lo lleva)', 'largo', f.largo, { type: 'number', ph: 'p. ej. 6,0' })}${campo('Peso máximo autorizado (kg)', 'mma', f.mma, { type: 'number', ph: 'p. ej. 3500' })}
           ${sel('Combustible', 'combustible', { '': '—', Gasóleo: 'Gasóleo', Gasolina: 'Gasolina', Eléctrico: 'Eléctrico', Híbrido: 'Híbrido', GLP: 'GLP' }, f.combustible || '')}`
         : h`
           ${campo('Marca', 'marca', f.marca)}${campo('Modelo', 'modelo', f.modelo)}

@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.0';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.1';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -15,6 +15,8 @@ function cargar() {
           // v2.7: imagen y estética de ejemplo para bandas que ya existían
           else if (/\/grupos\/[^/]+$/.test(k) && v.marca && !m.get(k).marca) m.set(k, { ...m.get(k), logo: v.logo, portada: v.portada, marca: v.marca });
           // v2.8: vehículos y material de ejemplo en la hoja e1
+          // v3.1: medidas de los vehículos de ejemplo
+          else if (/\/vehiculos\/v\d$/.test(k) && v.alto && !m.get(k).alto) m.set(k, { ...m.get(k), alto: v.alto, ancho: v.ancho, largo: v.largo, mma: v.mma });
           else if (/\/eventos\/e1$/.test(k) && v.vehiculos && !m.get(k).vehiculos) m.set(k, { ...m.get(k), vehiculos: v.vehiculos, material: v.material });
         });
         localStorage.setItem(KEY_VER, VER_DATOS);

@@ -122,9 +122,9 @@ export async function crearSimulacion(alAvanzar = () => {}) {
     for (const [fn, fc, flat, flng] of [fes, fes2]) await set(F.doc(F.collection(db, 'oficinas', oid, 'directorio')), { nombre: fn, categoria: 'festival', ciudad: fc, fechas: elige(['Julio', 'Agosto', 'Junio']), aforo: String(elige([8000, 15000, 30000])), valoracion: 5, lat: flat, lng: flng, simulacion: true, notasLog: [], createdAt: F.serverTimestamp(), createdBy: state.email, ...yo });
     // Vehículos y material
     const vehs = [
-      { nombre: 'Furgoneta grande', categoria: 'furgoneta', matricula: `${entre(1000, 9999)} ${elige(['KLM', 'LBN', 'MCD'])}`, plazas: 9, cargaKg: 1100, volumen: 6, consumo: 9.8, combustible: 'Gasóleo', propiedad: 'propio', itv: dia(entre(-5, 25)), seguro: dia(entre(60, 300)), revision: dia(entre(20, 120)) },
-      { nombre: 'Coche de producción', categoria: 'coche', matricula: `${entre(1000, 9999)} ${elige(['JFK', 'HGT'])}`, plazas: 5, consumo: 6.1, combustible: 'Híbrido', propiedad: 'propio', itv: dia(entre(100, 400)), seguro: dia(entre(-10, 200)) },
-      { nombre: 'Camión 7,5 t', categoria: 'camion', plazas: 3, cargaKg: 3500, volumen: 30, consumo: 18, combustible: 'Gasóleo', propiedad: 'alquiler', proveedor: 'Alquileres Ruta (sim)', telefono: '900 000 000' }
+      { nombre: 'Furgoneta grande', categoria: 'furgoneta', matricula: `${entre(1000, 9999)} ${elige(['KLM', 'LBN', 'MCD'])}`, plazas: 9, cargaKg: 1100, volumen: 6, consumo: 9.8, alto: 2.55, ancho: 2.4, largo: 5.9, mma: 3500, combustible: 'Gasóleo', propiedad: 'propio', itv: dia(entre(-5, 25)), seguro: dia(entre(60, 300)), revision: dia(entre(20, 120)) },
+      { nombre: 'Coche de producción', categoria: 'coche', matricula: `${entre(1000, 9999)} ${elige(['JFK', 'HGT'])}`, plazas: 5, consumo: 6.1, alto: 1.47, ancho: 2.0, largo: 4.5, mma: 1900, combustible: 'Híbrido', propiedad: 'propio', itv: dia(entre(100, 400)), seguro: dia(entre(-10, 200)) },
+      { nombre: 'Camión 7,5 t', categoria: 'camion', plazas: 3, cargaKg: 3500, volumen: 30, consumo: 18, alto: 3.4, ancho: 2.55, largo: 8.2, mma: 7500, combustible: 'Gasóleo', propiedad: 'alquiler', proveedor: 'Alquileres Ruta (sim)', telefono: '900 000 000' }
     ].map((v) => ({ ...v, estado: 'disponible', simulacion: true }));
     const vehIds = [];
     for (const v of vehs) { const ref = F.doc(F.collection(db, 'oficinas', oid, 'vehiculos')); vehIds.push({ id: ref.id, ...v }); await set(ref, { ...v, createdAt: F.serverTimestamp(), createdBy: state.email, ...yo }); }

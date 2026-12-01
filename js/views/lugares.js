@@ -4,12 +4,24 @@ import { ico } from '../iconos.js';
 import { state, puedeEditarAlgo, eventosVisibles, puedeEditar, oficinaActiva, actualizarEvento, editaOf, enVistaLector } from '../db.js';
 const CAT_A_DIR = { restaurantes: 'restaurante', cafeterias: 'restaurante', bares: 'restaurante', hoteles: 'hotel' };
 const puedeGuardar = () => eventosVisibles().some(puedeEditar) || puedeEditarAlgo();
-import { CATEGORIAS, lugaresOSM, lugaresGoogle, geocodificar, gmapsLugar } from '../geo.js';
+import { CATEGORIAS, lugaresOSM, lugaresGoogle, geocodificar, gmapsLugar, cabeEnParking, TIPOS_PARKING } from '../geo.js';
+import { recursosDe } from './recursos.js';
 
 let centro = null;      // {lat, lng, texto}
 let resultados = [];
 let cat = store.get('lugaresCat', 'restaurantes');
 let radio = store.get('lugaresRadio', 1500);
+let vehiculo = store.get('lugaresVehiculo', { id: '', alto: '', ancho: '', largo: '', mma: '' });
+let ocultarNoCaben = store.get('lugaresOcultar', false);
+// Vehículos disponibles: los de la oficina y los asignados a las hojas que ve la persona
+function vehiculosDisponibles() {
+  const out = new Map();
+  Object.keys(state.oficinas || {}).forEach((oid) => recursosDe(oid, 'vehiculos').filter((v) => v.estado !== 'baja').forEach((v) => out.set(v.id, v)));
+  eventosVisibles().forEach((e) => (e.vehiculos || []).forEach((v) => { if (!out.has(v.id)) out.set(v.id, v); }));
+  return [...out.values()].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
+}
+const num = (v) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const medidas = () => ({ alto: num(vehiculo.alto), ancho: num(vehiculo.ancho), largo: num(vehiculo.largo), mma: num(vehiculo.mma) });
 
 export function vista(params, __, main) {
   const evs = eventosVisibles().filter((e) => e.fecha >= todayISO() || e.id === params.ev).slice(0, 60);
@@ -30,6 +42,18 @@ export function vista(params, __, main) {
         <label class="campo"><span>Radio</span><select id="l-radio">${[500, 1000, 1500, 3000, 5000, 10000].map((r) => h`<option value="${r}" ${r === radio ? 'selected' : ''}>${r < 1000 ? r + ' m' : r / 1000 + ' km'}</option>`)}</select></label>
         <label class="campo"><span>Fuente</span><select id="l-fuente"><option value="osm">OpenStreetMap (gratis)</option>${clave ? h`<option value="google">Google Places</option>` : ''}</select></label>
         <label class="campo"><span>Filtrar por nombre / tipo</span><input id="l-filtro" type="search" placeholder="pizza, vegano, 24h…"></label>
+      </div>
+      <div id="l-vehiculo" class="caja-vehiculo" ${cat === 'parking' ? '' : 'hidden'}>
+        <p class="mini"><strong>¿Con qué vehículo?</strong> Se comprueba la altura, la anchura, la longitud y el peso que admite cada parking.</p>
+        <div class="campos">
+          <label class="campo"><span>Vehículo</span><select id="l-veh"><option value="">Medidas a mano</option>${vehiculosDisponibles().map((v) => h`<option value="${v.id}" ${vehiculo.id === v.id ? 'selected' : ''}>${v.nombre}${v.matricula ? ' · ' + v.matricula : ''}${v.alto ? ` (${String(v.alto).replace('.', ',')} m alto)` : ''}</option>`)}</select></label>
+          <label class="campo"><span>Alto (m)</span><input id="l-alto" inputmode="decimal" value="${vehiculo.alto}" placeholder="2,55"></label>
+          <label class="campo"><span>Ancho (m)</span><input id="l-ancho" inputmode="decimal" value="${vehiculo.ancho}" placeholder="2,45"></label>
+          <label class="campo"><span>Largo (m)</span><input id="l-largo" inputmode="decimal" value="${vehiculo.largo}" placeholder="6,0"></label>
+          <label class="campo"><span>Peso máx. (kg)</span><input id="l-mma" inputmode="numeric" value="${vehiculo.mma}" placeholder="3500"></label>
+        </div>
+        <label class="chk mini"><input type="checkbox" id="l-ocultar" ${ocultarNoCaben ? 'checked' : ''}> Ocultar los parkings donde no cabe</label>
+        <p class="muted mini" id="l-veh-aviso"></p>
       </div>
       <button class="btn primary grande" type="button" id="b-buscar">${ico('buscar')} Buscar</button>
       ${!clave && puedeGuardar() ? h`<p class="muted mini">Para resultados de Google (valoraciones, horarios) añade una clave de Google Places en Más → Mi oficina. Cada resultado se abre igualmente en Google Maps.</p>` : ''}
@@ -74,7 +98,26 @@ export function vista(params, __, main) {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     cat = b.dataset.cat; store.set('lugaresCat', cat);
     $('#l-cats').querySelectorAll('.chip-btn').forEach((x) => x.classList.toggle('on', x === b));
+    $('#l-vehiculo').hidden = cat !== 'parking';
   };
+  const avisoVeh = () => {
+    const v = vehiculosDisponibles().find((x) => x.id === vehiculo.id);
+    $('#l-veh-aviso').textContent = v && !(v.alto || v.ancho || v.largo) ? `«${v.nombre}» no tiene medidas guardadas: añádelas en Vehículos y material o escríbelas aquí.` : '';
+  };
+  $('#l-veh').onchange = (e) => {
+    const v = vehiculosDisponibles().find((x) => x.id === e.target.value);
+    vehiculo = v ? { id: v.id, alto: v.alto ?? '', ancho: v.ancho ?? '', largo: v.largo ?? '', mma: v.mma ?? '' } : { ...vehiculo, id: '' };
+    ['alto', 'ancho', 'largo', 'mma'].forEach((k) => { $('#l-' + k).value = vehiculo[k]; });
+    store.set('lugaresVehiculo', vehiculo); avisoVeh(); if (resultados.length) pintarRes();
+  };
+  ['alto', 'ancho', 'largo', 'mma'].forEach((k) => $('#l-' + k).addEventListener('input', (e) => { vehiculo[k] = e.target.value.trim(); store.set('lugaresVehiculo', vehiculo); if (resultados.length) pintarRes(); }));
+  $('#l-ocultar').onchange = (e) => { ocultarNoCaben = e.target.checked; store.set('lugaresOcultar', ocultarNoCaben); pintarRes(); };
+  avisoVeh();
+  // Si la hoja elegida lleva vehículo, se propone ese
+  $('#l-ev').addEventListener('change', () => {
+    const ev = state.eventos.find((e) => e.id === $('#l-ev').value); const v = ev?.vehiculos?.[0];
+    if (v && cat === 'parking' && vehiculo.id !== v.id && $('#l-veh').querySelector(`option[value="${v.id}"]`)) { $('#l-veh').value = v.id; $('#l-veh').dispatchEvent(new Event('change')); }
+  });
   $('#l-radio').onchange = (e) => { radio = +e.target.value; store.set('lugaresRadio', radio); };
   $('#l-filtro').addEventListener('input', () => pintarRes());
   $('#b-buscar').onclick = buscar;
@@ -103,14 +146,28 @@ async function buscar() {
 
 function pintarRes() {
   const f = normaliza($('#l-filtro')?.value);
-  const lista = resultados.filter((r) => !f || normaliza(r.nombre + ' ' + r.tipo + ' ' + (r.horario || '')).includes(f));
+  const esParking = resultados.some((r) => r.limites) || (cat === 'parking' && $('#l-fuente')?.value === 'google');
+  const v = medidas();
+  resultados.forEach((r) => { r.cabe = esParking && r.limites ? cabeEnParking(r, v) : null; });
+  const orden = { cabe: 0, duda: 1, sinvehiculo: 1, no: 2 };
+  let lista = resultados.filter((r) => !f || normaliza(r.nombre + ' ' + r.tipo + ' ' + (r.horario || '')).includes(f));
+  const ocultos = ocultarNoCaben ? lista.filter((r) => r.cabe?.estado === 'no').length : 0;
+  if (ocultarNoCaben) lista = lista.filter((r) => r.cabe?.estado !== 'no');
+  if (lista.some((r) => r.cabe)) lista = [...lista].sort((a, b) => (orden[a.cabe?.estado] ?? 1) - (orden[b.cabe?.estado] ?? 1) || a.distancia - b.distancia);
+  const n = (e) => lista.filter((r) => r.cabe?.estado === e).length;
+  const etiqueta = (k, x) => x != null ? `${k} ${String(x).replace('.', ',')} m` : '';
   setHTML($('#l-res'), !lista.length ? h`<div class="vacio">Sin resultados. Prueba con más radio u otra categoría.</div>` : h`
-    <p class="muted">${lista.length} resultado(s)</p>
+    <p class="muted">${lista.length} resultado(s)${ocultos ? ` · ${ocultos} oculto(s) porque no cabe el vehículo` : ''}</p>
+    ${esParking && !resultados.some((r) => r.limites) ? h`<p class="aviso-mini">Google no da las medidas máximas de los parkings. Para comprobar el gálibo usa la fuente OpenStreetMap.</p>` : ''}
+    ${esParking && lista.some((r) => r.cabe) && v.alto + v.ancho + v.largo + v.mma > 0 ? h`<p class="mini resumen-cabe"><span class="cabe-si">✅ ${n('cabe')} caben</span> <span class="cabe-duda">⚠️ ${n('duda')} sin confirmar</span> <span class="cabe-no">⛔ ${n('no')} no caben</span></p>` : ''}
+    ${esParking && !(v.alto + v.ancho + v.largo + v.mma) ? h`<p class="aviso-mini">Elige el vehículo o escribe sus medidas para saber en qué parkings cabe.</p>` : ''}
     <div class="lugares">${lista.map((r, i) => h`<article class="lugar">
       <div class="l-top"><h3>${r.nombre}</h3>${r.distancia != null ? h`<span class="dist">${r.distancia < 1 ? fmtNum(r.distancia * 1000) + ' m' : fmtNum(r.distancia, 1) + ' km'}</span>` : ''}</div>
       <p class="muted">${[r.tipo, r.valoracion].filter(Boolean).join(', ')}</p>
       ${r.direccion ? h`<p>${r.direccion}</p>` : ''}
       ${r.horario ? h`<p class="mini">🕑 ${r.horario}</p>` : ''}
+      ${r.limites ? h`<p class="mini muted">${[TIPOS_PARKING[r.tipoParking], etiqueta('alto máx.', r.limites.alto), etiqueta('ancho máx.', r.limites.ancho), etiqueta('largo máx.', r.limites.largo), r.limites.peso ? `peso máx. ${String(r.limites.peso / 1000).replace('.', ',')} t` : '', r.camiones === 'si' ? 'admite camiones' : '', r.plazasParking ? r.plazasParking + ' plazas' : '', r.pago].filter(Boolean).join(' · ') || 'Sin datos de medidas en OpenStreetMap'}</p>` : ''}
+      ${r.cabe && r.cabe.estado !== 'sinvehiculo' ? h`<p class="cabe cabe-${r.cabe.estado}">${r.cabe.estado === 'cabe' ? '✅ Cabe' : r.cabe.estado === 'no' ? '⛔ No cabe' : '⚠️ Sin confirmar'}: ${r.cabe.motivos.join('; ')}</p>` : ''}
       <div class="fila-btn">
         <a class="btn sm" target="_blank" rel="noopener" href="${safeUrl(gmapsLugar(r))}">${ico('mapa')} Google Maps</a>
         ${r.telefono ? h`<a class="btn sm" href="${telHref(r.telefono)}">${ico('tel')} Llamar</a>` : ''}
