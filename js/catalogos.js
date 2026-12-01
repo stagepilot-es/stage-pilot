@@ -77,6 +77,7 @@ export const LISTAS = {
   ],
   gastos: [{ k: 'concepto', label: 'Concepto', w: 'lg' }, { k: 'importe', label: 'Importe €', type: 'number', w: 'sm' }],
   miembros: [
+    { k: 'id', type: 'hidden' },
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'funcion', label: 'Función / instrumento', w: 'sm' },
     { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' },
     { k: 'email', label: 'Email', type: 'email', w: 'md' }, { k: 'emergencia', label: 'Contacto de emergencia (nombre y teléfono)', w: 'md' }

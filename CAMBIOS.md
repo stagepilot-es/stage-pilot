@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.8.0 — 01/12/2026 — DNI de los miembros de la banda
+- **Bloque «🔒 DNI de los miembros»** en la ficha de la banda y en «Editar banda». De cada persona se guardan el número (DNI, NIE o pasaporte), la fecha de caducidad y la **foto de las dos caras**.
+- **Solo lo ven la oficina y quien edita la banda.** Pueden cambiarlo el administrador, la oficina (responsable o editor) y el editor de banda. La consulta de la oficina lo ve sin poder cambiarlo. Los miembros de la banda no lo ven, y las reglas de la base de datos tampoco les dejan leerlo.
+- Las fotos se reducen y se guardan en JPEG: ocupan poco y pierden los datos ocultos de la foto (ubicación, modelo de móvil…). Tocando la miniatura se ve en grande.
+- Avisos de «Falta el reverso», «Completo» y «Caducado».
+- Al quitar a una persona de la banda se borra su DNI, y al borrar la banda, todos. El DNI no sale en el PDF ni en el tour book.
+- En una banda nueva, el DNI se sube después de guardarla la primera vez.
+- Nuevo paso «DNI de los miembros» en la guía.
+- **Reglas de Firestore actualizadas** (colección `dni`).
+
 ## v3.7.1 — 01/12/2026 — La guía completa sale siempre entera
 - La guía enseñaba solo los pasos de lo que ya existía en la oficina abierta. Si aún no había bandas, hojas de ruta, fichas o vehículos, se saltaba unos 27 pasos (salían 74 en lugar de 101).
 - Ahora **explica siempre todo** (101 pasos para el administrador). Cuando aún no hay datos, el paso se explica igual, sin señalar nada en la pantalla.

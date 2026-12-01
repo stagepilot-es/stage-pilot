@@ -87,6 +87,12 @@ function puede(op, path, data) {
       if (sup) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'dni') {
+      if (lee) return veOf(o) || editaBanda(o, g);
+      if (op === 'delete') return editaBanda(o, g);
+      if (p.length === 6) return editaBanda(o, g) && /^[a-z0-9]{4,20}$/.test(p[5]) && Object.keys(data).every((k) => ['nombre', 'numero', 'caducidad', 'anverso', 'reverso', 'updatedAt', 'updatedBy'].includes(k)) && String(data.numero || '').length <= 30;
+      return editaBanda(o, g) && ['anverso', 'reverso'].includes(p[7]) && typeof data.datos === 'string' && data.datos.length <= 900000 && /^data:image\/(jpeg|png|webp);base64,/.test(data.datos);
+    }
     if (p[4] === 'riders') return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'riders');
     if (p[4] === 'eventos') {
       if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'hojas');

@@ -129,6 +129,8 @@ Ajustes → Notificaciones por dispositivo con preferencias (cambios, recordator
 
 Guía interactiva (v3.7): recorre absolutamente toda la app por capítulos (Primeros pasos, Bandas, Hojas de ruta bloque a bloque, Preproducción, Riders y stage plot, Viajes, Directorio, Vehículos y material, Lugares, Gmail, Oficina y equipo, Ajustes y seguridad), adaptada al rol; abre sola los bloques plegados que enseña; prueba automática que recorre todos los pasos.
 
+DNI de los miembros (v3.8): en la ficha de la banda y en su edición, número, caducidad y foto de las dos caras por persona (identificador oculto `id` en cada miembro). Se guarda en `oficinas/{oid}/grupos/{gid}/dni/{mid}` y `…/caras/{anverso|reverso}`. Lo leen la oficina y quien edita la banda, y lo cambia quien edita la banda; los lectores no tienen acceso, ni en la interfaz ni en las reglas. Las fotos se recomprimen a JPEG sin metadatos; se borra al quitar a la persona o la banda; no se imprime.
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

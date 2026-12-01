@@ -1,5 +1,5 @@
 // Ayudantes de formularios: campos, listas editables (añadir, subir, bajar, borrar) y lectura de datos.
-import { h, $$ } from './util.js';
+import { h, $$, uid } from './util.js';
 import { LISTAS } from './catalogos.js';
 
 // Campo simple. name admite rutas tipo "venue.nombre"
@@ -20,6 +20,7 @@ function filaLista(key, item = {}) {
   return h`<div class="lrow">
     <div class="lfields">${fields.map((f) => {
       const v = item[f.k] ?? '';
+      if (f.type === 'hidden') return h`<input type="hidden" data-f="${f.k}" value="${v || uid()}">`;
       const control = f.type === 'select'
         ? h`<select data-f="${f.k}">${Object.entries(f.opts).map(([k, t]) => h`<option value="${k}" ${String(v) === k ? 'selected' : ''}>${t}</option>`)}</select>`
         : h`<input data-f="${f.k}" type="${f.type || 'text'}" value="${v}" ${f.type === 'number' ? 'inputmode=decimal step=any' : ''} autocomplete="off">`;
@@ -82,7 +83,7 @@ export function leerFormulario(form) {
       const it = {};
       $$('[data-f]', row).forEach((el) => { it[el.dataset.f] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value.trim(); });
       return it;
-    }).filter((it) => Object.entries(it).some(([k, v]) => v !== '' && !(LISTAS[key].find((f) => f.k === k)?.type === 'select')));
+    }).filter((it) => Object.entries(it).some(([k, v]) => v !== '' && !['select', 'hidden'].includes(LISTAS[key].find((f) => f.k === k)?.type)));
   });
   return out;
 }

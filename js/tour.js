@@ -108,6 +108,7 @@ function capitulos() {
       pG(`/grupo/${g?.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
       pG(`/grupo/${g?.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
     }
+    if (oficina || (g && puedeEditar(g))) pG(`/grupo/${g?.id}`, '#dni-banda', 'DNI de los miembros', 'Número, caducidad y foto de las dos caras del DNI, NIE o pasaporte de cada persona. Solo lo ven la oficina y quien edita la banda; los miembros de la banda no. Toca una miniatura para verla en grande.');
     if (g ? puedeEditar(g) : edita) pG(`/grupo/${g?.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
   }
 

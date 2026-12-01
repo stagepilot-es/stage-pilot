@@ -195,6 +195,22 @@ service cloud.firestore {
           allow delete: if editaOf(oid) || (dentro() && correo() == mail);
         }
 
+        // ---------- DNI de los miembros: solo la oficina (verlo) y quien edita la banda (verlo y cambiarlo) ----------
+        match /dni/{mid} {
+          allow read: if veOficina(oid) || editaBanda(oid, gid);
+          allow create, update: if editaBanda(oid, gid) && firmado() && mid.matches('^[a-z0-9]{4,20}$')
+            && nuevo().keys().hasOnly(['nombre', 'numero', 'caducidad', 'anverso', 'reverso', 'updatedAt', 'updatedBy'])
+            && nuevo().get('numero', '') is string && nuevo().get('numero', '').size() <= 30
+            && nuevo().get('nombre', '') is string && nuevo().get('nombre', '').size() <= 120;
+          allow delete: if editaBanda(oid, gid);
+          match /caras/{lado} {
+            allow read: if veOficina(oid) || editaBanda(oid, gid);
+            allow create, update: if editaBanda(oid, gid) && firmado() && lado in ['anverso', 'reverso']
+              && nuevo().datos is string && nuevo().datos.size() <= 900000 && nuevo().datos.matches('^data:image/(jpeg|png|webp);base64,.*');
+            allow delete: if editaBanda(oid, gid);
+          }
+        }
+
         // ---------- Riders (técnico + hospitality + stage plot) y su PDF adjunto en trozos ----------
         match /riders/{rid} {
           allow read: if veOficina(oid) || enBanda(oid, gid);

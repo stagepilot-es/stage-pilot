@@ -10,6 +10,7 @@ import { imprimirVarias, icsVarios } from '../export.js';
 import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
 import { leerRiders, puedeRiders } from './riders.js';
 import { editorMarca, activarEditor, estiloInline, imgSrc } from '../marca.js';
+import { bloqueDni, montarDni, limpiarDnis } from '../dni.js';
 
 // Estética propia de la banda (o la de su oficina para quien no ve la oficina)
 export const estiloBanda = (g) => (g.marca?.estetica ? estiloInline(g.marca) : '');
@@ -90,6 +91,7 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${g.miembros?.length ? h`<section class="caja"><h2>Componentes y equipo</h2><ul class="contactos">${g.miembros.map((m) => h`<li><strong>${m.nombre}</strong> <span class="muted">${m.funcion}</span>
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
+      ${bloqueDni(g)}
       ${g.rider ? h`<section class="caja"><h2>Rider técnico</h2><p class="pre">${g.rider}</p></section>` : ''}
       ${g.hospitality ? h`<section class="caja"><h2>Hospitality</h2><p class="pre">${g.hospitality}</p></section>` : ''}
       ${g.enlaces?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${g.enlaces.map((l) => safeUrl(l.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(l.url)}">${l.titulo || l.url}</a></li>` : '')}</ul></section>` : ''}
@@ -101,6 +103,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   }).catch(() => $('#riders-banda .r-lista') && setHTML($('#riders-banda .r-lista'), h`<p class="muted">No se pudieron cargar los riders.</p>`));
 
   $('#b-tourbook')?.addEventListener('click', () => imprimirVarias(prox, `${g.nombre} — Tour book`));
+  montarDni($('#dni-banda'), g);
   $('#b-icsgira')?.addEventListener('click', () => compartirArchivo(`${normaliza(g.nombre).replace(/[^a-z0-9]+/g, '-')}-fechas.ics`, icsVarios(prox), 'text/calendar'));
   if ($('#b-salir')) {
     $('#b-salir').onclick = async () => {
@@ -195,7 +198,9 @@ export function editar(id, _p, main = $('#vista')) {
       ${editorMarca({ id: 'em-gr', marca: g.marca || {}, logo: g.logo || '', portada: g.portada || '', titulo: 'Imagen corporativa y estética' })}
       <p class="muted mini">Si no eliges estética, la banda usa la de su oficina.</p>
       <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}
+        ${id ? '' : h`<p class="muted mini">Cuando guardes la banda podrás subir el DNI de cada persona (solo lo ven la oficina y quien edita la banda).</p>`}
         <p class="muted mini">Privacidad: las alergias o dietas por motivos de salud son datos especialmente protegidos (RGPD, art. 9). Apúntalas solo con el permiso de cada persona; solo las ven su banda y su oficina.</p></fieldset>
+      ${id ? bloqueDni(g, 'dni-form') : ''}
       <fieldset><legend>Técnico y hospitality</legend><div class="campos">
         ${campo('Rider técnico (resumen)', 'rider', g.rider, { type: 'textarea', full: true, rows: 4 })}
         ${campo('Hospitality', 'hospitality', g.hospitality, { type: 'textarea', full: true, rows: 3 })}
@@ -206,6 +211,7 @@ export function editar(id, _p, main = $('#vista')) {
     </form></div>`);
   const form = $('#f-gr');
   activarListas(form);
+  if (id) montarDni($('#dni-form'), g);
   const leerMarca = activarEditor($('#em-gr'), { marca: g.marca || {}, logo: g.logo || '', portada: g.portada || '' });
   let tocada = !!g.marca?.estetica;
   $('#em-gr').addEventListener('click', (e) => { if (e.target.closest('[data-estetica]')) tocada = true; });
@@ -218,7 +224,7 @@ export function editar(id, _p, main = $('#vista')) {
     const m = leerMarca();
     Object.assign(d, { logo: m.logo, portada: m.portada, marca: tocada ? m.marca : {} });
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
-    try { const nid = await guardarGrupo(g.oficinaId, id, d); toast('Banda guardada'); ir('/grupo/' + nid); }
+    try { const nid = await guardarGrupo(g.oficinaId, id, d); if (id) await limpiarDnis({ ...g, id }, d.miembros); toast('Banda guardada'); ir('/grupo/' + nid); }
     catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }
   };
 }

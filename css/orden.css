@@ -170,3 +170,21 @@ input[type=color] { height: var(--campo-h); }
 ol.setlist, ol.p-setlist { margin: 4px 0 0; padding-left: 1.6em; columns: 2; column-gap: 24px; }
 ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 @media (max-width: 420px) { ol.setlist { columns: 1; } }
+
+/* ---------- DNI de los miembros (v3.8) ---------- */
+.dni-lista { display: grid; gap: 10px; }
+.dni-fila { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px; background: var(--card); }
+.dni-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
+.dni-ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+.dni-falta { background: color-mix(in srgb, #E8B100 22%, transparent); color: #8a6a00; }
+[data-tema="oscuro"] .dni-falta { color: #F4C430; }
+.dni-campos { margin-bottom: 8px; }
+.dni-caras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dni-cara { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dni-mini, .dni-hueco { width: 100%; aspect-ratio: 85.6 / 54; border-radius: 6px; border: 1px dashed var(--borde); background: var(--card-2); display: grid; place-items: center; overflow: hidden; padding: 0; }
+.dni-mini { border-style: solid; cursor: zoom-in; }
+.dni-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dni-cara .fila-btn .btn { flex: 1 1 auto; }
+.dni-grande { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 8px; }
+@media (max-width: 380px) { .dni-caras { grid-template-columns: 1fr; } }
+@media print { #dni-banda, #dni-form { display: none !important; } }
