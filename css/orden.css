@@ -41,7 +41,7 @@
   float: left; width: 100%; padding: 0 0 8px; margin: 0 0 var(--esp); border-bottom: 1px solid var(--borde);
   font-size: .98rem; font-weight: 600; color: var(--txt);
 }
-.form fieldset > legend + * { clear: both; }
+.form fieldset > legend ~ * { clear: both; }
 .form fieldset > .campos:last-child, .caja > .campos:last-child { margin-bottom: 0; }
 
 /* Bloques plegables (formularios y paneles con título) con tick informativo */
@@ -207,3 +207,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .merch-foto-form { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 #m-foto-prev { width: 120px; height: 120px; border-radius: 8px; border: 1px dashed var(--borde); display: grid; place-items: center; overflow: hidden; background: var(--card-2); }
 #m-foto-prev img { width: 100%; height: 100%; object-fit: cover; }
+/* Ventas de merch por concierto */
+.tabla.ventas-merch { min-width: 520px; }
+.tabla.ventas-merch input.corto { width: 5.5em; min-height: 36px; padding: 4px 8px; text-align: right; }
+.tabla.ventas-merch tr.sin-stock td[data-stock] { color: var(--error); font-weight: 700; }
+.tabla.ventas-merch tfoot th { padding-top: 10px; }

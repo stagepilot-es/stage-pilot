@@ -210,6 +210,14 @@ service cloud.firestore {
           }
         }
 
+        // Ventas de merch por concierto (una ficha por hoja de ruta)
+        match /ventasMerch/{eid} {
+          allow read: if veOficina(oid) || enBanda(oid, gid);
+          allow create, update: if editaBanda(oid, gid) && firmado()
+            && nuevo().lineas is list && nuevo().lineas.size() <= 400 && nuevo().eventoId == eid;
+          allow delete: if editaBanda(oid, gid);
+        }
+
         // ---------- DNI de los miembros: solo la oficina (verlo) y quien edita la banda (verlo y cambiarlo) ----------
         match /dni/{mid} {
           allow read: if veOficina(oid) || editaBanda(oid, gid);

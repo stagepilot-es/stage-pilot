@@ -87,6 +87,7 @@ function puede(op, path, data) {
       if (sup) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'ventasMerch') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
     if (p[4] === 'merch') {
       if (p.length <= 6) {
         if (lee) return veOf(o) || enBanda(o, g);

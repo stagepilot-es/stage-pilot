@@ -48,6 +48,7 @@ const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
   { re: /^\/evento\/nuevo$/, v: (p) => Eventos.editar(null, p), nav: 'eventos', permiso: puedeEditarAlgo },
   { re: /^\/evento\/([^/]+)\/editar$/, v: (p, m) => Eventos.editar(m[1], p), nav: 'eventos', permiso: puedeEditarAlgo },
+  { re: /^\/evento\/([^/]+)\/merch$/, v: (p, m, main) => Merch.ventas(m[1], main), nav: 'eventos' },
   { re: /^\/evento\/([^/]+)$/, v: (p, m) => Eventos.detalle(m[1]), nav: 'eventos' },
   { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
   { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },

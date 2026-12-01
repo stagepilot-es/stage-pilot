@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.10.0 — 01/12/2026 — Ventas de merch por concierto y arreglo de la lista de canales
+- **Arreglado:** al editar un rider, la lista de canales salía vacía y no se podían quitar canales. La tabla y sus botones ✕ se quedaban fuera de la pantalla, a la derecha, por el estilo de los títulos de bloque de la v3.5. Ya se ven y se pueden quitar, en ordenador y en móvil. El arreglo vale para cualquier bloque con una tabla deslizable.
+- **Ventas de merch por concierto:** si la banda tiene merch, cada hoja de ruta tiene el bloque **«Ventas de merch»**. Con «Apuntar ventas» se pone cuántas unidades de cada talla se han vendido esa noche, con el total en unidades y euros, y **se descuentan solas del stock**.
+- **Se pueden corregir:** al cambiar una cantidad solo se ajusta la diferencia, así el stock no se descuadra. Si alguna talla se queda sin stock, se avisa y queda en 0.
+- El inventario de merch muestra lo **vendido en conciertos** (en euros y en unidades) y cuántas unidades se han vendido de cada producto.
+- **Permisos:** la banda ve las ventas; las apunta y corrige quien edita la banda. Al borrar la banda se borran también sus ventas.
+- Nuevo paso en la guía. **Reglas de Firestore actualizadas** (colección `ventasMerch`).
+
 ## v3.9.0 — 01/12/2026 — Rooming de la banda y base de datos de merchandising
 - **Rooming de la banda:** en «Editar banda» se apunta quién duerme con quién normalmente (individual, doble, twin, triple) con notas. Sale en la ficha de la banda. En cada hoja de ruta, el botón **«Copiar rooming de la banda»** rellena las habitaciones del hotel, y luego se pueden ajustar.
 - **Merchandising de cada banda** (ficha de la banda → «Abrir merchandising»):

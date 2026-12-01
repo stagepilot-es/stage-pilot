@@ -7,6 +7,7 @@ import { pintarPreproduccion } from './preproduccion.js';
 import { leerRiders } from './riders.js';
 import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
+import { bloqueVentas, montarVentas } from './merch.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
@@ -200,6 +201,7 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${ev.catering ? h`<section class="caja"><h2>Catering / dietas</h2><p class="pre">${ev.catering}</p></section>` : ''}
       ${ev.riderId ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2><p><a class="btn sm" href="#/rider/${ev.grupoId}/${ev.riderId}">📄 Ver el rider de esta fecha</a></p></section>` : ''}
       ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
+      ${bloqueVentas(ev)}
       ${ev.merch || ev.merchDet?.vende || ev.merchDet?.comision || ev.merchDet?.puesto ? h`<section class="caja"><h2>Merchandising</h2>${ev.merch ? h`<p class="pre">${ev.merch}</p>` : ''}
         ${dato('Vende', ev.merchDet?.vende ? VENDE_MERCH[ev.merchDet.vende] : '')}${dato('Comisión de la sala', ev.merchDet?.comision)}${dato('Puesto', ev.merchDet?.puesto)}</section>` : ''}
 
@@ -251,6 +253,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     }
   };
 
+  montarVentas($('#ventas-merch'), ev);
   if (v.lat && dias >= 0 && dias <= 15) {
     tiempo(v.lat, v.lng, ev.fecha).then((t) => {
       const box = $('#tiempo'); if (!box) return;

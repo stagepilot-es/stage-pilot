@@ -50,6 +50,8 @@ export async function lista(gid, main = $('#vista')) {
   setHTML(main, h`<div class="pagina"><a href="#/grupo/${g.id}" class="volver">${ico('atras')} ${g.nombre}</a><h1 class="titulo">Merchandising</h1><div class="vacio">Cargando…</div></div>`);
   let items;
   try { items = await leerMerch(g); } catch (e) { setHTML($('.vacio', main), h`No se pudo cargar: ${e.message}`); return; }
+  const vendido = new Map(); let vendidoEur = 0, vendidoUds = 0;
+  try { for (const v of await leerVentas(g)) for (const l of v.lineas || []) { vendido.set(l.mid, (vendido.get(l.mid) || 0) + (Number(l.cantidad) || 0)); vendidoUds += Number(l.cantidad) || 0; vendidoEur += (Number(l.cantidad) || 0) * (Number(l.precio) || 0); } } catch { /* sin ventas */ }
   const coste = veCoste(g), edita = editaMerch(g);
   const pintar = () => {
     const t = normaliza(filtros.texto);
@@ -70,6 +72,7 @@ export async function lista(gid, main = $('#vista')) {
         <div class="kpi"><span>Productos</span><strong>${items.length}</strong></div>
         <div class="kpi"><span>Unidades</span><strong>${uds}</strong></div>
         <div class="kpi"><span>Valor a precio de venta</span><strong>${eur(valor)}</strong></div>
+        ${vendidoUds ? h`<div class="kpi"><span>Vendido en conciertos</span><strong>${eur(vendidoEur)}</strong><small>${vendidoUds} uds</small></div>` : ''}
         ${coste ? h`<div class="kpi"><span>Coste del stock</span><strong>${eur(valorCoste)}</strong>${valorCoste ? h`<small>Margen ${eur(valor - valorCoste)}</small>` : ''}</div>` : ''}
       </div>
       <div class="chips desliza" id="m-cats"><button type="button" class="chip-btn ${!filtros.cat ? 'on' : ''}" data-cat="">Todo (${items.length})</button>
@@ -86,7 +89,7 @@ export async function lista(gid, main = $('#vista')) {
               <h3>${it.nombre}</h3>
               <p class="merch-precio"><strong>${eur(it.precio)}</strong>${coste && it.priv?.coste ? h` <span class="muted mini">· coste ${eur(it.priv.coste)}</span>` : ''}</p>
               <div class="merch-tallas">${(it.variantes || []).map((v) => h`<span class="merch-talla ${(Number(v.stock) || 0) <= umbralDe(it) ? 'bajo' : ''}" title="${v.talla}: ${v.stock || 0}"><b>${v.talla || '—'}</b> ${Number(v.stock) || 0}</span>`)}</div>
-              <p class="mini muted">${stockDe(it)} en stock${bj.length ? h` · <span class="merch-aviso">⚠ stock bajo</span>` : ''}</p>
+              <p class="mini muted">${stockDe(it)} en stock${vendido.get(it.id) ? ` · ${vendido.get(it.id)} vendidas` : ''}${bj.length ? h` · <span class="merch-aviso">⚠ stock bajo</span>` : ''}</p>
             </div></${edita ? 'a' : 'div'}>`;
         })}</div>`}
     </div>`);
@@ -192,6 +195,105 @@ export async function editar(gid, mid, main = $('#vista')) {
       const p = d.priv || {};
       await interno.escribir(F().setDoc(refCoste(g, ref.id), { coste: num(p.coste), proveedor: String(p.proveedor || '').slice(0, 200), notas: String(p.notas || '').slice(0, 2000), ...interno.firma() }));
       toast('Producto guardado'); ir(`/grupo/${g.id}/merch`);
+    } catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }
+  };
+}
+
+// =================== VENTAS POR CONCIERTO ===================
+// Una ficha por hoja de ruta (grupos/{gid}/ventasMerch/{eid}) con lo vendido de cada talla.
+// Al guardar se descuenta del stock solo la diferencia con lo apuntado antes, así se puede corregir sin descuadrar.
+const colVentas = (g) => F().collection(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'ventasMerch');
+const refVenta = (g, eid) => F().doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'ventasMerch', eid);
+const clave = (mid, talla) => `${mid}\u0001${talla || ''}`;
+export async function leerVentas(g) { const s = await F().getDocs(colVentas(g)); return s.docs.map((d) => ({ id: d.id, ...d.data() })); }
+const totales = (lineas = []) => ({ uds: lineas.reduce((s, l) => s + (Number(l.cantidad) || 0), 0), eur: lineas.reduce((s, l) => s + (Number(l.cantidad) || 0) * (Number(l.precio) || 0), 0) });
+
+// Bloque en la ficha de la hoja de ruta
+export function bloqueVentas(ev) {
+  return h`<section class="caja" id="ventas-merch" hidden><h2>Ventas de merch</h2><div data-ventas><p class="muted">Cargando…</p></div></section>`;
+}
+export async function montarVentas(caja, ev) {
+  const g = state.grupos[ev.grupoId]; if (!caja || !g) return;
+  try {
+    const [items, venta] = await Promise.all([leerMerch(g, false), F().getDoc(refVenta(g, ev.id)).then((s) => s.data()).catch(() => null)]);
+    if (!items.length && !venta) return; // la banda no tiene merch: no se enseña nada
+    caja.hidden = false;
+    const t = totales(venta?.lineas);
+    setHTML(caja.querySelector('[data-ventas]'), h`${venta?.lineas?.length
+      ? h`<p><strong>${t.uds}</strong> unidades vendidas · <strong>${eur(t.eur)}</strong></p>
+        <ul class="simple mini">${venta.lineas.filter((l) => l.cantidad).map((l) => h`<li>${l.nombre}${l.talla ? h` · ${l.talla}` : ''}: <strong>${l.cantidad}</strong></li>`)}</ul>`
+      : h`<p class="muted">Todavía no se han apuntado ventas de esta fecha.</p>`}
+      <div class="fila-btn"><a class="btn sm ${editaMerch(g) && !venta?.lineas?.length ? 'primary' : ''}" href="#/evento/${ev.id}/merch">${ico('material')} ${editaMerch(g) ? (venta?.lineas?.length ? 'Corregir ventas' : 'Apuntar ventas') : 'Ver ventas'}</a></div>`);
+  } catch (e) { caja.hidden = false; setHTML(caja.querySelector('[data-ventas]'), h`<p class="muted">No se pudo cargar: ${e.message}</p>`); }
+}
+
+export async function ventas(eid, main = $('#vista')) {
+  const ev = state.eventos.find((e) => e.id === eid); const g = ev && state.grupos[ev.grupoId];
+  if (!ev || !g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  setHTML(main, h`<div class="pagina"><div class="vacio">Cargando…</div></div>`);
+  let items, venta;
+  try { [items, venta] = await Promise.all([leerMerch(g, false), F().getDoc(refVenta(g, eid)).then((s) => s.data() || null)]); }
+  catch (e) { setHTML(main, h`<div class="pagina"><div class="vacio">No se pudo cargar: ${e.message}</div></div>`); return; }
+  const puede = editaMerch(g);
+  const antes = new Map((venta?.lineas || []).map((l) => [clave(l.mid, l.talla), Number(l.cantidad) || 0]));
+  const filas = items.flatMap((it) => (it.variantes?.length ? it.variantes : [{ talla: '', stock: 0 }]).map((v) => ({ it, v, k: clave(it.id, v.talla), vendidas: antes.get(clave(it.id, v.talla)) || 0 })));
+  setHTML(main, h`<div class="pagina">
+    <a href="#/evento/${eid}" class="volver">${ico('atras')} ${ev.titulo}</a>
+    <h1 class="titulo">Ventas de merch</h1>
+    <p class="muted">${g.nombre} · ${ev.fecha.split('-').reverse().join('/')}${ev.ciudad ? ' · ' + ev.ciudad : ''}</p>
+    ${!items.length ? h`<div class="vacio"><p>${g.nombre} no tiene productos de merch.</p>${puede ? h`<p><a class="btn primary" href="#/grupo/${g.id}/merch/nuevo">Añadir productos</a></p>` : ''}</div>` : h`
+    <form id="f-ventas" class="form" novalidate>
+      <section class="caja ancha" data-abierto><div class="tabla-scroll"><table class="tabla ventas-merch">
+        <thead><tr><th>Producto</th><th>Talla</th><th class="num">Precio</th><th class="num">En stock</th><th class="num">Vendidas</th></tr></thead>
+        <tbody>${filas.map(({ it, v, k, vendidas }) => h`<tr data-k="${k}" data-mid="${it.id}" data-talla="${v.talla || ''}" data-precio="${Number(it.precio) || 0}">
+          <td>${it.nombre}</td><td>${v.talla || '—'}</td><td class="num">${eur(it.precio)}</td>
+          <td class="num" data-stock="${(Number(v.stock) || 0) + vendidas}">${Number(v.stock) || 0}</td>
+          <td class="num">${puede ? h`<input type="number" inputmode="numeric" min="0" step="1" class="corto" data-vendidas value="${vendidas || ''}" aria-label="Vendidas de ${it.nombre} ${v.talla || ''}">` : vendidas}</td></tr>`)}</tbody>
+        <tfoot><tr><th colspan="4">Total</th><th class="num" id="v-total"></th></tr></tfoot>
+      </table></div>
+      <p class="muted mini">«En stock» es lo que queda tras estas ventas. Si corriges una cantidad, solo se ajusta la diferencia.</p></section>
+      ${puede ? h`<div class="barra-guardar"><a class="btn ghost" href="#/evento/${eid}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar ventas</span></button></div>` : ''}
+    </form>`}
+  </div>`);
+  const form = $('#f-ventas'); if (!form) return;
+  const recalcular = () => {
+    let uds = 0, total = 0;
+    $$('tbody tr', form).forEach((tr) => {
+      const n = Math.max(0, Math.round(Number(tr.querySelector('[data-vendidas]')?.value ?? (antes.get(tr.dataset.k) || 0)) || 0));
+      const base = Number(tr.querySelector('[data-stock]').dataset.stock);
+      tr.querySelector('[data-stock]').textContent = base - n; tr.classList.toggle('sin-stock', base - n < 0);
+      uds += n; total += n * Number(tr.dataset.precio);
+    });
+    setHTML($('#v-total'), h`${uds} uds · ${eur(total)}`);
+  };
+  form.addEventListener('input', recalcular); recalcular();
+  form.onsubmit = async (e) => {
+    e.preventDefault(); if (!puede) return;
+    const lineas = $$('tbody tr', form).map((tr) => {
+      const it = items.find((x) => x.id === tr.dataset.mid);
+      return { mid: tr.dataset.mid, nombre: it?.nombre || '', talla: tr.dataset.talla, precio: Number(tr.dataset.precio) || 0, cantidad: Math.max(0, Math.round(Number(tr.querySelector('[data-vendidas]').value) || 0)) };
+    }).filter((l) => l.cantidad > 0);
+    const nuevo = new Map(lineas.map((l) => [clave(l.mid, l.talla), l.cantidad]));
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      // Stock: se descuenta la diferencia con lo apuntado antes, leyendo cada producto en el momento
+      let negativos = 0;
+      for (const it of items) {
+        const cambia = (it.variantes || []).some((v) => (nuevo.get(clave(it.id, v.talla)) || 0) !== (antes.get(clave(it.id, v.talla)) || 0));
+        if (!cambia) continue;
+        const s = await F().getDoc(refItem(g, it.id)); if (!s.exists()) continue;
+        const actual = s.data();
+        const variantes = (actual.variantes || []).map((v) => {
+          const delta = (nuevo.get(clave(it.id, v.talla)) || 0) - (antes.get(clave(it.id, v.talla)) || 0);
+          const st = (Number(v.stock) || 0) - delta; if (st < 0) negativos++;
+          return { ...v, stock: Math.max(0, st) };
+        });
+        await interno.escribir(F().setDoc(refItem(g, it.id), { ...actual, variantes, ...interno.firma() }));
+      }
+      const t = totales(lineas);
+      await interno.escribir(F().setDoc(refVenta(g, eid), { eventoId: eid, fecha: ev.fecha, titulo: (ev.titulo || '').slice(0, 200), lineas, uds: t.uds, total: t.eur, ...interno.firma() }));
+      toast(negativos ? 'Ventas guardadas. Ojo: alguna talla se ha quedado sin stock (se deja en 0).' : `Ventas guardadas: ${t.uds} uds · ${eur(t.eur)}`, negativos ? 'aviso' : 'ok');
+      ir('/evento/' + eid);
     } catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }
   };
 }
