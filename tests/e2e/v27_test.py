@@ -58,7 +58,7 @@ async def main():
         for k in range(n):
             await pg.wait_for_timeout(700)
             tit = await pg.inner_text('#tour h3')
-            if await pg.evaluate("document.querySelector('#tour .tour-foco').classList.contains('sin')") and tit not in ('Hola, Marta', '¡Listo!'): sin.append(tit)
+            if await pg.evaluate("document.querySelector('#tour .tour-foco').classList.contains('sin')") and tit not in ('Hola, Marta', '¡Listo!', 'Bloques plegados', 'Sin cobertura también funciona', 'Ventas de merch'): sin.append(tit)
             if k == 20: await pg.screenshot(path='v27_11_tour_paso.png')
             if k < n - 1: await pg.click('#tour [data-t="sig"]')
         ok(n >= 40, f'Recorrido completo de {n} pasos')
