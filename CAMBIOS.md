@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.15.0 — 02/12/2026 — Hoja de ruta impresa más ordenada
+- **Resumen del día** arriba, debajo del título: las horas clave en cajas grandes (llegada, prueba, puertas, shows, curfew…), sacadas del horario.
+- **Recinto, técnica del recinto y promotor a todo el ancho, en dos columnas**: la primera página ya no deja media hoja en blanco.
+- **Cartel en dos tablas claras:** «Cartel» (banda, citación, prueba y concierto, ordenado por hora de concierto; la madrugada va detrás) y «Quién lleva cada mesa» (P.A., monitores y luces con técnico y mesa de banda o local, más backline y tarimas). Las observaciones van en un recuadro aparte.
+- **Ya no salen duraciones imposibles:** si una hora está cruzada (por ejemplo, prueba de 04:12 a 00:17), no se calcula «1205 min». Las duraciones de hasta 6 horas se ven, también pasada la medianoche (23:30–00:40 · 70 min).
+- La duración del set lleva «min» si es solo un número.
+
 ## v3.14.1 — 02/12/2026 — Versión de la app en Ajustes
 - **Arriba del todo en Ajustes** se ve la versión instalada (p. ej. «Stage Pilot 3.14.1»), siempre a la vista, sin tener que abrir ningún bloque. Antes solo salía muy pequeña dentro de «Cuenta», que está plegado.
 - Botón **«Buscar actualizaciones»**: si hay una versión nueva, la descarga y sale el aviso para actualizar; si no, dice que ya tienes la última.

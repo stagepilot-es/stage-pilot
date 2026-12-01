@@ -145,6 +145,8 @@ Direcciones (v3.14): `js/buscalugar.js` activa sugerencias (Photon, `buscarLugar
 
 Ajustes (v3.14.1): bloque fijo arriba con la versión instalada (`APP_VERSION`), botón «Buscar actualizaciones» (`reg.update()`) y enlace a CAMBIOS.md.
 
+Hoja impresa (v3.15): resumen de horas clave (`CLAVE` sobre el horario), recinto, técnica y promotor en `.p-kv` (dos columnas), cartel en dos tablas (horarios ordenados por concierto y «Quién lleva cada mesa») y duraciones solo si miden hasta 6 h (`durOk`).
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

@@ -4,7 +4,13 @@ import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
 import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from './catalogos.js';
 const dur = (a, b) => { const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const i = m(a), f = m(b); return i === null || f === null ? 0 : (f - i + 1440) % 1440; };
-const tramoT = (a, b) => (a ? `${a}${b ? '–' + b : ''}${dur(a, b) ? ` (${dur(a, b)} min)` : ''}` : '');
+const durOk = (a, b) => { const d = dur(a, b); return d > 0 && d <= 360 ? d : 0; }; // más de 6 h suele ser una hora mal puesta
+const tramoT = (a, b) => (a ? `${a}${b ? '–' + b : ''}${durOk(a, b) ? ` · ${durOk(a, b)} min` : ''}` : '');
+const minutos = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!x) return 9999; const m = +x[1] * 60 + +x[2]; return m < 360 ? m + 1440 : m; }; // la madrugada va detrás
+const conMin = (v) => (/^\d+$/.test(String(v || '').trim()) ? `${String(v).trim()} min` : v);
+const TEC = (t, m) => { const n = (v) => (v === 'banda' ? 'banda' : v === 'local' ? 'local' : ''); return [n(t) && `Téc. ${n(t)}`, n(m) && `Mesa ${n(m)}`].filter(Boolean).join(' · ') || '—'; };
+// Horas clave del día (para el resumen de arriba)
+const CLAVE = /llegada|citaci|prueba|soundcheck|puertas|apertura|show|concierto|actuaci|curfew|cierre/i;
 const blT = (v) => (v === 'banda' ? 'Banda' : v === 'local' ? 'Local' : '—');
 
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -25,7 +31,7 @@ export function textoHoja(ev) {
     if (ev.venue.parking) L.push(`   Parking: ${ev.venue.parking}`);
     if (ev.venue.wifi) L.push(`   Wifi: ${ev.venue.wifi}`);
   }
-  if (ev.horario?.length) { L.push('', '⏰ HORARIO'); ev.horario.forEach((x) => L.push(`   ${x.hora || '--:--'}  ${x.actividad || ''}${x.fin ? ` → ${x.fin}${dur(x.hora, x.fin) ? ` (${dur(x.hora, x.fin)} min)` : ''}` : ''}`)); }
+  if (ev.horario?.length) { L.push('', '⏰ HORARIO'); ev.horario.forEach((x) => L.push(`   ${x.hora || '--:--'}  ${x.actividad || ''}${x.fin ? ` → ${x.fin}${durOk(x.hora, x.fin) ? ` (${durOk(x.hora, x.fin)} min)` : ''}` : ''}`)); }
   if (ev.cartel?.length) { L.push('', '🎤 CARTEL'); ev.cartel.forEach((c) => L.push(`   ${c.banda || ''}: citación ${c.citacion || '-'} · prueba ${tramoT(c.prueba, c.finPrueba) || '-'} · concierto ${tramoT(c.show, c.finShow) || '-'}`)); if (ev.cartelNotas) L.push(`   ${ev.cartelNotas}`); }
   if (ev.viajes?.length) {
     L.push('', '🚐 VIAJES');
@@ -87,6 +93,10 @@ function htmlHoja(ev) {
   const sec = (t, cont) => cont ? h`<section><h2>${t}</h2>${cont}</section>` : '';
   const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
   const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
+  // Datos a todo el ancho en dos columnas (sin huecos en blanco)
+  const kv = (pares) => { const f = pares.filter(([, v]) => v); return f.length ? h`<dl class="p-kv">${f.map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''; };
+  const resumen = (ev.horario || []).filter((x) => x.hora && CLAVE.test(x.actividad || '')).slice(0, 6);
+  const cartel = [...(ev.cartel || [])].sort((a, b) => minutos(a.show) - minutos(b.show));
   return h`<div class="p-hoja">
     <header class="p-head">
       <div>
@@ -99,16 +109,20 @@ function htmlHoja(ev) {
         <div>${nombresGrupos(ev)}</div>
       </div>
     </header>
-    <div class="p-cols">
-      ${sec('Recinto', tabla([fila('Nombre', ev.venue?.nombre), fila('Dirección', ev.venue?.direccion), fila('Descarga', ev.venue?.descarga), fila('Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''), fila('Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''), fila('Personal de carga', ev.venue?.personalCarga),
-        fila('Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')), fila('Telón', ev.venue?.telon), fila('Control de accesos', ev.venue?.controlAccesos), fila('Aforo', ev.venue?.aforo), fila('Carga', ev.venue?.carga), fila('Parking', ev.venue?.parking), fila('Wifi', ev.venue?.wifi), fila('Contacto', ev.venue?.contacto)]))}
-      ${sec('Promotor', tabla([fila('Nombre', ev.promotor?.nombre), fila('Teléfono', ev.promotor?.telefono), fila('Email', ev.promotor?.email)]))}
-      ${sec('Técnica del recinto', tabla([fila('Corriente', ev.venue?.corriente), fila('Límite de sonido', ev.venue?.limiteDb), fila('Posición FOH', ev.venue?.foh), fila('Sonido', ev.venue?.sonido), fila('Luces y vídeo', ev.venue?.luces), fila('Efectos', ev.venue?.efectos), fila('Seguridad', ev.venue?.seguridad), fila('Ficha técnica', ev.venue?.fichaTecnica)]))}
-    </div>
+    ${resumen.length ? h`<div class="p-resumen">${resumen.map((x) => h`<div><strong>${x.hora}</strong><span>${x.actividad}</span></div>`)}</div>` : ''}
+    ${sec('Recinto', kv([['Nombre', ev.venue?.nombre], ['Dirección', ev.venue?.direccion], ['Descarga', ev.venue?.descarga], ['Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''], ['Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''], ['Personal de carga', ev.venue?.personalCarga],
+      ['Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')],
+      ['Telón', ev.venue?.telon], ['Control de accesos', ev.venue?.controlAccesos], ['Aforo', ev.venue?.aforo], ['Carga', ev.venue?.carga], ['Parking', ev.venue?.parking], ['Wifi', ev.venue?.wifi], ['Contacto', ev.venue?.contacto]]))}
+    ${sec('Técnica del recinto', kv([['Corriente', ev.venue?.corriente], ['Límite de sonido', ev.venue?.limiteDb], ['Posición FOH', ev.venue?.foh], ['Sonido', ev.venue?.sonido], ['Luces y vídeo', ev.venue?.luces], ['Efectos', ev.venue?.efectos], ['Seguridad', ev.venue?.seguridad], ['Ficha técnica', ev.venue?.fichaTecnica]]))}
+    ${sec('Promotor', kv([['Nombre', ev.promotor?.nombre], ['Teléfono', ev.promotor?.telefono], ['Email', ev.promotor?.email]]))}
     ${ev.horario?.length ? sec('Horario', h`<table class="p-horario">${ev.horario.map((x) => h`<tr><th>${x.hora}</th><td>${x.actividad}${x.fin ? ` → ${x.fin}${dur(x.hora, x.fin) ? ` (${dur(x.hora, x.fin)} min)` : ''}` : ''}</td></tr>`)}</table>`) : ''}
-    ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? sec('Show', h`${tabla([fila('Duración del set', ev.show.duracion), fila('Intro / bases', ev.show.bases)])}${ev.show.setlist ? h`<ol class="p-setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}`) : ''}
-    ${ev.cartel?.length ? sec('Cartel, técnicos y backline', h`<table class="p-grid"><tr><th>Banda</th><th>Citación</th><th>Prueba</th><th>Concierto</th><th>P.A. téc/mesa</th><th>Monit. téc/mesa</th><th>Luces téc/mesa</th><th>Backline</th><th>Tarimas</th></tr>
-      ${ev.cartel.map((c) => h`<tr><td>${c.banda}</td><td>${c.citacion}</td><td>${tramoT(c.prueba, c.finPrueba)}</td><td>${tramoT(c.show, c.finShow)}</td><td>${blT(c.paTec)}/${blT(c.paMesa)}</td><td>${blT(c.monTec)}/${blT(c.monMesa)}</td><td>${blT(c.lucTec)}/${blT(c.lucMesa)}</td><td>${c.backline}</td><td>${c.tarimas}</td></tr>`)}</table>${ev.cartelNotas ? h`<p>${ev.cartelNotas}</p>` : ''}`) : ''}
+    ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? sec('Show', h`${tabla([fila('Duración del set', conMin(ev.show.duracion)), fila('Intro / bases', ev.show.bases)])}${ev.show.setlist ? h`<ol class="p-setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}`) : ''}
+    ${cartel.length ? sec('Cartel', h`<table class="p-grid p-cartel"><thead><tr><th>Banda</th><th>Citación</th><th>Prueba</th><th>Concierto</th></tr></thead>
+      <tbody>${cartel.map((c) => h`<tr><td><strong>${c.banda}</strong></td><td>${c.citacion || '—'}</td><td>${tramoT(c.prueba, c.finPrueba) || '—'}</td><td><strong>${tramoT(c.show, c.finShow) || '—'}</strong></td></tr>`)}</tbody></table>
+      <h3 class="p-sub">Quién lleva cada mesa</h3>
+      <table class="p-grid p-cartel"><thead><tr><th>Banda</th><th>P.A.</th><th>Monitores</th><th>Luces</th><th>Backline</th><th>Tarimas</th></tr></thead>
+      <tbody>${cartel.map((c) => h`<tr><td><strong>${c.banda}</strong></td><td>${TEC(c.paTec, c.paMesa)}</td><td>${TEC(c.monTec, c.monMesa)}</td><td>${TEC(c.lucTec, c.lucMesa)}</td><td>${c.backline || '—'}</td><td>${c.tarimas || '—'}</td></tr>`)}</tbody></table>
+      ${ev.cartelNotas ? h`<p class="p-nota">${ev.cartelNotas}</p>` : ''}`) : ''}
     ${ev.viajes?.length ? sec('Viajes', h`<table class="p-grid"><tr><th>Tipo</th><th>Trayecto</th><th>Salida</th><th>Llegada</th><th>Nº / Loc.</th></tr>
       ${ev.viajes.map((v) => h`<tr><td>${TIPOS_VIAJE[v.tipo] || v.tipo}</td><td>${v.origen} → ${v.destino}${v.notas ? h`<br><small>${v.notas}</small>` : ''}</td><td>${v.fecha ? fmtFecha(v.fecha, { day: 'numeric', month: 'short' }) + ' ' : ''}${v.salida}</td><td>${v.llegada}</td><td>${[v.numero, v.localizador].filter(Boolean).join(' / ')}</td></tr>`)}</table>`) : ''}
     ${ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Reserva', ev.hotel.reserva), fila('Precio', [ev.hotel.precio, ev.hotel.pago ? PAGO_HOTEL[ev.hotel.pago] : ''].filter(Boolean).join(' · ')), fila('Recepción', ev.hotel.recepcion), fila('Desayuno', ev.hotel.desayuno === 'incluido' ? 'Incluido' : ev.hotel.desayuno === 'no' ? 'No incluido' : ''), fila('Parking', ev.hotel.parking), fila('Trayecto', ev.hotel.trayecto), fila('Localizador', ev.hotel.localizador)])}

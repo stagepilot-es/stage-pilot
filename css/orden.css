@@ -288,3 +288,19 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .version-app .ver-cab div { display: flex; flex-direction: column; }
 .version-app strong { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .version-app p { margin: 6px 0 0; }
+
+/* ---------- Hoja de ruta impresa más ordenada (v3.15) ---------- */
+#print .p-resumen { display: flex; gap: 6px; margin: 10px 0 2px; break-inside: avoid; }
+#print .p-resumen > div { flex: 1 1 0; min-width: 0; border: 1.2pt solid #000; border-radius: 4px; padding: 5px 6px 4px; text-align: center; }
+#print .p-resumen strong { display: block; font-family: 'Anton', Impact, sans-serif; font-weight: 400; font-size: 16pt; line-height: 1.05; }
+#print .p-resumen span { display: block; font-size: 7.5pt; line-height: 1.2; text-transform: uppercase; letter-spacing: .03em; color: #333; overflow-wrap: anywhere; }
+#print .p-kv { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; margin: 0; }
+#print .p-kv > div { display: grid; grid-template-columns: 34% 1fr; gap: 6px; padding: 3px 0; border-bottom: .5pt solid #bbb; break-inside: avoid; }
+#print .p-kv dt { font-weight: 600; color: #333; }
+#print .p-kv dd { margin: 0; overflow-wrap: anywhere; }
+#print .p-cartel th { background: #eee; font-size: 8.5pt; }
+#print .p-cartel td, #print .p-cartel th { padding: 4px 6px; }
+#print .p-cartel td:first-child { width: 22%; }
+#print .p-sub { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin: 10px 0 4px; color: #333; }
+#print .p-nota { margin: 6px 0 0; padding: 5px 8px; border-left: 3pt solid #000; background: #f4f4f4; font-size: 9.5pt; }
+@media screen { body.ver-print #print .p-kv { grid-template-columns: 1fr; } body.ver-print #print .p-resumen { flex-wrap: wrap; } body.ver-print #print .p-resumen > div { flex-basis: 30%; } }
