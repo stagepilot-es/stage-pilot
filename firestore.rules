@@ -108,9 +108,9 @@ service cloud.firestore {
     // ---------- Oficinas ----------
     match /oficinas/{oid} {
       allow read: if veOficina(oid);
-      allow create: if esSuper() && firmado() && imagenOk('logoUrl', 200000);
+      allow create: if esSuper() && firmado() && imagenOk('logoUrl', 200000) && imagenOk('portadaUrl', 400000);
       allow delete: if esSuper();
-      allow update: if respOf(oid) && firmado() && imagenOk('logoUrl', 200000);
+      allow update: if respOf(oid) && firmado() && imagenOk('logoUrl', 200000) && imagenOk('portadaUrl', 400000);
 
       match /staff/{mail} {
         allow read: if veOficina(oid);

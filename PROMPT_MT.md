@@ -137,6 +137,8 @@ Ventas de merch (v3.10): `oficinas/{oid}/grupos/{gid}/ventasMerch/{eid}` con lí
 
 Stage plot (v3.11): estilo «plano técnico» por defecto (tema `claro`): papel blanco, rellenos aclarados con `tintar()`, márgenes con cotas (ancho arriba y fondo a la izquierda), cabecera con título y medidas, fondo y boca del escenario, «Izquierda · Público · Derecha» vistos desde el público, escala gráfica y leyenda. El SVG lleva `data-ox` y `data-oy` (margen); al arrastrar se mide sobre el SVG que está en pantalla. Cada subida de archivo enseña sus medidas recomendadas (`.medidas`), y el logo y la portada avisan si son pequeños.
 
+Oficina y ticks (v3.12): `portadaUrl` en la oficina (≤ 400 KB en reglas), `cabeceraOficina()` en Bandas y Hojas, cabecera de la app con el nombre de la oficina grande. Los ticks se marcan a mano tocándolos (`estadoEfectivo`): en hojas de ruta y bandas se guarda en `bloquesOk` ({bloque: true|false}, campo oculto) y en los demás formularios en el dispositivo (`ok:` + ruta).
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

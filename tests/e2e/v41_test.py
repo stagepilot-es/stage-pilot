@@ -62,7 +62,7 @@ async def main():
         await pg.goto(APP + '#/grupo/g_acoples/merch/nuevo'); await pg.wait_for_selector('#f-merch')
         ok('800 × 800' in await pg.inner_text('#f-merch .medidas'), 'Merch: medidas recomendadas de la foto')
         await pg.goto(APP + '#/oficina'); await pg.wait_for_selector('#em-of', timeout=5000)
-        ok(await pg.locator('#em-of .medidas').count() == 1, 'Oficina: medidas recomendadas del logo')
+        ok(await pg.locator('#em-of .medidas').count() == 2, 'Oficina: medidas recomendadas del logo y la portada')
         await b.close()
     print('ERRORES: ' + (', '.join(errores) if errores else 'ninguno'))
 asyncio.run(main())

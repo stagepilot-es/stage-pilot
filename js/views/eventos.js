@@ -1,18 +1,18 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
+import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { leerRiders } from './riders.js';
 import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
 import { bloqueVentas, montarVentas } from './merch.js';
-import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
+import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas, leerMarcas, campoMarcas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
-import { estiloInline, imgSrc } from '../marca.js';
+import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import * as Rec from './recursos.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
@@ -44,6 +44,7 @@ export function lista(_, __, main) {
 
   const deHoy = eventosVisibles().filter((e) => e.fecha === hoy && e.estado !== 'cancelado');
   setHTML(main, h`<div class="pagina">
+    ${esStaff() && !enVistaLector() ? cabeceraOficina(oficinaActiva()) : ''}
     <div class="titulo-fila"><h1 class="titulo">Hojas de ruta</h1>
       <div class="fila-btn sin-margen"><div class="segmentado" id="f-vista"><button type="button" data-v="lista" class="${filtros.vista !== 'cal' ? 'on' : ''}">Lista</button><button type="button" data-v="cal" class="${filtros.vista === 'cal' ? 'on' : ''}">Calendario</button></div>
       ${puedeCrear() ? h`<a class="btn primary" href="#/evento/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}</div></div>
@@ -320,7 +321,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     <a href="#${id ? '/evento/' + id : '/eventos'}" class="volver">${ico('atras')} Cancelar</a>
     <h1 class="titulo">${id ? 'Editar hoja de ruta' : copia ? 'Duplicar hoja de ruta' : 'Nueva hoja de ruta'}</h1>
     ${panelAuto()}
-    <form id="f-ev" class="form" novalidate>
+    <form id="f-ev" class="form" novalidate>${campoMarcas(ev.bloquesOk)}
       <fieldset><legend>General</legend><div class="campos">
         <label class="campo"><span>Banda *</span><select name="grupoId"><option value="">— Elegir banda —</option>${bandasSel.map((g) => h`<option value="${g.id}" ${ev.grupoId === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select></label>
         ${campo('Título', 'titulo', ev.titulo, { ph: 'p. ej. Gira 2026 — Sala X', full: true })}
@@ -519,6 +520,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
+    d.bloquesOk = leerMarcas(d.bloquesOk);
     if (!d.grupoId) return toast('Elige la banda', 'error');
     if (!d.titulo) d.titulo = ([d.venue?.nombre, d.ciudad].filter(Boolean).join(' · ') || 'Sin título').slice(0, 200);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
@@ -527,7 +529,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet'];
+    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
     if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
     if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });

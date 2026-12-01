@@ -220,3 +220,34 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .sp-vista svg.plot, #r-plot-prev svg.plot { border: 1px solid var(--borde); border-radius: 6px; background: #fff; }
 /* Medidas recomendadas junto a cada subida de archivo */
 .medidas { font-size: .78rem; line-height: 1.35; color: var(--txt-2); margin: 6px 0 0; padding: 6px 9px; border-left: 3px solid var(--borde); background: var(--card-2); border-radius: 0 4px 4px 0; }
+
+/* ---------- Oficina protagonista (v3.12) ---------- */
+/* Cabecera: logo y nombre de la oficina grandes; «Stage Pilot» pasa a ser un rótulo pequeño */
+.cab { min-height: calc(64px + var(--safe-t)); }
+.cab .logo { width: 46px; height: 46px; border-radius: 8px; }
+.cab .logo.con-img { background: #fff; padding: 3px; }
+.cab .logo.con-img img { width: 100%; height: 100%; object-fit: contain; }
+.cab-txt strong { font-size: .7rem; letter-spacing: .14em; opacity: .7; }
+#cab-sub select { font-size: 1.12rem; font-weight: 800; min-height: 34px; padding: 0 26px 0 0; background-color: transparent; border: 0; color: #fff; max-width: min(100%, 420px); background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; }
+#cab-sub select:focus { box-shadow: none; outline: 2px solid var(--cinta); outline-offset: 2px; }
+#cab-sub select option { color: #111; font-weight: 500; }
+#cab-sub small { font-size: 1.08rem; font-weight: 800; color: #fff; letter-spacing: 0; }
+@media (orientation: landscape) and (max-height: 540px) { .cab .logo { width: 36px; height: 36px; } #cab-sub select, #cab-sub small { font-size: 1rem; } }
+/* Cabecera grande de la oficina en Bandas y Hojas de ruta */
+.of-hero { position: relative; overflow: hidden; border-radius: var(--radio); margin: 0 0 var(--esp-2); background: var(--asfalto); color: #fff; min-height: 96px; display: flex; align-items: flex-end; }
+.of-hero.con-portada { width: 100%; height: clamp(130px, 24vw, 260px); }
+.of-hero-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.of-hero.con-portada::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.1) 65%); }
+.of-hero-cuerpo { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-width: 0; }
+.of-hero-logo { width: 68px; height: 68px; flex: none; border-radius: 10px; background: #fff; object-fit: contain; padding: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.of-hero-logo.vacio { display: grid; place-items: center; font-family: var(--cartel); font-size: 1.8rem; color: var(--asfalto); background: var(--acento); }
+.of-hero-txt { display: flex; flex-direction: column; min-width: 0; }
+.of-hero-txt strong { font-family: var(--cartel); font-weight: 400; font-size: clamp(1.5rem, 4.5vw, 2.3rem); line-height: 1.05; letter-spacing: .01em; text-shadow: 0 1px 6px rgba(0,0,0,.35); overflow-wrap: anywhere; }
+.of-hero-txt span { font-size: .85rem; opacity: .85; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) { .of-hero-logo { width: 54px; height: 54px; } .of-hero.con-portada { height: auto; aspect-ratio: 16 / 9; } }
+/* Ticks marcados a mano */
+.bloque-tit > .estado { cursor: pointer; transition: transform .1s; }
+.bloque-tit > .estado:hover { transform: scale(1.12); }
+.bloque-tit > .estado.manual { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px currentColor; }
+.bloque-tit > .estado.ok.manual { color: var(--ok); } .bloque-tit > .estado.ok.manual { color: #fff; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ok); }
+.bloque-tit > .estado.falta.manual { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #E8B100; }

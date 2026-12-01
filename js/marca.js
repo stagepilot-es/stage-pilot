@@ -169,3 +169,15 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
   vista(false);
   return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos }, logo: v.logo, portada: v.portada });
 }
+
+// Cabecera grande de la oficina activa (Bandas y Hojas de ruta): portada, logo y nombre
+export function cabeceraOficina(of) {
+  if (!of) return '';
+  const portada = imgSrc(of.portadaUrl || ''), logo = imgSrc(of.logoUrl || '');
+  return h`<header class="of-hero ${portada ? 'con-portada' : ''}">
+    ${portada ? h`<img class="of-hero-fondo" src="${portada}" alt="">` : ''}
+    <div class="of-hero-cuerpo">
+      ${logo ? h`<img class="of-hero-logo" src="${logo}" alt="Logo de ${of.nombre}">` : h`<div class="of-hero-logo vacio">${(of.nombre || '?').trim().slice(0, 2).toUpperCase()}</div>`}
+      <div class="of-hero-txt"><strong>${of.nombre || ''}</strong>${of.contacto ? h`<span>${of.contacto}</span>` : ''}</div>
+    </div></header>`;
+}

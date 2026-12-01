@@ -3,13 +3,13 @@ import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayI
 import { ico } from '../iconos.js';
 import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, cambiarRolMiembro, salirDeBanda, ROLES_BANDA, PERMISOS_BANDA, permisosDe, permisosPorRol, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda } from '../db.js';
 import { store } from '../util.js';
-import { campo, lista as listaEd, activarListas, leerFormulario } from '../form.js';
+import { campo, lista as listaEd, activarListas, leerFormulario, leerMarcas, campoMarcas } from '../form.js';
 import { TIPOS_DIA } from '../catalogos.js';
 import { distanciaKm } from '../geo.js';
 import { imprimirVarias, icsVarios } from '../export.js';
 import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
 import { leerRiders, puedeRiders } from './riders.js';
-import { editorMarca, activarEditor, estiloInline, imgSrc } from '../marca.js';
+import { editorMarca, activarEditor, estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import { bloqueDni, montarDni, limpiarDnis } from '../dni.js';
 import { bloqueMerch, montarResumenMerch } from './merch.js';
 import { TIPOS_HAB } from '../catalogos.js';
@@ -25,6 +25,7 @@ export function lista(_, __, main) {
   const hoy = todayISO();
   const crear = !enVistaLector() && oficinaActiva() && editaOf(state.vista);
   setHTML(main, h`<div class="pagina">
+    ${esStaff() && !enVistaLector() ? cabeceraOficina(oficinaActiva()) : ''}
     <div class="titulo-fila"><h1 class="titulo">${esStaff() && !enVistaLector() ? 'Bandas' : gs.length > 1 ? 'Mis bandas' : 'Mi banda'}</h1>
       ${crear ? h`<a class="btn primary" href="#/grupo/nuevo">${ico('mas1')}<span>Nueva banda</span></a>` : ''}</div>
     ${crear ? h`<p class="muted mini">Cada banda tiene su propio enlace de invitación. Ábrela y pulsa «Enlace de invitación» para mandárselo a sus miembros.</p>` : ''}
@@ -195,7 +196,7 @@ export function editar(id, _p, main = $('#vista')) {
     <a href="#${id ? '/grupo/' + id : '/grupos'}" class="volver">${ico('atras')} Cancelar</a>
     <h1 class="titulo">${id ? 'Editar banda' : 'Nueva banda'}</h1>
     <p class="muted">Oficina: <strong>${state.oficinas[g.oficinaId]?.nombre || g.oficinaNombre || ''}</strong></p>
-    <form id="f-gr" class="form" novalidate>
+    <form id="f-gr" class="form" novalidate>${campoMarcas(g.bloquesOk)}
       <fieldset><legend>Datos</legend><div class="campos">
         ${campo('Nombre *', 'nombre', g.nombre)}${campo('Estilo', 'estilo', g.estilo)}
         ${campo('Color', 'color', g.color || '#ff5a1f', { type: 'color' })}
@@ -227,6 +228,7 @@ export function editar(id, _p, main = $('#vista')) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
+    d.bloquesOk = leerMarcas(d.bloquesOk);
     if (!d.nombre) return toast('Pon el nombre de la banda', 'error');
     d.enlaces = (d.enlaces || []).filter((l) => safeUrl(l.url)).map((l) => ({ ...l, url: safeUrl(l.url) }));
     const m = leerMarca();

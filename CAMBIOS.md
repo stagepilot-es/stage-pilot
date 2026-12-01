@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.12.0 — 01/12/2026 — La oficina, protagonista, y ticks que se marcan a mano
+- **Cabecera de la app:** logo de la oficina más grande y su nombre bien visible; «Stage Pilot» queda como rótulo pequeño.
+- **Portada de la oficina:** en Mi oficina → «Logo, portada y estética» se sube una portada, como en las bandas. Medida recomendada: 5:2, 1200 × 480 px.
+- **Cabecera grande de la oficina** arriba de Bandas y de Hojas de ruta: portada, logo, nombre y contacto. Sin portada, se ve con el color de la oficina.
+- **Ticks a mano en toda la app:** tocando el tick de un bloque se marca como completo aunque falten campos (o como pendiente aunque estén todos). Sale con un aro para distinguirlo; tocándolo otra vez lo vuelve a calcular la app.
+  - En hojas de ruta y bandas se guarda con la ficha y lo ve todo el equipo. En los demás formularios se recuerda en el dispositivo.
+  - El aviso al guardar ya no cuenta los bloques marcados como completos.
+  - Tocar el tick no abre el bloque.
+- **Reglas de Firestore actualizadas** (portada de la oficina).
+
 ## v3.11.0 — 01/12/2026 — Stage plot profesional, arrastre arreglado y medidas de cada archivo
 - **Arreglado:** en el editor del stage plot, al arrastrar un elemento se iba muy desplazado a la derecha (más de 100 px). La app medía el ratón sobre el dibujo anterior, que ya no estaba en pantalla. Ahora el elemento sigue al ratón y al dedo, en ordenador, tablet y móvil (en vertical y en horizontal).
 - **Stage plot rediseñado como un plano técnico:**

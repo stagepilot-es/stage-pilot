@@ -360,14 +360,37 @@ function estadoBloque(bl) {
 }
 const tituloDe = (bl) => bl.querySelector(':scope > .bloque-tit');
 const nombreBloque = (bl) => [...(tituloDe(bl)?.childNodes || [])].filter((n) => !n.classList?.contains('estado')).map((n) => n.textContent).join('').trim();
+// Marcas a mano: tocando el tick se marca un bloque como completo (o pendiente) aunque la app piense otra cosa.
+// En hojas de ruta y bandas se guardan con la ficha (campo oculto «bloquesOk»); en el resto, en este dispositivo.
+function marcasDe(bl) {
+  const inp = bl.closest('form')?.querySelector('input[name="bloquesOk"]');
+  if (inp) { try { return { m: JSON.parse(inp.value || '{}') || {}, inp }; } catch { return { m: {}, inp }; } }
+  const k = 'ok:' + location.hash.replace(/^#/, '').split('?')[0];
+  return { m: store.get(k, {}) || {}, k };
+}
+function guardarMarcas(o) { if (o.inp) { o.inp.value = JSON.stringify(o.m); o.inp.dispatchEvent(new Event('input', { bubbles: true })); } else store.set(o.k, o.m); }
+// Estado que se enseña: la marca a mano manda sobre el cálculo automático
+function estadoEfectivo(bl) {
+  const auto = estadoBloque(bl); if (auto === null) return { ok: null };
+  const man = marcasDe(bl).m[nombreBloque(bl)];
+  return typeof man === 'boolean' ? { ok: man, manual: true, auto } : { ok: auto, manual: false, auto };
+}
 function pintarEstado(bl) {
   const tit = tituloDe(bl); if (!tit) return;
-  const ok = estadoBloque(bl);
+  const { ok, manual } = estadoEfectivo(bl);
   let b = tit.querySelector(':scope > .estado');
   if (ok === null) { b?.remove(); return; }
-  if (!b) { b = document.createElement('span'); tit.appendChild(b); }
-  const clase = 'estado ' + (ok ? 'ok' : 'falta'), txt = ok ? 'Completo' : 'Falta información';
+  if (!b) { b = document.createElement('span'); b.setAttribute('role', 'button'); b.tabIndex = 0; tit.appendChild(b); }
+  const clase = 'estado ' + (ok ? 'ok' : 'falta') + (manual ? ' manual' : '');
+  const txt = (ok ? 'Completo' : 'Falta información') + (manual ? ' (marcado a mano). Toca para que lo calcule la app.' : '. Toca para marcarlo a mano como ' + (ok ? 'pendiente.' : 'completo.'));
   if (b.className !== clase) { b.className = clase; b.textContent = '✓'; b.title = txt; b.setAttribute('aria-label', txt); }
+}
+function alternarMarca(bl) {
+  const o = marcasDe(bl), nombre = nombreBloque(bl); if (!nombre) return;
+  const { manual, auto } = estadoEfectivo(bl);
+  if (manual) delete o.m[nombre]; else o.m[nombre] = !auto;
+  guardarMarcas(o); pintarEstado(bl);
+  toast(manual ? `«${nombre}»: lo vuelve a calcular la app` : `«${nombre}» marcado como ${!auto ? 'completo' : 'pendiente'}`);
 }
 function marcarPlegables(raiz = document) {
   raiz.querySelectorAll(TITULOS).forEach((tit) => {
@@ -395,6 +418,8 @@ new MutationObserver(() => { if (!rafPliegue) rafPliegue = requestAnimationFrame
 setInterval(() => { if (document.querySelector('[data-plegable]')) refrescarEstados(); }, 1500);
 ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { const bl = e.target.closest?.('[data-plegable]'); if (bl) pintarEstado(bl); }));
 document.addEventListener('click', (e) => {
+  const tick = e.target.closest('[data-plegable] > .bloque-tit > .estado');
+  if (tick) { e.preventDefault(); e.stopPropagation(); alternarMarca(tick.closest('[data-plegable]')); return; }
   const tit = e.target.closest('[data-plegable] > .bloque-tit');
   // Un botón o enlace dentro del título hace lo suyo, no pliega
   if (tit && !e.target.closest('a, button, input, select, label')) { alternarPliegue(tit.parentElement); return; }
@@ -406,17 +431,18 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   const tit = e.target.closest?.('[data-plegable] > .bloque-tit');
+  if (e.target.classList?.contains('estado') && tit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarMarca(tit.parentElement); return; }
   if (tit && e.target === tit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarPliegue(tit.parentElement); }
   if (e.key === 'Escape') document.querySelectorAll('details.menu-acc[open]').forEach((d) => { d.open = false; });
 });
 // Si se llega a un campo de un bloque plegado (tabulador, autorrelleno), se despliega
-document.addEventListener('focusin', (e) => { const bl = e.target.closest?.('.plegado[data-plegable]'); if (bl && !e.target.classList.contains('bloque-tit')) alternarPliegue(bl, false); });
+document.addEventListener('focusin', (e) => { const bl = e.target.closest?.('.plegado[data-plegable]'); if (bl && !e.target.closest('.bloque-tit')) alternarPliegue(bl, false); });
 // Al guardar: se puede guardar aunque falte información; solo se avisa de qué bloques están incompletos.
 // Si falta lo imprescindible (p. ej. la banda), se abre su bloque para que se vea.
 document.addEventListener('submit', (e) => {
   const f = e.target; if (!f.matches?.('.form')) return;
   f.querySelectorAll('[data-plegable].plegado').forEach((bl) => { if (camposDe(bl).some((el) => esObligatorio(el) && vacio(el))) alternarPliegue(bl, false); });
-  const faltan = [...f.querySelectorAll('fieldset[data-plegable]')].filter((bl) => estadoBloque(bl) === false).map(nombreBloque).filter(Boolean);
+  const faltan = [...f.querySelectorAll('fieldset[data-plegable]')].filter((bl) => estadoEfectivo(bl).ok === false).map(nombreBloque).filter(Boolean);
   const lista = faltan.length > 3 ? faltan.slice(0, 3).join(', ') + ` y ${faltan.length - 3} más` : faltan.join(' y ').replace(/ y (?=.* y )/g, ', ');
   avisarTrasGuardar(faltan.length ? `Falta información en ${lista}. Lo verás en amarillo.` : '');
 }, true);

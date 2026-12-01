@@ -88,3 +88,10 @@ export function leerFormulario(form) {
   return out;
 }
 export const checks = (form, name) => $$(`input[type=checkbox][name="${name}"]:checked`, form).map((c) => c.value);
+
+// Marcas a mano de los ticks (campo oculto «bloquesOk»): { nombre del bloque: true | false }, limpio y acotado
+export function leerMarcas(txt) {
+  let o = {}; try { o = typeof txt === 'string' ? JSON.parse(txt || '{}') : (txt || {}); } catch { o = {}; }
+  return Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => typeof v === 'boolean' && k.length <= 80).slice(0, 40));
+}
+export const campoMarcas = (m) => h`<input type="hidden" name="bloquesOk" value="${JSON.stringify(leerMarcas(m))}">`;

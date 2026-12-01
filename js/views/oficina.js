@@ -82,7 +82,7 @@ export function vista(_, __, main) {
     </div>
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
-      ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', titulo: 'Logo y estética' })}
+      ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética' })}
       <button class="btn primary sm" type="button" id="b-guardar-marca">${ico('guardar')} Guardar imagen y estética</button>
     </section>` : ''}
     ${editaOf(of.id) ? h`<section class="caja" id="autorrelleno-of"><h2>Autorrelleno de hojas de ruta</h2>
@@ -168,10 +168,10 @@ export function vista(_, __, main) {
       try { await guardarAjustes(of.id, { mapa: {} }); Object.keys(localStorage).filter((k) => k === 'mt.aprendido.' + of.id).forEach((k) => localStorage.removeItem(k)); pintarAr(await leerAjustes(of.id)); toast('Olvidado'); } catch (er) { toast(er.message, 'error'); }
     };
   }
-  const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '' }) : null;
+  const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '' }) : null;
   $('#b-guardar-marca')?.addEventListener('click', async (e) => {
     const v = leerMarca(); e.target.closest('button').disabled = true;
-    try { await guardarOficina(of.id, { logoUrl: v.logo, marca: v.marca }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
+    try { await guardarOficina(of.id, { logoUrl: v.logo, portadaUrl: v.portada || '', marca: v.marca }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
     catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
   });
   $('#f-staff')?.addEventListener('submit', async (ev) => {
