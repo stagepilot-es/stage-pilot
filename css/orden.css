@@ -44,27 +44,33 @@
 .form fieldset > legend + * { clear: both; }
 .form fieldset > .campos:last-child, .caja > .campos:last-child { margin-bottom: 0; }
 
-/* Secciones plegables (tocando su título) con tick de estado */
-.form fieldset > legend > .estado {
-  margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center;
+/* Bloques plegables (formularios y paneles con título) con tick informativo */
+[data-plegable] > .bloque-tit {
+  cursor: pointer; display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: nowrap;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+[data-plegable] > .bloque-tit::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 auto; border-right: 2px solid var(--txt-3); border-bottom: 2px solid var(--txt-3);
+  transform: rotate(45deg) translateY(-2px); transition: transform .15s;
+}
+[data-plegable] > .bloque-tit > .estado { margin-left: auto; }
+[data-plegable] > .bloque-tit:has(> .estado)::after { margin-left: 0; }
+[data-plegable].plegado > .bloque-tit { margin-bottom: 0; padding-bottom: 0; border-bottom-color: transparent; }
+[data-plegable].plegado > .bloque-tit::after { transform: rotate(-45deg); }
+[data-plegable].plegado > :not(.bloque-tit) { display: none !important; }
+.form fieldset.plegado, .caja.plegado { padding-top: 13px; padding-bottom: 13px; }
+.bloque-tit > .estado {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center;
   font-size: .78rem; font-weight: 800; line-height: 1; color: #fff;
 }
-.form fieldset > legend > .estado.ok { background: var(--ok); }
-.form fieldset > legend > .estado.falta { background: #E8B100; color: #3a2c00; }
+.bloque-tit > .estado.ok { background: var(--ok); }
+.bloque-tit > .estado.falta { background: #E8B100; color: #3a2c00; }
 /* Viajes: confirmación de que el sitio existe */
 .punto .confirma { display: block; min-height: 0; margin-top: 3px; font-size: .8rem; line-height: 1.3; color: var(--txt-3); }
 .punto .confirma:empty { display: none; }
 .punto .confirma.si { color: var(--ok); }
 .punto .confirma.no { color: var(--aviso); font-weight: 500; }
-.form fieldset[data-plegable] > legend { cursor: pointer; display: flex; align-items: center; justify-content: flex-start; gap: 10px; user-select: none; -webkit-user-select: none; }
-.form fieldset[data-plegable] > legend::after {
-  content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--txt-3); border-bottom: 2px solid var(--txt-3);
-  transform: rotate(45deg) translateY(-2px); transition: transform .15s;
-}
-.form fieldset.plegado > legend { margin-bottom: 0; padding-bottom: 0; border-bottom-color: transparent; }
-.form fieldset.plegado > legend::after { transform: rotate(-45deg); }
-.form fieldset.plegado > :not(legend) { display: none !important; }
-.form fieldset.plegado { padding-top: 12px; padding-bottom: 12px; }
+.toast.aviso { border-left-color: #E8B100; }
 
 /* ---------- Campos más compactos (16 px de letra: el iPhone no hace zoom) ---------- */
 input, select, textarea { min-height: var(--campo-h); padding: 8px 12px; }
@@ -156,6 +162,6 @@ input[type=color] { height: var(--campo-h); }
 
 /* ---------- Impresión: todo desplegado y sin menús ---------- */
 @media print {
-  .form fieldset.plegado > :not(legend) { display: revert !important; }
-  .form fieldset > legend::after, .form fieldset > legend > .estado, .menu-acc { display: none !important; }
+  [data-plegable].plegado > :not(.bloque-tit):not([hidden]) { display: revert !important; }
+  .bloque-tit::after, .bloque-tit > .estado, .menu-acc { display: none !important; }
 }

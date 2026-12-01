@@ -305,7 +305,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     <form id="f-ev" class="form" novalidate>
       <fieldset><legend>General</legend><div class="campos">
         <label class="campo"><span>Banda *</span><select name="grupoId"><option value="">— Elegir banda —</option>${bandasSel.map((g) => h`<option value="${g.id}" ${ev.grupoId === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select></label>
-        ${campo('Título *', 'titulo', ev.titulo, { ph: 'p. ej. Gira 2026 — Sala X', full: true })}
+        ${campo('Título', 'titulo', ev.titulo, { ph: 'p. ej. Gira 2026 — Sala X', full: true })}
         ${campo('Fecha *', 'fecha', ev.fecha, { type: 'date' })}
         ${campo('Ciudad', 'ciudad', ev.ciudad)}
         ${campo('Tipo de día', 'tipo', ev.tipo, { type: 'select', opts: TIPOS_DIA })}
@@ -467,7 +467,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     e.preventDefault();
     const d = leerFormulario(form);
     if (!d.grupoId) return toast('Elige la banda', 'error');
-    if (!d.titulo) return toast('Pon un título', 'error');
+    if (!d.titulo) d.titulo = ([d.venue?.nombre, d.ciudad].filter(Boolean).join(' · ') || 'Sin título').slice(0, 200);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
     d.venue.lat = d.venue.lat === '' ? null : Number(d.venue.lat);
     d.venue.lng = d.venue.lng === '' ? null : Number(d.venue.lng);

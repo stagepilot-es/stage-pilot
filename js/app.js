@@ -15,7 +15,7 @@ import * as Directorio from './views/directorio.js';
 import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
 import { avisoPrivacidad } from './views/ajustes.js';
-import { modal, store } from './util.js';
+import { modal, store, avisarTrasGuardar } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
 import * as Riders from './views/riders.js';
@@ -331,71 +331,87 @@ if ('serviceWorker' in navigator && !DEMO) {
   });
 }
 
-// ---------- Orden (v3.5): secciones plegables con estado y menús «⋯» ----------
-// Todas las secciones de los formularios salen plegadas; tocando su título se abren o se cierran.
-// Cada título lleva un tick: verde si el bloque está completo, amarillo si falta algo.
+// ---------- Orden (v3.5): bloques plegables con estado y menús «⋯» ----------
+// Todos los bloques de la app (secciones de formularios y paneles con título) salen plegados;
+// tocando su título se abren o se cierran. Los formularios llevan un tick informativo:
+// verde si el bloque está completo, amarillo si falta algo. Nunca impide guardar ni salir.
+const TITULOS = '.form fieldset > legend, .caja > h2:first-child';
+const FUERA = '#print, .modal-wrap, .sp-editor, #tour, [data-abierto], #resultado, #i-previa';
 const NO_CUENTA = /^(hidden|button|submit|reset|file|color|checkbox|radio|image|range)$/;
 const esObligatorio = (el) => el.required || /\*\s*$/.test(el.closest('.campo, .lf')?.querySelector(':scope > span')?.textContent || '');
 const vacio = (el) => !String(el.value ?? '').trim();
-function camposDe(fs) {
-  return [...fs.querySelectorAll('input, select, textarea')].filter((el) =>
+function camposDe(bl) {
+  return [...bl.querySelectorAll('input, select, textarea')].filter((el) =>
     !NO_CUENTA.test(el.type) && !el.disabled && !el.readOnly && !el.closest('.sugerencias, [data-sin-estado]'));
 }
-function estadoBloque(fs) {
-  const campos = camposDe(fs);
+// null = el bloque no tiene nada que rellenar (no lleva tick)
+function estadoBloque(bl) {
+  const campos = camposDe(bl);
   if (campos.length) return campos.every((el) => !vacio(el));
-  const marcas = fs.querySelectorAll('input[type=checkbox], input[type=radio]');
-  return [...marcas].some((m) => m.checked);
+  const marcas = bl.querySelectorAll('input[type=checkbox], input[type=radio]');
+  if (marcas.length) return [...marcas].some((m) => m.checked);
+  return bl.tagName === 'FIELDSET' ? false : null;
 }
-function pintarEstado(fs) {
-  const lg = fs.querySelector(':scope > legend'); if (!lg) return;
-  let b = lg.querySelector(':scope > .estado');
-  if (!b) { b = document.createElement('span'); b.className = 'estado'; lg.appendChild(b); }
-  const ok = estadoBloque(fs), clase = 'estado ' + (ok ? 'ok' : 'falta'), txt = ok ? 'Completo' : 'Incompleto';
+const tituloDe = (bl) => bl.querySelector(':scope > .bloque-tit');
+const nombreBloque = (bl) => [...(tituloDe(bl)?.childNodes || [])].filter((n) => !n.classList?.contains('estado')).map((n) => n.textContent).join('').trim();
+function pintarEstado(bl) {
+  const tit = tituloDe(bl); if (!tit) return;
+  const ok = estadoBloque(bl);
+  let b = tit.querySelector(':scope > .estado');
+  if (ok === null) { b?.remove(); return; }
+  if (!b) { b = document.createElement('span'); tit.appendChild(b); }
+  const clase = 'estado ' + (ok ? 'ok' : 'falta'), txt = ok ? 'Completo' : 'Falta información';
   if (b.className !== clase) { b.className = clase; b.textContent = '✓'; b.title = txt; b.setAttribute('aria-label', txt); }
 }
 function marcarPlegables(raiz = document) {
-  raiz.querySelectorAll('.form fieldset > legend').forEach((lg) => {
-    const fs = lg.parentElement;
-    if (!fs.dataset.plegable) {
-      fs.dataset.plegable = '1';
-      lg.setAttribute('role', 'button'); lg.tabIndex = 0;
+  raiz.querySelectorAll(TITULOS).forEach((tit) => {
+    const bl = tit.parentElement;
+    if (bl.closest(FUERA)) return;
+    if (!bl.dataset.plegable) {
+      bl.dataset.plegable = '1'; tit.classList.add('bloque-tit');
+      tit.setAttribute('role', 'button'); tit.tabIndex = 0;
       const plegado = !window.__spDesplegado;
-      fs.classList.toggle('plegado', plegado); lg.setAttribute('aria-expanded', String(!plegado));
+      bl.classList.toggle('plegado', plegado); tit.setAttribute('aria-expanded', String(!plegado));
     }
-    pintarEstado(fs);
+    pintarEstado(bl);
   });
 }
-const refrescarEstados = () => document.querySelectorAll('.form fieldset[data-plegable]').forEach(pintarEstado);
-function alternarPliegue(fs, forzar) {
-  const plegar = forzar ?? !fs.classList.contains('plegado');
-  fs.classList.toggle('plegado', plegar);
-  fs.querySelector(':scope > legend')?.setAttribute('aria-expanded', String(!plegar));
+const refrescarEstados = () => document.querySelectorAll('[data-plegable]').forEach(pintarEstado);
+function alternarPliegue(bl, forzar) {
+  const plegar = forzar ?? !bl.classList.contains('plegado');
+  bl.classList.toggle('plegado', plegar);
+  tituloDe(bl)?.setAttribute('aria-expanded', String(!plegar));
 }
 let rafPliegue = 0;
 new MutationObserver(() => { if (!rafPliegue) rafPliegue = requestAnimationFrame(() => { rafPliegue = 0; marcarPlegables(); }); })
   .observe(document.body, { childList: true, subtree: true });
 // Los rellenos automáticos (directorio, autorrelleno, plantillas) cambian valores sin avisar: se repasa cada poco
-setInterval(() => { if (document.querySelector('.form fieldset[data-plegable]')) refrescarEstados(); }, 1500);
-['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { const fs = e.target.closest?.('.form fieldset[data-plegable]'); if (fs) pintarEstado(fs); }));
+setInterval(() => { if (document.querySelector('[data-plegable]')) refrescarEstados(); }, 1500);
+['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { const bl = e.target.closest?.('[data-plegable]'); if (bl) pintarEstado(bl); }));
 document.addEventListener('click', (e) => {
-  const lg = e.target.closest('.form fieldset[data-plegable] > legend');
-  if (lg) { alternarPliegue(lg.parentElement); return; }
-  if (e.target.closest('.form')) setTimeout(refrescarEstados, 60);
+  const tit = e.target.closest('[data-plegable] > .bloque-tit');
+  // Un botón o enlace dentro del título hace lo suyo, no pliega
+  if (tit && !e.target.closest('a, button, input, select, label')) { alternarPliegue(tit.parentElement); return; }
+  if (e.target.closest('.form, .caja')) setTimeout(refrescarEstados, 60);
   // Menús «⋯»: se cierran al elegir una opción o al tocar fuera
   document.querySelectorAll('details.menu-acc[open]').forEach((d) => {
     if (!d.contains(e.target) || e.target.closest('.menu-acc-lista a, .menu-acc-lista button')) d.open = false;
   });
 });
 document.addEventListener('keydown', (e) => {
-  const lg = e.target.closest?.('.form fieldset[data-plegable] > legend');
-  if (lg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarPliegue(lg.parentElement); }
+  const tit = e.target.closest?.('[data-plegable] > .bloque-tit');
+  if (tit && e.target === tit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarPliegue(tit.parentElement); }
   if (e.key === 'Escape') document.querySelectorAll('details.menu-acc[open]').forEach((d) => { d.open = false; });
 });
-// Si se llega a un campo de una sección plegada (tabulador, autorrelleno), se despliega
-document.addEventListener('focusin', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs && e.target.tagName !== 'LEGEND') alternarPliegue(fs, false); });
-// Al guardar, se abren las secciones con datos obligatorios sin rellenar, para que se vea qué falta
+// Si se llega a un campo de un bloque plegado (tabulador, autorrelleno), se despliega
+document.addEventListener('focusin', (e) => { const bl = e.target.closest?.('.plegado[data-plegable]'); if (bl && !e.target.classList.contains('bloque-tit')) alternarPliegue(bl, false); });
+// Al guardar: se puede guardar aunque falte información; solo se avisa de qué bloques están incompletos.
+// Si falta lo imprescindible (p. ej. la banda), se abre su bloque para que se vea.
 document.addEventListener('submit', (e) => {
-  e.target.querySelectorAll?.('fieldset.plegado').forEach((fs) => { if (camposDe(fs).some((el) => esObligatorio(el) && vacio(el))) alternarPliegue(fs, false); });
+  const f = e.target; if (!f.matches?.('.form')) return;
+  f.querySelectorAll('[data-plegable].plegado').forEach((bl) => { if (camposDe(bl).some((el) => esObligatorio(el) && vacio(el))) alternarPliegue(bl, false); });
+  const faltan = [...f.querySelectorAll('fieldset[data-plegable]')].filter((bl) => estadoBloque(bl) === false).map(nombreBloque).filter(Boolean);
+  const lista = faltan.length > 3 ? faltan.slice(0, 3).join(', ') + ` y ${faltan.length - 3} más` : faltan.join(' y ').replace(/ y (?=.* y )/g, ', ');
+  avisarTrasGuardar(faltan.length ? `Falta información en ${lista}. Lo verás en amarillo.` : '');
 }, true);
-document.addEventListener('invalid', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs) alternarPliegue(fs, false); }, true);
+document.addEventListener('invalid', (e) => { const bl = e.target.closest?.('.plegado[data-plegable]'); if (bl) alternarPliegue(bl, false); }, true);

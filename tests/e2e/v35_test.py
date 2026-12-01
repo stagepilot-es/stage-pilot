@@ -24,9 +24,9 @@ async def main():
         ok(await pg.locator('#f-ev fieldset .estado').count() == n, 'Cada sección lleva su tick')
         gen = pg.locator('#f-ev fieldset').first
         ok(await gen.locator('.estado.falta').count() == 1, 'General vacía → tick amarillo')
-        # Guardar sin datos abre General para ver qué falta
+        # Guardar sin la banda (imprescindible) abre General para ver qué falta
         await pg.click('#f-ev [type=submit]'); await pg.wait_for_timeout(300)
-        ok('plegado' not in (await gen.get_attribute('class') or ''), 'Al guardar con datos obligatorios vacíos, se abre su sección')
+        ok('plegado' not in (await gen.get_attribute('class') or ''), 'Al guardar sin lo imprescindible, se abre su sección')
         # Rellenar General entero → tick verde
         await pg.select_option('#f-ev [name=grupoId]', index=1)
         await pg.fill('#f-ev [name=titulo]', 'Prueba v3.5'); await pg.fill('#f-ev [name=ciudad]', 'Palencia')
@@ -41,6 +41,16 @@ async def main():
         await lg.click(); ok('plegado' not in (await pg.locator('#f-ev fieldset >> nth=1').get_attribute('class')), 'Tocar el título abre la sección')
         await lg.click(); ok('plegado' in (await pg.locator('#f-ev fieldset >> nth=1').get_attribute('class')), 'Tocar otra vez la pliega')
         await pg.screenshot(path='v35_01_plegado.png')
+        # Guardar con bloques incompletos: se guarda y solo avisa de lo que falta (sin título también vale)
+        await pg.fill('#f-ev [name=titulo]', '')
+        await pg.click('#f-ev [type=submit]'); await pg.wait_for_selector('.ficha-cab', timeout=8000); await pg.wait_for_timeout(500)
+        avisos = ' | '.join(await pg.locator('#toasts .toast').all_inner_texts())
+        ok('guardada' in avisos and 'Falta información en' in avisos and 'más' in avisos, f'Guarda aunque falte información y avisa ({avisos[:120]})')
+        ok('Palencia' in await pg.inner_text('.ficha-cab'), 'Sin título se pone uno automático')
+        # Paneles de la ficha también plegados
+        cj = await pg.locator('.caja[data-plegable]').count(); cp = await pg.locator('.caja[data-plegable].plegado').count()
+        ok(cj > 0 and cj == cp, f'Ficha: paneles plegados de serie ({cp}/{cj})')
+        await pg.screenshot(path='v35_03_ficha.png')
         # Al volver a entrar, vuelve a salir plegado
         await pg.goto(APP + '#/eventos'); await pg.wait_for_timeout(200)
         await pg.goto(APP + '#/evento/nuevo'); await pg.wait_for_selector('#f-ev'); await pg.wait_for_timeout(300)
@@ -49,8 +59,10 @@ async def main():
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_timeout(600)
         rf = await pg.locator('.form fieldset').count(); rp = await pg.locator('.form fieldset.plegado').count()
         ok(rf == 0 or rf == rp, f'Rider: secciones plegadas ({rp}/{rf})')
-        # Viajes: confirmar ciudades
-        await pg.goto(APP + '#/viajes'); await pg.wait_for_selector('#puntos')
+        # Viajes: confirmar ciudades (los bloques salen plegados: se abre Ruta)
+        await pg.goto(APP + '#/viajes'); await pg.wait_for_selector('#puntos', state='attached'); await pg.wait_for_timeout(300)
+        ok(await pg.locator('.caja.plegado').count() >= 2, 'Viajes: bloques plegados de serie')
+        await pg.click('.caja:has(#puntos) > h2')
         o = pg.locator('.punto >> nth=0 >> input'); await o.fill('Palencia'); await o.press('Tab'); await pg.wait_for_timeout(600)
         c0 = await pg.inner_text('.punto >> nth=0 >> .confirma')
         ok('✓' in c0 and 'Palencia' in c0 and 'si' in await pg.locator('.punto >> nth=0 >> .confirma').get_attribute('class'), f'Ciudad que existe → confirmada en verde ({c0})')

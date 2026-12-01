@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.5.2 — 01/12/2026 — Todos los bloques plegados; los ticks solo informan
+- **Todos los bloques de la app salen plegados**, no solo los de los formularios: fichas de hoja de ruta, banda, rider y directorio, Viajes, Ajustes, Mi oficina… Se abren tocando su título. Los botones que hay dentro de un título siguen funcionando sin plegar el bloque. Quedan abiertos los resultados que acabas de pedir (el cálculo de un viaje o la vista previa de una importación).
+- **Los ticks solo informan.** Se puede guardar o salir aunque haya bloques en amarillo. Al guardar sale un aviso: «Falta información en Recinto, Hotel y 3 más. Lo verás en amarillo.»
+- **Hoja de ruta: el título ya no es obligatorio.** Si se deja vacío, se pone el recinto y la ciudad, o «Sin título». Solo siguen siendo imprescindibles la banda y la fecha, porque sin ellas la hoja no se puede guardar ni ordenar. En bandas, oficinas, riders y fichas del directorio, solo el nombre.
+- Al imprimir o sacar el PDF, todo sale desplegado.
+
 ## v3.5.1 — 01/12/2026 — Formularios plegados con estado y ciudades comprobadas
 - **Todos los formularios salen plegados de serie** (hojas de ruta, riders, bandas, directorio, vehículos…). Se abre cada bloque tocando su título.
 - **Tick en cada bloque:** verde si todos sus campos están rellenos y amarillo si falta alguno. Se actualiza mientras escribes, también al rellenar desde el directorio o con el autorrelleno.

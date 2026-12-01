@@ -154,8 +154,8 @@ function esperar(sel, ms = 2500) {
     const mirar = () => {
       const el = document.querySelector(sel);
       // Si lo que hay que enseñar está en una sección plegada, se abre
-      const fs = el?.closest('fieldset.plegado');
-      if (fs && fs !== el) { fs.classList.remove('plegado'); fs.querySelector(':scope > legend')?.setAttribute('aria-expanded', 'true'); }
+      const fs = el?.closest('.plegado[data-plegable]');
+      if (fs && fs !== el) { fs.classList.remove('plegado'); fs.querySelector(':scope > .bloque-tit')?.setAttribute('aria-expanded', 'true'); }
       if (el && el.getClientRects().length) return res(el);
       if (Date.now() - t0 > ms) return res(null);
       setTimeout(mirar, 80);

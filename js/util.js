@@ -87,15 +87,23 @@ export const store = {
 };
 
 // ---------- Avisos ----------
-export function toast(msg, tipo = 'ok') {
+// Aviso que se enseña justo después del siguiente «guardado» correcto (p. ej. qué bloques quedan incompletos)
+let avisoPendiente = null;
+export function avisarTrasGuardar(texto) { avisoPendiente = texto ? { texto, hasta: Date.now() + 8000 } : null; }
+export function toast(msg, tipo = 'ok', ms = 3200) {
+  if (tipo === 'error') avisoPendiente = null;
+  if (tipo === 'ok' && avisoPendiente) {
+    const a = avisoPendiente; avisoPendiente = null;
+    if (Date.now() < a.hasta) setTimeout(() => toast(a.texto, 'aviso', 6000), 150);
+  }
   const box = $('#toasts');
   while (box.children.length >= 3) box.firstElementChild.remove(); // máximo 3 avisos a la vez
   const el = document.createElement('div');
   el.className = 'toast ' + tipo;
   el.textContent = msg;
   box.appendChild(el);
-  setTimeout(() => el.classList.add('out'), 3200);
-  setTimeout(() => el.remove(), 3700);
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => el.remove(), ms + 500);
 }
 
 // ---------- Diálogo modal (compatible con todos los navegadores) ----------
