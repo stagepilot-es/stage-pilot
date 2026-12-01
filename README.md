@@ -112,6 +112,8 @@ CAMBIOS.md                                 → registro de versiones y revisione
 Cambia `VERSION` en `sw.js` y `APP_VERSION` en `js/config.js` → sube a GitHub. Los dispositivos se actualizan solos.
 
 ## Notificaciones push (con la app cerrada)
-1. Firebase → Configuración del proyecto → **Cloud Messaging** → Certificados push web → **Generar par de claves**. Copia la clave pública en `VAPID_KEY` de `js/config.js`.
-2. Firebase → Configuración del proyecto → **Cuentas de servicio** → Generar nueva clave privada (descarga un JSON). En GitHub: repositorio → Settings → Secrets and variables → Actions → **New repository secret**, nombre `FIREBASE_SERVICE_ACCOUNT`, y pega el JSON entero. Borra el archivo descargado.
-3. GitHub → Actions → «Avisos push» → Run workflow (con `prueba = 1` solo calcula sin enviar). Después se ejecuta solo cada 15 minutos.
+Ya está configurado:
+- La clave pública de push está en `VAPID_KEY` de `js/config.js` (Firebase → Cloud Messaging → Certificados push web).
+- El proceso `.github/workflows/avisos.yml` se ejecuta cada 15 minutos y entra en Google Cloud **sin claves**. Usa Workload Identity Federation: el grupo `github` con el proveedor `stage-pilot`, limitado a este repositorio, que suplanta a `firebase-adminsdk-fbsvc`. No hay ningún secreto guardado.
+- Para probarlo a mano: GitHub → Actions → «Avisos push» → Run workflow. Con `prueba = 1` solo calcula, sin enviar.
+- Alternativa con clave: el secreto `FIREBASE_SERVICE_ACCOUNT`, con el JSON de la cuenta de servicio.

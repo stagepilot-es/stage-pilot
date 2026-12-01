@@ -2,7 +2,7 @@
 
 ## v3.3.1 — 01/12/2026 — Clave de push
 - Creada la clave pública de notificaciones push en Firebase y añadida a la app: al activar las notificaciones, el dispositivo queda registrado para recibirlas con la app cerrada.
-- El proceso de avisos admite también la entrada en Google Cloud sin claves (Workload Identity Federation) además del secreto `FIREBASE_SERVICE_ACCOUNT`.
+- **Avisos con la app cerrada en marcha:** el proceso de GitHub entra en Google Cloud **sin claves** (Workload Identity Federation: grupo `github`, proveedor `stage-pilot`, limitado a este repositorio). Lee Firestore y envía con la API v1 de FCM. Probado en GitHub Actions: se conecta y funciona.
 
 ## v3.3.0 — 01/12/2026 — Notificaciones en el móvil y el ordenador
 - **Ajustes → Notificaciones:** se activan en cada dispositivo (móvil, tablet u ordenador) y cada persona elige qué recibe:
