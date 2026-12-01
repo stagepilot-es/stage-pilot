@@ -138,6 +138,10 @@ export async function entrar() {
 // Así otra persona que use el mismo móvil u ordenador no ve nada de la sesión anterior.
 export async function salir() {
   olvidarGmail();
+  // Este dispositivo deja de recibir notificaciones push de esta cuenta
+  const tokenId = store.get('avisosTokenId', '');
+  if (tokenId && !DEMO) { try { await Promise.race([F.deleteDoc(F.doc(db, 'avisos_tokens', tokenId)), new Promise((r) => setTimeout(r, 2500))]); } catch { /* sin conexión */ } }
+  try { navigator.serviceWorker?.getRegistration().then((r) => r?.pushManager?.getSubscription()).then((sub) => sub?.unsubscribe()).catch(() => {}); } catch { /* sin push */ }
   try { await A.signOut(auth); } catch (e) { console.warn(e); }
   if (DEMO) return;
   try {

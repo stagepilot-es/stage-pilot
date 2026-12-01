@@ -23,7 +23,9 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.1.0)
+## Qué incluye (v3.3.0)
+- **Notificaciones** en el móvil y el ordenador (Ajustes → Notificaciones). Con la app cerrada, push gratis con FCM y GitHub Actions (ver «Notificaciones push»).
+- **Buscador de lugares con Google Maps** (gratis) y parkings según las medidas del vehículo.
 - **Parkings según el vehículo:** el buscador comprueba altura, anchura, longitud y peso máximos de cada parking con las medidas del vehículo.
 - **Preproducción** de cada evento (solo la oficina): checklist por fases con responsable, fecha límite y notas, en una pestaña antes de la hoja de ruta.
 - **Autorrelleno** de hojas pegando un texto o un correo, que **aprende** las etiquetas de cada oficina; buzones de la oficina para Gmail (solo lectura).
@@ -108,3 +110,8 @@ CAMBIOS.md                                 → registro de versiones y revisione
 
 ## Publicar una actualización
 Cambia `VERSION` en `sw.js` y `APP_VERSION` en `js/config.js` → sube a GitHub. Los dispositivos se actualizan solos.
+
+## Notificaciones push (con la app cerrada)
+1. Firebase → Configuración del proyecto → **Cloud Messaging** → Certificados push web → **Generar par de claves**. Copia la clave pública en `VAPID_KEY` de `js/config.js`.
+2. Firebase → Configuración del proyecto → **Cuentas de servicio** → Generar nueva clave privada (descarga un JSON). En GitHub: repositorio → Settings → Secrets and variables → Actions → **New repository secret**, nombre `FIREBASE_SERVICE_ACCOUNT`, y pega el JSON entero. Borra el archivo descargado.
+3. GitHub → Actions → «Avisos push» → Run workflow (con `prueba = 1` solo calcula sin enviar). Después se ejecuta solo cada 15 minutos.

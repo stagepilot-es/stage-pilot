@@ -1,0 +1,37 @@
+# Notificaciones push de Stage Pilot: cada 15 minutos revisa Firestore y envía los avisos.
+# Necesita el secreto FIREBASE_SERVICE_ACCOUNT (JSON de la cuenta de servicio de Firebase).
+# Sin el secreto no hace nada. Gratis en repositorios públicos.
+name: Avisos push
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: 'Solo calcular, sin enviar (1 = sí)'
+        default: '0'
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar firebase-admin
+        working-directory: scripts
+        run: npm install --no-save --no-audit --no-fund firebase-admin@12
+      - name: Enviar avisos
+        working-directory: scripts
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          AVISOS_PRUEBA: ${{ github.event.inputs.prueba || '0' }}
+        run: node avisos.mjs

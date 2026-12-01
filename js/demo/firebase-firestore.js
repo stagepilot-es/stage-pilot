@@ -55,6 +55,7 @@ function puede(op, path, data) {
     if (op === 'delete') return respOf(S.get(path)?.oficina) || S.get(path)?.email === e;
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
   }
+  if (p[0] === 'avisos_tokens') return lee || op === 'delete' ? (sup || S.get(path)?.email === e) : data?.email === e;
   if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
   if (p[0] === 'registro') return lee ? sup : op === 'create' && data?.por === e;
   if (p[0] === 'solicitudes') {

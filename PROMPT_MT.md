@@ -115,6 +115,9 @@ Vehículos con alto, ancho, largo y MMA. En Lugares → Parkings se elige vehíc
 ### 5.11 ter Lugares con Google Maps (v3.2)
 Fuente por defecto «Google Maps (gratis)»: iframe maps.google.com/maps?q=<categoría> cerca de <punto>&ll=&z=&output=embed + enlace api=1 a la app; debajo, lista OSM para guardar y comprobar medidas. CSP frame-src incluye maps.google.com y www.google.com.
 
+### 5.13 Notificaciones (v3.3)
+Ajustes → Notificaciones por dispositivo con preferencias (cambios, recordatorios, preproducción, vehículos, solicitudes). Locales vía service worker con la app abierta; push con FCM (token en avisos_tokens/{sha}) enviado por GitHub Actions cada 15 min (scripts/avisos.mjs, firebase-admin con secreto FIREBASE_SERVICE_ACCOUNT). notificationclick abre la ruta. Al salir se borra el token.
+
 ### 5.12 Preproducción, autorrelleno y riders (v3.0)
 - Evento con pestañas «Preproducción | Hoja de ruta» (solo oficina). Checklist por fases con responsable, fecha límite y notas (privado/produccion; resumen avance en el evento).
 - Autorrelleno: pegar texto o correo → filas «etiqueta: valor» y horarios → campo propuesto (diccionario + aprendido por oficina en oficinas/{oid}/ajustes/autorrelleno.mapa) → aplicar. Buzones de la oficina (ajustes.correos) para Gmail solo lectura con sesión aparte.

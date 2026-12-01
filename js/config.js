@@ -20,8 +20,12 @@ export const ADMIN_EMAILS = [
   "martinezmartinguillermo@gmail.com"
 ];
 
+// Clave pública de notificaciones push (Firebase → Configuración del proyecto → Cloud Messaging →
+// Certificados push web). Es pública: puede ir aquí. Vacía = solo avisos con la app abierta.
+export const VAPID_KEY = "";
+
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.2.0";
+export const APP_VERSION = "3.3.0";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

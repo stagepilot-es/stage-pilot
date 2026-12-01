@@ -66,6 +66,17 @@ service cloud.firestore {
       allow delete: if dentro() && correo() == mail;
     }
 
+    // ---------- Dispositivos con notificaciones push ----------
+    // Cada dispositivo guarda su token (id = huella del token). Solo lo ve y lo borra su dueño; el envío lo hace
+    // un proceso programado con credenciales de servidor (no pasa por estas reglas).
+    match /avisos_tokens/{id} {
+      allow read, delete: if esSuper() || (dentro() && resource.data.email == correo());
+      allow create, update: if dentro() && nuevo().email == correo() && firmado()
+        && nuevo().keys().hasOnly(['email', 'token', 'plataforma', 'prefs', 'zona', 'proyecto', 'updatedAt', 'updatedBy'])
+        && nuevo().token is string && nuevo().token.size() < 1000
+        && (resource == null || resource.data.email == correo());
+    }
+
     // ---------- Registro general (crear/aprobar/borrar oficinas, bajas) ----------
     // Solo se añaden entradas firmadas por quien las hace; nadie las edita; solo el administrador las lee y borra.
     match /registro/{id} {

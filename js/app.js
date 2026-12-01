@@ -24,6 +24,7 @@ import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
 import { gruposVisibles } from './db.js';
+import { iniciarAvisos } from './avisos.js';
 
 // ---------- Tema ----------
 aplicarTema();
@@ -306,6 +307,9 @@ window.addEventListener('offline', avisoConexion);
 avisoConexion();
 
 iniciar(onAuth);
+iniciarAvisos();
+// Una notificación tocada con la app abierta lleva a su pantalla
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir) location.hash = e.data.ir; });
 
 // ---------- Service worker (offline + instalable) ----------
 if ('serviceWorker' in navigator && !DEMO) {

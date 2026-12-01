@@ -1,6 +1,7 @@
 // Ajustes: tema, combustible, instalación, privacidad y cuenta
 import { h, setHTML, $, toast, store } from '../util.js';
-import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO } from '../db.js';
+import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO, esStaff } from '../db.js';
+import * as A from '../avisos.js';
 import { confirmar, modal, compartirArchivo } from '../util.js';
 import { aplicarTema } from '../tema.js';
 import { APP_NAME, APP_VERSION, DEFAULTS } from '../config.js';
@@ -14,6 +15,7 @@ export async function vista(_, __, main) {
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Ajustes</h1>
     <div class="rejilla dos">
+      <section class="caja" id="notificaciones"><h2>Notificaciones</h2><div id="n-cuerpo"></div></section>
       <section class="caja" id="seguridad"><h2>Seguridad</h2>
         <h3>Bloqueo con huella, cara o Windows Hello</h3>
         ${bio ? h`<p><span class="badge b-confirmado">Activado en este dispositivo</span></p>
@@ -71,6 +73,7 @@ export async function vista(_, __, main) {
   };
   $('#a-veh').onclick = () => { store.set('vehiculo', { ...store.get('vehiculo', {}), consumo: +$('#a-consumo').value, precioLitro: +$('#a-precio').value }); toast('Guardado'); };
   $('#a-salir').onclick = () => salir();
+  pintarNotificaciones();
   $('#p-descargar').onclick = async () => {
     try { const d = await misDatos(); compartirArchivo(`stage-pilot-mis-datos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json'); toast('Tus datos, descargados'); }
     catch (e) { toast(e.message, 'error'); }
@@ -112,4 +115,36 @@ export function avisoPrivacidad() {
     <p><strong>Dónde:</strong> la base de datos está en Google Firebase, en servidores de la Unión Europea, y todo viaja cifrado. El inicio de sesión lo gestiona Google con tu cuenta. La huella o la cara nunca salen de tu dispositivo.</p>
     <p><strong>Tus derechos:</strong> puedes descargar tus datos y darte de baja aquí mismo. Para corregir o borrar datos que haya apuntado una oficina, pídeselo a su responsable.</p>
   </div>`;
+}
+
+// ---------- Notificaciones ----------
+function pintarNotificaciones() {
+  const box = $('#n-cuerpo'); if (!box) return;
+  const on = A.avisosActivos(), prefs = A.prefsAvisos();
+  const bloqueadas = A.soportado() && Notification.permission === 'denied';
+  const tipos = Object.entries(A.TIPOS_AVISO).filter(([k]) => (k !== 'solicitudes' || state.esSuper) && (!['preproduccion', 'vehiculos'].includes(k) || esStaff()));
+  setHTML(box, h`
+    ${!A.soportado() ? h`<p class="mini">${A.esIOS() && !A.instalada() ? h`En iPhone y iPad las notificaciones funcionan con la app <strong>instalada</strong>: en Safari pulsa Compartir → «Añadir a pantalla de inicio» y abre la app desde el icono (iOS 16.4 o superior).` : 'Este navegador no admite notificaciones.'}</p>`
+    : bloqueadas ? h`<p class="mini txt-error">Las notificaciones están bloqueadas para esta app. Actívalas en los ajustes del navegador (icono del candado junto a la dirección) o en Ajustes del móvil → Notificaciones, y vuelve aquí.</p>`
+    : on ? h`<p><span class="badge b-confirmado">Activadas en este dispositivo</span> ${A.pushPosible() ? h`<span class="badge">${localStorage.getItem('mt.avisosTokenId') ? 'también con la app cerrada' : 'solo con la app abierta'}</span>` : h`<span class="badge">con la app abierta o en segundo plano</span>`}</p>
+      <div class="fila-btn"><button class="btn sm" type="button" id="n-probar">Enviar una de prueba</button><button class="btn sm danger" type="button" id="n-off">Desactivar</button></div>`
+    : h`<p class="mini">Recibe en este móvil u ordenador los cambios de las hojas de ruta, el recordatorio de cada bolo y, si eres de la oficina, las tareas de preproducción y la ITV o el seguro de los vehículos.</p>
+      <button class="btn sm primary" type="button" id="n-on">Activar notificaciones</button>`}
+    ${A.soportado() ? h`<h3>Qué quieres recibir</h3><div class="permisos-persona">${tipos.map(([k, [t, d]]) => h`<label class="chk"><input type="checkbox" data-aviso="${k}" ${prefs[k] ? 'checked' : ''}> <span><strong>${t}</strong><br><small class="muted">${d}</small></span></label>`)}</div>` : ''}
+    <p class="muted mini">Cada dispositivo se activa por separado (móvil, ordenador…). Al cerrar sesión, ese dispositivo deja de recibirlas.</p>`);
+  box.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'n-on') {
+      b.disabled = true;
+      try { const push = await A.activarAvisos(); toast(push ? 'Notificaciones activadas, también con la app cerrada' : 'Notificaciones activadas'); }
+      catch (er) { toast(er.message, 'error'); }
+      pintarNotificaciones();
+    }
+    if (b.id === 'n-off') { await A.desactivarAvisos(); toast('Notificaciones desactivadas en este dispositivo'); pintarNotificaciones(); }
+    if (b.id === 'n-probar') { const ok = await A.mostrar({ titulo: 'Stage Pilot · prueba', cuerpo: 'Así te llegarán los avisos. Tócala para abrir la app.', url: '#/ajustes', tag: 'prueba' }); toast(ok ? 'Enviada' : 'No se pudo mostrar', ok ? 'ok' : 'error'); }
+  };
+  box.onchange = (e) => {
+    const c = e.target.closest('[data-aviso]'); if (!c) return;
+    const p = A.prefsAvisos(); p[c.dataset.aviso] = c.checked; A.guardarPrefs(p); toast('Guardado');
+  };
 }

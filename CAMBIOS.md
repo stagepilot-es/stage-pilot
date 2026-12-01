@@ -1,5 +1,19 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.3.0 — 01/12/2026 — Notificaciones en el móvil y el ordenador
+- **Ajustes → Notificaciones:** se activan en cada dispositivo (móvil, tablet u ordenador) y cada persona elige qué recibe:
+  - hojas nuevas o cambiadas por otra persona;
+  - recordatorio del bolo (la víspera a las 20:00 y el mismo día a las 9:00, con la hora de citación y la del show);
+  - tareas de preproducción que vencen hoy o mañana (oficina);
+  - ITV, seguro y revisión a 30, 7 y 1 días (oficina);
+  - solicitudes de oficina (administrador).
+- Al tocar una notificación se abre la app justo en esa hoja, tarea o vehículo. Hay un botón de prueba.
+- **Con la app abierta o en segundo plano** funcionan ya.
+- **Con la app cerrada:** se envían por push (Firebase Cloud Messaging, gratis) con un proceso programado cada 15 minutos en GitHub Actions (`.github/workflows/avisos.yml` y `scripts/avisos.mjs`), también gratis. Necesita la clave pública de push (`VAPID_KEY` en `js/config.js`) y el secreto `FIREBASE_SERVICE_ACCOUNT` en GitHub.
+- Al cerrar sesión, ese dispositivo deja de recibir avisos. Los dispositivos caducados se borran solos.
+- En iPhone y iPad funcionan con la app instalada en la pantalla de inicio (iOS 16.4 o superior).
+- Reglas: nueva colección `avisos_tokens`, que solo puede leer y borrar su dueño.
+
 ## v3.2.0 — 01/12/2026 — Buscador de lugares con Google Maps
 - **Google Maps es ahora la fuente por defecto** del buscador de lugares, gratis y sin clave.
   - Al buscar sale un mapa de Google Maps con los resultados («restaurantes cerca de Sala Porta Caeli»). Al tocar un sitio se ven valoraciones, horarios, fotos y cómo llegar.
