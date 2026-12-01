@@ -95,7 +95,7 @@ async def main():
 
         # ---------- 3. Personalizar la oficina ----------
         ctx, pg = await nuevo(b, **ESCRITORIO)
-        await ctx.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1")
+        await ctx.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1;window.__spDesplegado=1")
         await entrar(pg, '[data-p="resp@mt.demo"]')
         await pg.goto(APP + '#/oficina'); await pg.wait_for_selector('#em-of')
         await pg.click('#em-of [data-estetica="neon"]')

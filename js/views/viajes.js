@@ -69,15 +69,17 @@ export function vista(params = {}, __, main) {
   if (ultimo) mostrar(ultimo);
 }
 
+function marcar(el, clase, texto) { el.className = 'confirma ' + clase; el.textContent = texto; }
 function pintarPuntos() {
   const box = $('#puntos');
   setHTML(box, puntos.map((p, i) => {
     const etq = i === 0 ? 'Origen' : i === puntos.length - 1 ? 'Destino' : `Parada ${i}`;
     return h`<div class="punto" data-i="${i}">
-      <label class="campo full"><span>${etq} ${p?.lat ? '✓' : ''}</span>
+      <label class="campo full"><span>${etq}</span>
         <div class="con-btn"><input type="search" autocomplete="off" placeholder="Ciudad o dirección" value="${p?.texto || ''}">
         ${i > 0 && i < puntos.length - 1 ? h`<button type="button" class="ico-btn danger" data-quitar aria-label="Quitar parada">✕</button>` : ''}</div></label>
-      <div class="sugerencias" hidden></div></div>`;
+      <div class="sugerencias" hidden></div>
+      <small class="confirma ${p?.lat ? 'si' : ''}" aria-live="polite">${p?.lat ? '✓ ' + (p.nombre || p.texto) : ''}</small></div>`;
   }));
   $$('.punto', box).forEach((el) => {
     const i = +el.dataset.i;
@@ -87,18 +89,34 @@ function pintarPuntos() {
       if (q.length < 3) { sug.hidden = true; return; }
       try {
         const res = await geocodificar(q);
-        if (input.value.trim() !== q) return;
+        if (input.value.trim() !== q || puntos[i]?.lat) return;
         setHTML(sug, res.length ? res.map((r, k) => h`<button type="button" data-k="${k}">${r.nombre}</button>`) : h`<p class="muted">Sin resultados</p>`);
         sug.hidden = false;
         sug.onclick = (e) => {
           const b = e.target.closest('[data-k]'); if (!b) return;
           const r = res[+b.dataset.k];
-          puntos[i] = { texto: r.corto, lat: r.lat, lng: r.lng };
+          puntos[i] = { texto: r.corto, nombre: r.nombre, lat: r.lat, lng: r.lng };
           pintarPuntos();
         };
       } catch (e) { setHTML(sug, h`<p class="muted">${e.message}</p>`); sug.hidden = false; }
     }, 700); // respeta el límite de 1 petición/segundo de OpenStreetMap
-    input.addEventListener('input', () => { puntos[i] = input.value ? { texto: input.value } : null; buscar(); });
+    input.addEventListener('input', () => { puntos[i] = input.value ? { texto: input.value } : null; marcar(conf, '', ''); buscar(); });
+    // Al salir del campo sin elegir sugerencia, se comprueba que el sitio existe y se confirma
+    const conf = el.querySelector('.confirma');
+    // Tocar una sugerencia no quita el foco del campo (así se elige esa y no la primera)
+    sug.addEventListener('pointerdown', (e) => e.preventDefault()); sug.addEventListener('mousedown', (e) => e.preventDefault());
+    input.addEventListener('change', async () => {
+      const q = input.value.trim();
+      if (!q || puntos[i]?.lat) return;
+      if (q.length < 3) return marcar(conf, 'no', '⚠ Escribe al menos 3 letras');
+      marcar(conf, 'buscando', 'Comprobando…');
+      try {
+        const r = (await geocodificar(q, 1))[0];
+        if (!input.isConnected || input.value.trim() !== q || puntos[i]?.lat) return;
+        if (r) { puntos[i] = { texto: q, nombre: r.nombre, lat: r.lat, lng: r.lng }; marcar(conf, 'si', '✓ ' + r.nombre); sug.hidden = true; }
+        else marcar(conf, 'no', `⚠ No encuentro «${q}». Revisa el nombre o añade la provincia.`);
+      } catch (e) { marcar(conf, 'no', '⚠ No se pudo comprobar: ' + e.message); }
+    });
     el.querySelector('[data-quitar]')?.addEventListener('click', () => { puntos.splice(i, 1); pintarPuntos(); });
   });
 }
@@ -126,7 +144,7 @@ async function calcular() {
       const p = puntos[i];
       if (p?.texto && !p.lat) {
         const r = await geocodificar(p.texto, 1).catch(() => []);
-        if (r[0]) puntos[i] = { texto: r[0].corto, lat: r[0].lat, lng: r[0].lng };
+        if (r[0]) puntos[i] = { texto: r[0].corto, nombre: r[0].nombre, lat: r[0].lat, lng: r[0].lng };
       }
     }
     pintarPuntos();

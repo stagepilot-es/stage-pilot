@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.5.1 — 01/12/2026 — Formularios plegados con estado y ciudades comprobadas
+- **Todos los formularios salen plegados de serie** (hojas de ruta, riders, bandas, directorio, vehículos…). Se abre cada bloque tocando su título.
+- **Tick en cada bloque:** verde si todos sus campos están rellenos y amarillo si falta alguno. Se actualiza mientras escribes, también al rellenar desde el directorio o con el autorrelleno.
+- Al pulsar **Guardar** con algo obligatorio sin rellenar, se abre solo su bloque para que veas qué falta. La guía paso a paso abre los bloques que enseña.
+- **Viajes: se comprueba que el sitio existe.** Al salir de Origen, Destino o una parada, la app lo busca y lo confirma en verde con el nombre completo («✓ Palencia, Castilla y León, España»). Si no lo encuentra, avisa en amarillo para que revises el nombre o añadas la provincia. Elegir una sugerencia de la lista también lo confirma.
+
 ## v3.5.0 — 01/12/2026 — Diseño más limpio y ordenado
 - **Cabecera más baja y en una línea.** En el móvil, la etiqueta del rol sale abreviada («Admin»).
 - **Títulos de página más pequeños** y el mismo espacio entre bloques en toda la app.

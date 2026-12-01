@@ -13,7 +13,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.grant_permissions(['notifications'], origin='http://127.0.0.1:8766')
-        await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;' + ESPIA)
+        await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1;' + ESPIA)
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))
         await pg.goto(APP); await pg.wait_for_selector('.personas')

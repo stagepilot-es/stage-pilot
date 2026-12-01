@@ -12,7 +12,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         for modo, vp in [('escritorio', {'width': 1440, 'height': 900}), ('movil', {'width': 390, 'height': 844})]:
             ctx = await b.new_context(viewport=vp, accept_downloads=True, is_mobile=modo == 'movil', has_touch=modo == 'movil')
-            await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1')
+            await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
             await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))
             await pg.goto(APP); await pg.wait_for_selector('.personas')

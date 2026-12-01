@@ -10,7 +10,7 @@ async def main():
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         for nombre, vp in [('móvil horizontal', {'width': 844, 'height': 390}), ('móvil horizontal grande', {'width': 932, 'height': 430}), ('móvil vertical', {'width': 390, 'height': 844}), ('tablet horizontal', {'width': 1180, 'height': 820}), ('escritorio', {'width': 1440, 'height': 900})]:
             ctx = await b.new_context(viewport=vp, is_mobile='móvil' in nombre, has_touch='escritorio' not in nombre)
-            await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1')
+            await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
             await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
             pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))
             await pg.goto(APP); await pg.wait_for_selector('.personas')
@@ -35,7 +35,7 @@ async def main():
             await ctx.close()
         # Girar el móvil con el editor abierto
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
-        await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1')
+        await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         pg = await ctx.new_page(); await pg.goto(APP); await pg.wait_for_selector('.personas'); await pg.click('[data-p="resp@mt.demo"]'); await pg.wait_for_selector('.tarjeta')
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('#r-plot-abrir'); await pg.evaluate("document.querySelector('#r-plot-abrir').click()"); await pg.wait_for_selector('.sp-editor svg.plot')
         await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(500)

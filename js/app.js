@@ -331,31 +331,57 @@ if ('serviceWorker' in navigator && !DEMO) {
   });
 }
 
-// ---------- Orden (v3.5): secciones plegables y menús «⋯» ----------
-// Tocar el título de una sección de un formulario la pliega o despliega; se recuerda en este dispositivo.
-const plegados = new Set(store.get('plegados', []));
-const clavePliegue = (fs) => (fs.closest('form')?.id || '') + '|' + (fs.querySelector(':scope > legend')?.textContent || '').trim();
+// ---------- Orden (v3.5): secciones plegables con estado y menús «⋯» ----------
+// Todas las secciones de los formularios salen plegadas; tocando su título se abren o se cierran.
+// Cada título lleva un tick: verde si el bloque está completo, amarillo si falta algo.
+const NO_CUENTA = /^(hidden|button|submit|reset|file|color|checkbox|radio|image|range)$/;
+const esObligatorio = (el) => el.required || /\*\s*$/.test(el.closest('.campo, .lf')?.querySelector(':scope > span')?.textContent || '');
+const vacio = (el) => !String(el.value ?? '').trim();
+function camposDe(fs) {
+  return [...fs.querySelectorAll('input, select, textarea')].filter((el) =>
+    !NO_CUENTA.test(el.type) && !el.disabled && !el.readOnly && !el.closest('.sugerencias, [data-sin-estado]'));
+}
+function estadoBloque(fs) {
+  const campos = camposDe(fs);
+  if (campos.length) return campos.every((el) => !vacio(el));
+  const marcas = fs.querySelectorAll('input[type=checkbox], input[type=radio]');
+  return [...marcas].some((m) => m.checked);
+}
+function pintarEstado(fs) {
+  const lg = fs.querySelector(':scope > legend'); if (!lg) return;
+  let b = lg.querySelector(':scope > .estado');
+  if (!b) { b = document.createElement('span'); b.className = 'estado'; lg.appendChild(b); }
+  const ok = estadoBloque(fs), clase = 'estado ' + (ok ? 'ok' : 'falta'), txt = ok ? 'Completo' : 'Incompleto';
+  if (b.className !== clase) { b.className = clase; b.textContent = '✓'; b.title = txt; b.setAttribute('aria-label', txt); }
+}
 function marcarPlegables(raiz = document) {
   raiz.querySelectorAll('.form fieldset > legend').forEach((lg) => {
     const fs = lg.parentElement;
-    if (fs.dataset.plegable) return;
-    fs.dataset.plegable = '1';
-    lg.setAttribute('role', 'button'); lg.tabIndex = 0;
-    const plegado = plegados.has(clavePliegue(fs));
-    fs.classList.toggle('plegado', plegado); lg.setAttribute('aria-expanded', String(!plegado));
+    if (!fs.dataset.plegable) {
+      fs.dataset.plegable = '1';
+      lg.setAttribute('role', 'button'); lg.tabIndex = 0;
+      const plegado = !window.__spDesplegado;
+      fs.classList.toggle('plegado', plegado); lg.setAttribute('aria-expanded', String(!plegado));
+    }
+    pintarEstado(fs);
   });
 }
+const refrescarEstados = () => document.querySelectorAll('.form fieldset[data-plegable]').forEach(pintarEstado);
 function alternarPliegue(fs, forzar) {
   const plegar = forzar ?? !fs.classList.contains('plegado');
   fs.classList.toggle('plegado', plegar);
   fs.querySelector(':scope > legend')?.setAttribute('aria-expanded', String(!plegar));
-  const k = clavePliegue(fs); plegar ? plegados.add(k) : plegados.delete(k);
-  store.set('plegados', [...plegados].slice(-200));
 }
-new MutationObserver(() => marcarPlegables()).observe(document.body, { childList: true, subtree: true });
+let rafPliegue = 0;
+new MutationObserver(() => { if (!rafPliegue) rafPliegue = requestAnimationFrame(() => { rafPliegue = 0; marcarPlegables(); }); })
+  .observe(document.body, { childList: true, subtree: true });
+// Los rellenos automáticos (directorio, autorrelleno, plantillas) cambian valores sin avisar: se repasa cada poco
+setInterval(() => { if (document.querySelector('.form fieldset[data-plegable]')) refrescarEstados(); }, 1500);
+['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => { const fs = e.target.closest?.('.form fieldset[data-plegable]'); if (fs) pintarEstado(fs); }));
 document.addEventListener('click', (e) => {
   const lg = e.target.closest('.form fieldset[data-plegable] > legend');
   if (lg) { alternarPliegue(lg.parentElement); return; }
+  if (e.target.closest('.form')) setTimeout(refrescarEstados, 60);
   // Menús «⋯»: se cierran al elegir una opción o al tocar fuera
   document.querySelectorAll('details.menu-acc[open]').forEach((d) => {
     if (!d.contains(e.target) || e.target.closest('.menu-acc-lista a, .menu-acc-lista button')) d.open = false;
@@ -366,6 +392,10 @@ document.addEventListener('keydown', (e) => {
   if (lg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarPliegue(lg.parentElement); }
   if (e.key === 'Escape') document.querySelectorAll('details.menu-acc[open]').forEach((d) => { d.open = false; });
 });
-// Si se llega a un campo de una sección plegada (tabulador, error, autorrelleno), se despliega
+// Si se llega a un campo de una sección plegada (tabulador, autorrelleno), se despliega
 document.addEventListener('focusin', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs && e.target.tagName !== 'LEGEND') alternarPliegue(fs, false); });
+// Al guardar, se abren las secciones con datos obligatorios sin rellenar, para que se vea qué falta
+document.addEventListener('submit', (e) => {
+  e.target.querySelectorAll?.('fieldset.plegado').forEach((fs) => { if (camposDe(fs).some((el) => esObligatorio(el) && vacio(el))) alternarPliegue(fs, false); });
+}, true);
 document.addEventListener('invalid', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs) alternarPliegue(fs, false); }, true);

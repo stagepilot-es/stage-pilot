@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 from playwright.async_api._generated import Browser as _B
 _nc = _B.new_context
 async def _nc2(self, *a, **k):
-    c = await _nc(self, *a, **k); await c.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1"); return c
+    c = await _nc(self, *a, **k); await c.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1;window.__spDesplegado=1"); return c
 _B.new_context = _nc2
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
