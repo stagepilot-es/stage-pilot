@@ -507,3 +507,26 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
 .sp-campos input[type=range] { appearance: auto; -webkit-appearance: auto; background: none; border: 0; padding: 0; min-height: 0; height: 26px; box-shadow: none; accent-color: var(--acento-2, #ffb020); }
 .sp-campos output { font-weight: 700; color: var(--txt); }
 @media (max-width: 860px) { .sp-barra .btn.sm { min-height: 32px; padding: 0 10px; } .sp-grupo { gap: 4px; } #sp-png { padding: 0 8px; } }
+/* Stage plot: móvil en horizontal (v3.4.1) — escenario a la izquierda, panel a la derecha, barra en una línea */
+.sp-editor { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.sp-lienzo-interior { max-width: 100%; }
+.sp-lienzo { place-items: center; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .sp-editor { grid-template-columns: 1fr minmax(240px, 34vw); grid-template-rows: auto auto 1fr; grid-template-areas: "barra barra" "lienzo pestanas" "lienzo panel"; }
+  .sp-barra { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 4px 8px; scrollbar-width: none; }
+  .sp-barra::-webkit-scrollbar { display: none; }
+  .sp-titulo, #sp-cuenta { display: none; }
+  .sp-dcha { margin-left: auto; width: auto; flex: none; }
+  .sp-barra .btn.sm { min-height: 30px; padding: 0 9px; white-space: nowrap; } .sp-grupo { flex: none; }
+  .sp-barra label.mini select { min-height: 28px; }
+  .sp-pestanas { grid-area: pestanas; display: flex; border-left: 1px solid var(--borde); border-top: 0; background: var(--card); }
+  .sp-pestanas button { flex: 1; padding: 7px 6px; background: none; border: 0; color: var(--txt-2); font: inherit; font-size: .85rem; font-weight: 600; border-bottom: 3px solid transparent; }
+  .sp-pestanas button.on { color: var(--txt); border-bottom-color: var(--acento-2, #ffb020); }
+  .sp-paleta, .sp-props { grid-area: panel; display: none; max-height: none; border: 0; border-left: 1px solid var(--borde); padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .sp-paleta.on, .sp-props.on { display: block; }
+  .sp-lienzo { padding: 6px; }
+  .sp-elems { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); } .sp-elem { min-height: 68px; font-size: .66rem; }
+  .sp-elem svg { width: 32px; height: 32px; }
+  .sp-campos { gap: 6px; } .sp-props h3 { margin: 10px 0 4px; }
+}
+.sp-lienzo { display: flex; } .sp-lienzo-interior { margin: auto; flex: none; max-width: none; }

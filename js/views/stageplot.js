@@ -349,7 +349,13 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
   const pintarLienzo = () => {
     const box = capa.querySelector('.sp-lienzo-interior'); if (!box) return;
     setHTML(box, svgPlot(plot, { editable: true, sel, rejilla, ancho: 1000 }));
-    box.style.width = (zoom * 100) + '%';
+    // Tamaño: «Ajustar» = todo el escenario a la vista (en vertical, en horizontal y en ordenador)
+    const cont = capa.querySelector('.sp-lienzo'), svg = box.querySelector('svg');
+    const vb = svg?.viewBox?.baseVal, cs = getComputedStyle(cont);
+    const dispW = cont.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const dispH = cont.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const ajuste = vb && dispH > 80 ? Math.min(dispW, dispH * vb.width / vb.height) : dispW;
+    box.style.width = Math.max(160, ajuste * zoom) + 'px';
     capa.querySelector('#sp-zoom').textContent = Math.round(zoom * 100) + '%';
     capa.querySelector('#sp-deshacer').disabled = !pasado.length; capa.querySelector('#sp-rehacer').disabled = !futuro.length;
     capa.querySelector('#sp-cuenta').textContent = `${plot.items.length} elementos`;
@@ -365,7 +371,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
         <span class="muted mini" id="sp-cuenta"></span>
         <div class="sp-grupo sp-dcha"><button type="button" class="btn sm" id="sp-png" title="Descargar como imagen PNG">PNG</button><button type="button" class="btn sm" id="sp-svg">SVG</button><button type="button" class="btn sm ghost" id="sp-cancelar">Cancelar</button><button type="button" class="btn sm primary" id="sp-listo">Listo</button></div>
       </header>
-      <div class="sp-pestanas"><button type="button" data-panel="paleta" class="${panel === 'paleta' ? 'on' : ''}">＋ Añadir</button><button type="button" data-panel="props" class="${panel === 'props' ? 'on' : ''}">⚙ Elemento / escenario</button></div>
+      <div class="sp-pestanas"><button type="button" data-panel="paleta" class="${panel === 'paleta' ? 'on' : ''}">＋ Añadir</button><button type="button" data-panel="props" class="${panel === 'props' ? 'on' : ''}">⚙ Editar</button></div>
       <aside class="sp-paleta ${panel === 'paleta' ? 'on' : ''}">${paleta()}</aside>
       <main class="sp-lienzo"><div class="sp-lienzo-interior"></div></main>
       <aside class="sp-props ${panel === 'props' ? 'on' : ''}"></aside>`);
@@ -373,7 +379,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
     pintarLienzo(); pintarPanel();
   };
   const cambio = (repintarPanel = true) => { pintarLienzo(); if (repintarPanel) pintarPanel(); };
-  const seleccionar = (ids, añadir = false) => { if (!añadir) sel = new Set(); ids.forEach((id) => sel.add(id)); cambio(); if (sel.size && innerWidth < 860) { panel = 'props'; capa.querySelectorAll('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === panel)); capa.querySelector('.sp-paleta').classList.remove('on'); capa.querySelector('.sp-props').classList.add('on'); } };
+  const seleccionar = (ids, añadir = false) => { if (!añadir) sel = new Set(); ids.forEach((id) => sel.add(id)); cambio(); if (sel.size && getComputedStyle(capa.querySelector('.sp-pestanas')).display !== 'none') { panel = 'props'; capa.querySelectorAll('[data-panel]').forEach((b) => b.classList.toggle('on', b.dataset.panel === panel)); capa.querySelector('.sp-paleta').classList.remove('on'); capa.querySelector('.sp-props').classList.add('on'); } };
   const ajustarPaso = (v) => (paso ? Math.round(v / paso) * paso : v);
   const lim = (it) => { it.x = Math.min(plot.ancho, Math.max(0, +(+it.x).toFixed(3))); it.y = Math.min(plot.fondo, Math.max(0, +(+it.y).toFixed(3))); };
   const añadir = (tipo) => {
@@ -406,7 +412,9 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
     if (acc === 'repartir' && els.length > 2) { const o = [...els].sort((a, b) => a.x - b.x), x0 = o[0].x, x1 = o.at(-1).x; o.forEach((i, k) => { i.x = +(x0 + (x1 - x0) * k / (o.length - 1)).toFixed(2); }); }
     cambio();
   };
-  const cerrar = () => { capa.remove(); document.documentElement.classList.remove('sp-abierto'); document.removeEventListener('keydown', teclas); };
+  let tRes = 0; const alRedimensionar = () => { clearTimeout(tRes); tRes = setTimeout(() => capa.isConnected && pintarLienzo(), 120); };
+  window.addEventListener('resize', alRedimensionar); window.addEventListener('orientationchange', alRedimensionar);
+  const cerrar = () => { capa.remove(); document.documentElement.classList.remove('sp-abierto'); document.removeEventListener('keydown', teclas); window.removeEventListener('resize', alRedimensionar); window.removeEventListener('orientationchange', alRedimensionar); };
   const exportar = async (formato) => {
     const svg = String(svgPlot(plot, { tema: 'claro', ancho: 1600, rejilla })).replace('width="100%"', 'width="1600"');
     const nombre = (plot.titulo || 'stage-plot').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'stage-plot';
@@ -442,7 +450,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
   capa.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add) return añadir(b.dataset.add);
-    if (b.dataset.panel) { panel = b.dataset.panel; capa.querySelectorAll('[data-panel]').forEach((x) => x.classList.toggle('on', x === b)); capa.querySelector('.sp-paleta').classList.toggle('on', panel === 'paleta'); capa.querySelector('.sp-props').classList.toggle('on', panel === 'props'); return; }
+    if (b.dataset.panel) { panel = b.dataset.panel; capa.querySelectorAll('[data-panel]').forEach((x) => x.classList.toggle('on', x === b)); capa.querySelector('.sp-paleta').classList.toggle('on', panel === 'paleta'); capa.querySelector('.sp-props').classList.toggle('on', panel === 'props'); pintarLienzo(); return; }
     if (b.dataset.acc) return accion(b.dataset.acc);
     if ('color' in b.dataset) { guardarHist(); elegidos().forEach((i) => { if (b.dataset.color) i.color = b.dataset.color; else delete i.color; }); return cambio(); }
     if (b.dataset.plantilla) {

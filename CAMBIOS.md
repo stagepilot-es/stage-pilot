@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.4.1 — 01/12/2026 — Stage plot con el móvil en horizontal
+- Con el móvil en horizontal, el escenario queda a la izquierda y la paleta y las propiedades en un panel a la derecha. La barra de herramientas va en una sola línea (se desliza si no cabe) y respeta la muesca de la pantalla.
+- El escenario se ajusta siempre para verse entero (en vertical, en horizontal, en tablet y en ordenador) y se reajusta al girar el móvil. Con zoom se puede desplazar por todo el plano.
+- Al añadir un elemento en el móvil se abren sus propiedades, también en los móviles grandes en horizontal.
+- Probado en 844×390, 932×430, 390×844, tablet 1180×820 y escritorio.
+
 ## v3.4.0 — 01/12/2026 — Stage plot profesional y plano de iluminación
 - **Editor de stage plot a pantalla completa**, en ordenador, tablet y móvil:
   - **117 elementos** en 11 categorías, con buscador: batería y percusión, guitarras, bajo y cuerdas, teclados, viento, micros y DI, monitores y P.A., escenario, iluminación y efectos, corriente y cableado, personas, formas y texto.
