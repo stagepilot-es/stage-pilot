@@ -24,6 +24,7 @@
   - Crea 3 oficinas, 8 bandas con logo y portada, 64 hojas de ruta con horarios, viajes, hotel, advance, finanzas y lista de carga, directorio, 9 vehículos con avisos de ITV y seguro, 42 materiales, equipo y miembros.
   - Las personas usan correos `@simulacion.invalid`, con los que nadie puede entrar, así que solo la ve el administrador.
   - Un botón la borra entera sin tocar los datos reales.
+- **Clave de la app restringida** en Google Cloud a `martinezmartinguillermo-cmyk.github.io`, `stage-pilot-91387.firebaseapp.com` y `stage-pilot-91387.web.app`. App Check no se activa: Fraud Defense (antes reCAPTCHA Enterprise) exige facturación en Google Cloud, y reCAPTCHA clásico está obsoleto. La protección de los datos la siguen dando las reglas.
 - **Revisión:** 34 pruebas nuevas, entre ellas los intentos de saltarse las reglas. Se han repetido todas las anteriores y todo está en verde.
 
 ## v2.8.0 — 01/12/2026 — Vehículos y material, nueva marca y guía completa
