@@ -1,5 +1,17 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.5.0 — 01/12/2026 — Diseño más limpio y ordenado
+- **Cabecera más baja y en una línea.** En el móvil, la etiqueta del rol sale abreviada («Admin»).
+- **Títulos de página más pequeños** y el mismo espacio entre bloques en toda la app.
+- **Todas las secciones con el mismo estilo** (título dentro y línea debajo). En los formularios, **se pliegan y despliegan tocando su título**, y el móvil lo recuerda. Si un campo de una sección plegada recibe el foco, la sección se abre sola.
+- **Filtros en una sola fila que se desliza con el dedo** (categorías del Directorio y tipos de Lugares). En el ordenador se ven todos.
+- **Directorio:** «+ Nuevo» es el botón principal. «Importar de Google Maps» y «Exportar CSV» pasan al menú «⋯». El buscador y el filtro de ciudad van en la misma línea.
+- **Viajes:** los botones «Añadir parada», «Invertir» y «Usar recinto de un evento» quedan alineados.
+- **Campos algo más compactos.** La letra sigue en 16 px para que el iPhone no haga zoom.
+- **Barra «Cancelar / Guardar» pegada abajo, a todo el ancho**, con los botones a partes iguales en el móvil.
+- **Móvil en horizontal:** barra inferior más baja, con el icono y el texto en línea.
+- Las pruebas crean solas las imágenes que necesitan.
+
 ## Mantenimiento — 01/12/2026 — Pruebas y contexto dentro del repositorio
 - Las pruebas automáticas (14 archivos, más de 200 comprobaciones) pasan a `tests/e2e/`, con `scripts/test.sh` para lanzarlas y `scripts/build-demo.sh` para la demo. Antes vivían fuera del repositorio y se podían perder.
 - Nuevo `CLAUDE.md` con la arquitectura, las reglas de trabajo de Guille, los comandos y la lista para publicar una versión.

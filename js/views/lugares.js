@@ -48,7 +48,7 @@ export function vista(params, __, main) {
         <label class="campo full"><span>…o una dirección / ciudad</span><div class="con-btn"><input id="l-dir" type="search" placeholder="p. ej. Plaza Mayor, Salamanca"><button class="btn" type="button" id="b-dir">${ico('buscar')}</button><button class="btn" type="button" id="b-gps" aria-label="Mi ubicación">${ico('ubicacion')}</button></div></label>
       </div>
       <p id="l-centro" class="muted">${centro ? '📍 ' + centro.texto : 'Elige una hoja de ruta, una dirección o tu ubicación.'}</p>
-      <div class="chips" id="l-cats">${Object.entries(CATEGORIAS).map(([k, c]) => h`<button type="button" class="chip-btn ${k === cat ? 'on' : ''}" data-cat="${k}">${c.txt}</button>`)}</div>
+      <div class="chips desliza" id="l-cats">${Object.entries(CATEGORIAS).map(([k, c]) => h`<button type="button" class="chip-btn ${k === cat ? 'on' : ''}" data-cat="${k}">${c.txt}</button>`)}</div>
       <div class="campos">
         <label class="campo"><span>Radio</span><select id="l-radio">${[500, 1000, 1500, 3000, 5000, 10000].map((r) => h`<option value="${r}" ${r === radio ? 'selected' : ''}>${r < 1000 ? r + ' m' : r / 1000 + ' km'}</option>`)}</select></label>
         <label class="campo"><span>Fuente</span><select id="l-fuente"><option value="gmaps" ${fuente === 'gmaps' ? 'selected' : ''}>Google Maps (gratis)</option><option value="osm" ${fuente === 'osm' ? 'selected' : ''}>Solo lista (OpenStreetMap)</option>${clave ? h`<option value="google" ${fuente === 'google' ? 'selected' : ''}>Google Places (lista con valoraciones)</option>` : ''}</select></label>

@@ -21,9 +21,11 @@ export function vista(params = {}, __, main) {
       <section class="caja">
         <h2>Ruta</h2>
         <div id="puntos"></div>
-        <button type="button" class="btn ghost sm" id="b-parada">+ Añadir parada</button>
-        <button type="button" class="btn ghost sm" id="b-invertir">⇅ Invertir</button>
-        ${eventosVisibles().some((e) => e.venue?.lat) ? h`<button type="button" class="btn ghost sm" id="b-desde-ev">Usar recinto de un evento</button>` : ''}
+        <div class="fila-btn acciones-ruta">
+          <button type="button" class="btn sm" id="b-parada">+ Añadir parada</button>
+          <button type="button" class="btn sm" id="b-invertir">⇅ Invertir</button>
+          ${eventosVisibles().some((e) => e.venue?.lat) ? h`<button type="button" class="btn sm ancho" id="b-desde-ev">Usar recinto de un evento</button>` : ''}
+        </div>
       </section>
       <section class="caja">
         <h2>Vehículo y costes</h2>

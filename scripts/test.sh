@@ -16,6 +16,7 @@ def png(w, h):
     ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b'')
 open('/tmp/plano_luces.png', 'wb').write(png(120, 80))
+for n in ('logo', 'portada'): open(f'/tmp/{n}.png', 'wb').write(png(200, 120))
 PY
 mkdir -p tests/salida && cd tests/salida
 LISTA=("$@"); [ ${#LISTA[@]} -eq 0 ] && LISTA=($(ls ../e2e/*_test.py | xargs -n1 basename | sed 's/_test.py//'))

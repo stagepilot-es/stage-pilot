@@ -131,7 +131,8 @@ function pintarCabecera() {
   const of = oficinaActiva();
   const ro = !enVistaLector() && state.vista ? rolOficina(state.vista) : null;
   const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
-  setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}">${rol[1]}</span>`);
+  const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', consulta: 'Consulta', lector: 'Banda' }[rol[0]] || rol[1];
+  setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}" title="${rol[1]}"><span class="rol-largo">${rol[1]}</span><span class="rol-corto" aria-hidden="true">${corto}</span></span>`);
   setHTML($('#cab-sub'), ops.length > 1
     ? h`<select id="sel-vista" aria-label="Oficina">${ops.map(([k, t]) => h`<option value="${k}" ${k === state.vista ? 'selected' : ''}>${t}</option>`)}</select>`
     : h`<small>${of?.nombre || (enVistaLector() ? 'Mis bandas' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : '')}</small>`);
@@ -329,3 +330,42 @@ if ('serviceWorker' in navigator && !DEMO) {
     document.body.appendChild(a);
   });
 }
+
+// ---------- Orden (v3.5): secciones plegables y menús «⋯» ----------
+// Tocar el título de una sección de un formulario la pliega o despliega; se recuerda en este dispositivo.
+const plegados = new Set(store.get('plegados', []));
+const clavePliegue = (fs) => (fs.closest('form')?.id || '') + '|' + (fs.querySelector(':scope > legend')?.textContent || '').trim();
+function marcarPlegables(raiz = document) {
+  raiz.querySelectorAll('.form fieldset > legend').forEach((lg) => {
+    const fs = lg.parentElement;
+    if (fs.dataset.plegable) return;
+    fs.dataset.plegable = '1';
+    lg.setAttribute('role', 'button'); lg.tabIndex = 0;
+    const plegado = plegados.has(clavePliegue(fs));
+    fs.classList.toggle('plegado', plegado); lg.setAttribute('aria-expanded', String(!plegado));
+  });
+}
+function alternarPliegue(fs, forzar) {
+  const plegar = forzar ?? !fs.classList.contains('plegado');
+  fs.classList.toggle('plegado', plegar);
+  fs.querySelector(':scope > legend')?.setAttribute('aria-expanded', String(!plegar));
+  const k = clavePliegue(fs); plegar ? plegados.add(k) : plegados.delete(k);
+  store.set('plegados', [...plegados].slice(-200));
+}
+new MutationObserver(() => marcarPlegables()).observe(document.body, { childList: true, subtree: true });
+document.addEventListener('click', (e) => {
+  const lg = e.target.closest('.form fieldset[data-plegable] > legend');
+  if (lg) { alternarPliegue(lg.parentElement); return; }
+  // Menús «⋯»: se cierran al elegir una opción o al tocar fuera
+  document.querySelectorAll('details.menu-acc[open]').forEach((d) => {
+    if (!d.contains(e.target) || e.target.closest('.menu-acc-lista a, .menu-acc-lista button')) d.open = false;
+  });
+});
+document.addEventListener('keydown', (e) => {
+  const lg = e.target.closest?.('.form fieldset[data-plegable] > legend');
+  if (lg && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternarPliegue(lg.parentElement); }
+  if (e.key === 'Escape') document.querySelectorAll('details.menu-acc[open]').forEach((d) => { d.open = false; });
+});
+// Si se llega a un campo de una sección plegada (tabulador, error, autorrelleno), se despliega
+document.addEventListener('focusin', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs && e.target.tagName !== 'LEGEND') alternarPliegue(fs, false); });
+document.addEventListener('invalid', (e) => { const fs = e.target.closest?.('.form fieldset.plegado'); if (fs) alternarPliegue(fs, false); }, true);

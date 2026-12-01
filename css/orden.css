@@ -1,0 +1,150 @@
+/* =====================================================================
+   STAGE PILOT — ORDEN (v3.5)
+   Menos barullo sin quitar nada: cabecera baja, títulos contenidos,
+   un ritmo de espacios común, filtros en una fila que se desliza,
+   botones alineados, secciones iguales y plegables, barra de guardar
+   pegada abajo. Se carga después de firma.css.
+   ===================================================================== */
+:root { --esp: 12px; --esp-2: 20px; --campo-h: 42px; }
+
+/* ---------- Cabecera en una sola línea, más baja ---------- */
+.cab { gap: 10px; padding-top: calc(8px + var(--safe-t)); padding-bottom: 8px; min-height: calc(56px + var(--safe-t)); }
+.cab .logo { width: 34px; height: 34px; }
+.cab-txt { gap: 1px; }
+.cab-txt strong { font-size: .92rem; letter-spacing: .08em; opacity: .85; }
+#cab-sub select { min-height: 28px; padding: 1px 26px 1px 8px; font-size: .84rem; margin-top: 0; border-radius: 4px; max-width: min(100%, 260px); }
+#cab-sub small { font-size: .78rem; }
+.cab-ayuda { width: 30px; height: 30px; font-size: .9rem; }
+.cab .rol { font-size: .7rem; padding: 3px 8px; }
+.rol-corto { display: none; }
+@media (max-width: 600px) {
+  .cab .rol-largo { display: none; }
+  .cab .rol-corto { display: inline; }
+}
+.pagina .rol-corto { display: none; } .pagina .rol-largo { display: inline; }
+
+/* ---------- Títulos de página: presentes, sin gritar ---------- */
+.titulo { font-size: clamp(1.55rem, 4.6vw, 2rem); margin-bottom: var(--esp); }
+.titulo-fila { margin-bottom: var(--esp); align-items: center; }
+.titulo-fila .titulo { margin-bottom: 0; }
+.ficha-cab h1 { font-size: clamp(1.5rem, 4.6vw, 2rem); }
+.pagina { padding-top: 16px; }
+.volver { margin-bottom: 6px; min-height: 32px; font-size: .92rem; }
+
+/* ---------- Paneles y secciones: un único estilo ---------- */
+.caja { padding: 14px 16px; margin-bottom: var(--esp); }
+.rejilla { gap: var(--esp); }
+.caja h2 { font-size: .98rem; padding-bottom: 8px; margin-bottom: var(--esp); }
+.form fieldset { padding: 14px 16px; margin: 0 0 var(--esp); background: var(--card); min-width: 0; }
+/* El título de la sección se dibuja igual que el de los paneles (dentro, con línea debajo) */
+.form fieldset > legend {
+  float: left; width: 100%; padding: 0 0 8px; margin: 0 0 var(--esp); border-bottom: 1px solid var(--borde);
+  font-size: .98rem; font-weight: 600; color: var(--txt);
+}
+.form fieldset > legend + * { clear: both; }
+.form fieldset > .campos:last-child, .caja > .campos:last-child { margin-bottom: 0; }
+
+/* Secciones plegables (tocando su título) */
+.form fieldset[data-plegable] > legend { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; user-select: none; -webkit-user-select: none; }
+.form fieldset[data-plegable] > legend::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--txt-3); border-bottom: 2px solid var(--txt-3);
+  transform: rotate(45deg) translateY(-2px); transition: transform .15s;
+}
+.form fieldset.plegado > legend { margin-bottom: 0; padding-bottom: 0; border-bottom-color: transparent; }
+.form fieldset.plegado > legend::after { transform: rotate(-45deg); }
+.form fieldset.plegado > :not(legend) { display: none !important; }
+.form fieldset.plegado { padding-top: 12px; padding-bottom: 12px; }
+
+/* ---------- Campos más compactos (16 px de letra: el iPhone no hace zoom) ---------- */
+input, select, textarea { min-height: var(--campo-h); padding: 8px 12px; }
+input[type=color] { height: var(--campo-h); }
+.campos { gap: 10px 14px; margin-bottom: var(--esp); }
+.campo { gap: 3px; }
+.campo > span, .lf > span, .etq { font-size: .8rem; }
+.btn { min-height: 42px; }
+.btn.sm { min-height: 36px; }
+
+/* ---------- Filas de botones: ordenadas, nunca en escalera ---------- */
+.fila-btn { gap: 8px; align-items: center; }
+@media (max-width: 600px) {
+  .caja .fila-btn > .btn, .form .fila-btn > .btn { flex: 1 1 auto; }
+  .fila-btn > .btn.ancho { flex-basis: 100%; }
+}
+.acciones-ruta { margin-top: 4px; }
+@media (min-width: 601px) { .acciones-ruta > .btn.ancho { margin-left: auto; } }
+
+/* Menú «⋯» con opciones secundarias */
+.menu-acc { position: relative; display: flex; }
+.menu-acc > summary { list-style: none; min-width: 42px; padding: 0 12px; font-size: 1.2rem; letter-spacing: .05em; }
+.menu-acc > summary::-webkit-details-marker { display: none; }
+.menu-acc[open] > summary { border-color: var(--txt-3); background: var(--card-2); }
+.menu-acc-lista {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 25; min-width: 230px; padding: 6px;
+  background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  display: flex; flex-direction: column;
+}
+.menu-acc-lista a, .menu-acc-lista button {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: var(--radio-s);
+  background: none; color: var(--txt); font: inherit; font-size: .92rem; font-weight: 500; text-align: left; cursor: pointer; text-decoration: none;
+}
+.menu-acc-lista a:hover, .menu-acc-lista button:hover { background: var(--card-2); }
+.menu-acc-lista .ico { color: var(--txt-2); }
+
+/* ---------- Filtros: una fila que se desliza con el dedo ---------- */
+.chips { gap: 6px; margin: 8px 0 var(--esp); }
+.chip-btn { min-height: 34px; padding: 0 12px; font-size: .86rem; white-space: nowrap; flex: none; }
+.chips.desliza {
+  flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  margin-left: calc(-1 * (16px + var(--safe-l))); margin-right: calc(-1 * (16px + var(--safe-r)));
+  padding: 0 calc(16px + var(--safe-r)) 2px calc(16px + var(--safe-l)); scroll-padding: 0 16px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 24px), transparent);
+}
+.chips.desliza::-webkit-scrollbar { display: none; }
+.caja .chips.desliza { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+@media (min-width: 900px) {
+  .chips.desliza, .caja .chips.desliza { flex-wrap: wrap; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; -webkit-mask-image: none; mask-image: none; }
+}
+.filtros { gap: 8px; margin: 0 0 var(--esp-2); }
+.buscador { min-height: var(--campo-h); }
+.buscador input { min-height: calc(var(--campo-h) - 2px); }
+.filtros.en-linea { flex-wrap: nowrap; }
+.filtros.en-linea .buscador { flex: 2 1 0; min-width: 0; }
+.filtros.en-linea select { flex: 1 1 0; min-width: 0; max-width: 220px; }
+
+/* ---------- Barra de guardar: pegada abajo, a todo el ancho ---------- */
+.barra-guardar {
+  margin: var(--esp) calc(-1 * (16px + var(--safe-r))) 0 calc(-1 * (16px + var(--safe-l)));
+  padding: 10px calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l));
+  bottom: calc(var(--nav-h) + var(--safe-b)); border-radius: 0; border-top: 1px solid rgba(255,255,255,.08);
+  align-items: center;
+}
+@media (max-width: 600px) { .barra-guardar > .btn { flex: 1 1 0; } }
+@media (min-width: 900px) {
+  .barra-guardar { bottom: 0; margin-left: 0; margin-right: 0; padding: 10px 12px; border-radius: var(--radio) var(--radio) 0 0; }
+}
+
+/* ---------- Listas y vacíos ---------- */
+.vacio { padding: 36px 16px; }
+.lugares, .tarjetas.grid { gap: var(--esp); }
+.menu-lista { gap: 6px; }
+.menu-item { padding: 13px 14px; }
+
+/* ---------- Móvil en horizontal: aún más contenido a la vista ---------- */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root { --nav-h: 48px; }
+  .nav a { flex-direction: row; gap: 6px; font-size: .74rem; }
+  .nav a .ico { width: 20px; height: 20px; }
+  .nav a.activo::before { width: 40px; }
+  .barra-guardar { padding-top: 6px; padding-bottom: 6px; }
+  .cab { min-height: calc(48px + var(--safe-t)); padding-top: calc(6px + var(--safe-t)); padding-bottom: 6px; }
+  .cab .logo { width: 30px; height: 30px; }
+  .titulo { font-size: 1.45rem; }
+  .pagina { padding-top: 12px; }
+}
+
+/* ---------- Impresión: todo desplegado y sin menús ---------- */
+@media print {
+  .form fieldset.plegado > :not(legend) { display: revert !important; }
+  .form fieldset > legend::after, .menu-acc { display: none !important; }
+}

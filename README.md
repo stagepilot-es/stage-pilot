@@ -23,7 +23,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.4.0)
+## Qué incluye (v3.5.0)
+- **Diseño más limpio y ordenado**: cabecera baja, títulos más contenidos, secciones plegables en los formularios, filtros en una fila deslizable y opciones secundarias en el menú «⋯».
 - **Stage plot profesional** a pantalla completa (117 elementos, etiquetas, colores, leyenda, plantillas, PNG/SVG) y **plano de iluminación** adjunto al rider.
 - **Notificaciones** en el móvil y el ordenador (Ajustes → Notificaciones). Con la app cerrada, push gratis con FCM y GitHub Actions (ver «Notificaciones push»).
 - **Buscador de lugares con Google Maps** (gratis) y parkings según las medidas del vehículo.

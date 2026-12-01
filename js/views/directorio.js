@@ -30,15 +30,20 @@ export function lista(_, __, main) {
 
   setHTML(main, h`<div class="pagina">
     <div class="titulo-fila"><h1 class="titulo">Directorio</h1>
-      ${puede() ? h`<div class="fila-btn sin-margen"><a class="btn" href="#/directorio/importar">${ico('mapa')}<span>Importar<span class="solo-ancho"> de Google Maps</span></span></a><a class="btn primary" href="#/directorio/nuevo">${ico('mas1')}<span>Nuevo</span></a></div>` : ''}</div>
-    <div class="chips" id="d-cats">
+      <div class="fila-btn sin-margen">
+        ${puede() || todas.length ? h`<details class="menu-acc"><summary class="btn" aria-label="Más opciones" title="Más opciones">⋯</summary><div class="menu-acc-lista">
+          ${puede() ? h`<a href="#/directorio/importar">${ico('mapa')}<span>Importar de Google Maps</span></a>` : ''}
+          ${todas.length ? h`<button type="button" id="d-exportar">${ico('compartir')}<span>Exportar CSV</span></button>` : ''}
+        </div></details>` : ''}
+        ${puede() ? h`<a class="btn primary" href="#/directorio/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}
+      </div></div>
+    <div class="chips desliza" id="d-cats">
       <button type="button" class="chip-btn ${!filtros.cat ? 'on' : ''}" data-cat="">Todo (${todas.length})</button>
       ${Object.entries(CATEGORIAS_DIR).map(([k, v]) => cuenta(k) || k !== 'otro' ? h`<button type="button" class="chip-btn ${filtros.cat === k ? 'on' : ''}" data-cat="${k}" style="--cc:${COLORES[k]}">${v} (${cuenta(k)})</button>` : '')}
     </div>
-    <div class="filtros">
+    <div class="filtros en-linea">
       <label class="buscador">${ico('buscar')}<input id="d-texto" type="search" placeholder="Buscar nombre, ciudad, contacto, notas…" value="${filtros.texto}"></label>
-      ${ciudades.length > 1 ? h`<select id="d-ciudad"><option value="">Todas las ciudades</option>${ciudades.map((c) => h`<option ${filtros.ciudad === c ? 'selected' : ''}>${c}</option>`)}</select>` : ''}
-      ${todas.length ? h`<button class="btn sm" type="button" id="d-exportar">${ico('compartir')} Exportar CSV</button>` : ''}
+      ${ciudades.length > 1 ? h`<select id="d-ciudad"><option value="">Ciudad: todas</option>${ciudades.map((c) => h`<option ${filtros.ciudad === c ? 'selected' : ''}>${c}</option>`)}</select>` : ''}
     </div>
     ${!state.listo ? h`<div class="vacio">Cargando…</div>` : !fichas.length ? h`<div class="vacio">${ico('lugares', 'xl')}<p>${todas.length ? 'No hay resultados con esos filtros.' : 'El directorio está vacío.'}</p>
       ${puede() && !todas.length ? h`<p><a class="btn primary" href="#/directorio/nuevo">Añadir el primero</a> <a class="btn" href="#/directorio/importar">Importar de Google Maps</a></p>` : ''}</div>`

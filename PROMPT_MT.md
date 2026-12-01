@@ -129,6 +129,7 @@ Ajustes → Notificaciones por dispositivo con preferencias (cambios, recordator
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
+Orden y limpieza (v3.5): cabecera baja en una línea; títulos contenidos; un solo estilo para todas las secciones; secciones de formulario plegables tocando su título (se recuerda en el dispositivo); filtros en una fila que se desliza en el móvil; un botón principal por pantalla y las opciones secundarias en un menú «⋯»; filas de botones alineadas; barra Guardar pegada abajo a todo el ancho; en el móvil en horizontal, barra inferior más baja.
 
 ## 7. Seguridad y privacidad
 - Reglas de Firestore estrictas por rol y por grupo; validar tipos y tamaños.
