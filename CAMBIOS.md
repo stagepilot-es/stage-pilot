@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.14.1 — 02/12/2026 — Versión de la app en Ajustes
+- **Arriba del todo en Ajustes** se ve la versión instalada (p. ej. «Stage Pilot 3.14.1»), siempre a la vista, sin tener que abrir ningún bloque. Antes solo salía muy pequeña dentro de «Cuenta», que está plegado.
+- Botón **«Buscar actualizaciones»**: si hay una versión nueva, la descarga y sale el aviso para actualizar; si no, dice que ya tienes la última.
+- Enlace para ver las novedades de cada versión.
+
 ## v3.14.0 — 01/12/2026 — Buscador de direcciones y lugares en toda la app
 - **En todos los campos de direcciones y lugares** salen sugerencias de sitios reales mientras escribes:
   - hoja de ruta: ciudad, nombre y dirección del recinto, dirección de descarga, hotel y su dirección, hospital;

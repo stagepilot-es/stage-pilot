@@ -283,3 +283,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .lugar-ok.si { color: var(--ok); }
 .lugar-ok.no { color: var(--aviso); font-weight: 500; }
 .lf .lugar-ok { font-size: .72rem; }
+/* Versión de la app en Ajustes */
+.version-app .ver-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.version-app .ver-cab div { display: flex; flex-direction: column; }
+.version-app strong { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.version-app p { margin: 6px 0 0; }

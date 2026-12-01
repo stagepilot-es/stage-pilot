@@ -14,6 +14,12 @@ export async function vista(_, __, main) {
   const tema = store.get('tema', 'auto');
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Ajustes</h1>
+    <section class="caja version-app" id="version-app" data-abierto>
+      <div class="ver-cab"><div><span class="mini muted">Versión instalada</span><strong id="v-num">${APP_NAME} ${APP_VERSION}</strong></div>
+        <button class="btn sm" type="button" id="v-buscar">Buscar actualizaciones</button></div>
+      <p class="mini muted" id="v-estado">La app busca versiones nuevas sola al abrirla y cada hora.</p>
+      <p class="mini"><a href="https://github.com/martinezmartinguillermo-cmyk/stage-pilot/blob/main/CAMBIOS.md" target="_blank" rel="noopener">Ver las novedades de cada versión</a></p>
+    </section>
     <div class="rejilla dos">
       <section class="caja" id="notificaciones"><h2>Notificaciones</h2><div id="n-cuerpo"></div></section>
       <section class="caja" id="seguridad"><h2>Seguridad</h2>
@@ -66,6 +72,18 @@ export async function vista(_, __, main) {
       </section>
     </div></div>`);
 
+  // Buscar una versión nueva ahora (si la hay, se descarga y sale el aviso «Hay una versión nueva»)
+  $('#v-buscar').onclick = async (e) => {
+    const b = e.currentTarget, est = $('#v-estado'); b.disabled = true; est.textContent = 'Buscando…';
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (!reg) { est.textContent = 'En este navegador no se pueden buscar actualizaciones. Recarga la página para tener la última versión.'; return; }
+      await reg.update();
+      if (reg.installing || reg.waiting) est.textContent = 'Hay una versión nueva: se está descargando. En unos segundos saldrá el aviso para actualizar.';
+      else est.textContent = `Tienes la última versión (${APP_VERSION}).`;
+    } catch { est.textContent = 'No se pudo comprobar ahora (¿sin conexión?). Prueba más tarde.'; }
+    finally { b.disabled = false; }
+  };
   $('#a-tema').onclick = (e) => {
     const b = e.target.closest('[data-t]'); if (!b) return;
     store.set('tema', b.dataset.t); aplicarTema(b.dataset.t);
