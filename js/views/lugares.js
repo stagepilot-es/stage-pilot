@@ -4,7 +4,7 @@ import { ico } from '../iconos.js';
 import { state, puedeEditarAlgo, eventosVisibles, puedeEditar, oficinaActiva, actualizarEvento, editaOf, enVistaLector } from '../db.js';
 const CAT_A_DIR = { restaurantes: 'restaurante', cafeterias: 'restaurante', bares: 'restaurante', hoteles: 'hotel' };
 const puedeGuardar = () => eventosVisibles().some(puedeEditar) || puedeEditarAlgo();
-import { CATEGORIAS, lugaresOSM, lugaresGoogle, geocodificar, gmapsLugar, cabeEnParking, TIPOS_PARKING } from '../geo.js';
+import { CATEGORIAS, lugaresOSM, lugaresGoogle, geocodificar, gmapsLugar, cabeEnParking, TIPOS_PARKING, gmapsBuscar, gmapsEmbedBusqueda } from '../geo.js';
 import { recursosDe } from './recursos.js';
 
 let centro = null;      // {lat, lng, texto}
@@ -13,6 +13,17 @@ let cat = store.get('lugaresCat', 'restaurantes');
 let radio = store.get('lugaresRadio', 1500);
 let vehiculo = store.get('lugaresVehiculo', { id: '', alto: '', ancho: '', largo: '', mma: '' });
 let ocultarNoCaben = store.get('lugaresOcultar', false);
+let fuente = store.get('lugaresFuente', 'gmaps');
+const ZOOM = { 500: 16, 1000: 15, 1500: 15, 3000: 14, 5000: 13, 10000: 12 };
+// Texto de búsqueda para Google Maps: categoría (+ filtro) cerca del punto elegido
+function textoGoogle() {
+  const f = $('#l-filtro')?.value.trim();
+  const m = medidas();
+  let que = CATEGORIAS[cat].g;
+  if (cat === 'parking' && (m.alto > 2.1 || m.largo > 6 || m.mma > 3500)) que = m.mma > 3500 || m.largo > 7.5 ? 'parking para camiones y autocaravanas' : 'parking para furgonetas';
+  const donde = centro.texto && centro.texto !== 'Mi ubicación' ? centro.texto : `${centro.lat.toFixed(5)},${centro.lng.toFixed(5)}`;
+  return `${f ? f + ' ' : ''}${que} cerca de ${donde}`;
+}
 // Vehículos disponibles: los de la oficina y los asignados a las hojas que ve la persona
 function vehiculosDisponibles() {
   const out = new Map();
@@ -40,7 +51,7 @@ export function vista(params, __, main) {
       <div class="chips" id="l-cats">${Object.entries(CATEGORIAS).map(([k, c]) => h`<button type="button" class="chip-btn ${k === cat ? 'on' : ''}" data-cat="${k}">${c.txt}</button>`)}</div>
       <div class="campos">
         <label class="campo"><span>Radio</span><select id="l-radio">${[500, 1000, 1500, 3000, 5000, 10000].map((r) => h`<option value="${r}" ${r === radio ? 'selected' : ''}>${r < 1000 ? r + ' m' : r / 1000 + ' km'}</option>`)}</select></label>
-        <label class="campo"><span>Fuente</span><select id="l-fuente"><option value="osm">OpenStreetMap (gratis)</option>${clave ? h`<option value="google">Google Places</option>` : ''}</select></label>
+        <label class="campo"><span>Fuente</span><select id="l-fuente"><option value="gmaps" ${fuente === 'gmaps' ? 'selected' : ''}>Google Maps (gratis)</option><option value="osm" ${fuente === 'osm' ? 'selected' : ''}>Solo lista (OpenStreetMap)</option>${clave ? h`<option value="google" ${fuente === 'google' ? 'selected' : ''}>Google Places (lista con valoraciones)</option>` : ''}</select></label>
         <label class="campo"><span>Filtrar por nombre / tipo</span><input id="l-filtro" type="search" placeholder="pizza, vegano, 24h…"></label>
       </div>
       <div id="l-vehiculo" class="caja-vehiculo" ${cat === 'parking' ? '' : 'hidden'}>
@@ -58,6 +69,7 @@ export function vista(params, __, main) {
       <button class="btn primary grande" type="button" id="b-buscar">${ico('buscar')} Buscar</button>
       ${!clave && puedeGuardar() ? h`<p class="muted mini">Para resultados de Google (valoraciones, horarios) añade una clave de Google Places en Más → Mi oficina. Cada resultado se abre igualmente en Google Maps.</p>` : ''}
     </section>
+    <div id="l-mapa"></div>
     <div id="l-res"></div>
   </div>`);
 
@@ -119,6 +131,7 @@ export function vista(params, __, main) {
     if (v && cat === 'parking' && vehiculo.id !== v.id && $('#l-veh').querySelector(`option[value="${v.id}"]`)) { $('#l-veh').value = v.id; $('#l-veh').dispatchEvent(new Event('change')); }
   });
   $('#l-radio').onchange = (e) => { radio = +e.target.value; store.set('lugaresRadio', radio); };
+  $('#l-fuente').onchange = (e) => { fuente = e.target.value; store.set('lugaresFuente', fuente); };
   $('#l-filtro').addEventListener('input', () => pintarRes());
   $('#b-buscar').onclick = buscar;
 
@@ -131,7 +144,10 @@ async function buscar() {
   const btn = $('#b-buscar'); btn.disabled = true;
   setHTML($('#l-res'), h`<div class="vacio">Buscando ${CATEGORIAS[cat].txt.toLowerCase()}…</div>`);
   try {
-    if ($('#l-fuente').value === 'google') {
+    const fu = $('#l-fuente').value;
+    setHTML($('#l-mapa'), '');
+    if (fu === 'gmaps') pintarMapaGoogle();
+    if (fu === 'google') {
       const f = $('#l-filtro').value.trim();
       resultados = await lugaresGoogle(oficinaActiva()?.placesKey, `${f ? f + ' ' : ''}${CATEGORIAS[cat].g}`, centro.lat, centro.lng, radio);
     } else {
@@ -140,8 +156,20 @@ async function buscar() {
     resultados.forEach((r) => { r.categoria = CATEGORIAS[cat].txt; });
     pintarRes();
   } catch (e) {
-    setHTML($('#l-res'), h`<div class="vacio">${e.message}</div>`);
+    setHTML($('#l-res'), h`<div class="vacio">${$('#l-fuente').value === 'gmaps' ? 'La lista de OpenStreetMap no responde ahora mismo; el mapa de Google de arriba sí funciona. ' : ''}${e.message}</div>`);
   } finally { btn.disabled = false; }
+}
+
+// Resultados de Google Maps en un mapa incrustado (gratis, sin clave) + botón para abrir la app de Google Maps
+function pintarMapaGoogle() {
+  const q = textoGoogle();
+  setHTML($('#l-mapa'), h`<section class="caja mapa-google">
+    <div class="mg-cab"><h2>Google Maps</h2><a class="btn sm primary" target="_blank" rel="noopener" href="${gmapsBuscar(q)}">${ico('mapa')} Abrir en Google Maps</a></div>
+    <p class="muted mini">Buscando «${q}». Toca un sitio del mapa para ver valoraciones, horarios, fotos y cómo llegar.</p>
+    ${window.__SP_DEMO ? h`<div class="mapa-demo">Aquí se verá Google Maps con los resultados (en la vista previa no se pueden cargar mapas)</div>`
+      : h`<iframe class="mapa mapa-lugares" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Resultados en Google Maps" src="${gmapsEmbedBusqueda(q, centro.lat, centro.lng, ZOOM[radio] || 15)}"></iframe>`}
+    ${cat === 'parking' ? h`<p class="mini">Google no dice la altura ni la anchura máximas. Debajo tienes la lista con la comprobación de medidas de tu vehículo.</p>` : h`<p class="muted mini">Debajo, la lista para guardar sitios en la hoja de ruta o en el directorio.</p>`}
+  </section>`);
 }
 
 function pintarRes() {

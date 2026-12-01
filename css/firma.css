@@ -446,3 +446,7 @@ html { scroll-padding-top: 96px; scroll-padding-bottom: 96px; }
 .cabe-cabe, .cabe-si { color: #1f8a43; } .cabe.cabe-cabe { background: #1f8a4318; }
 .cabe-duda { color: #b7791f; } .cabe.cabe-duda { background: #b7791f1c; }
 .cabe-no { color: var(--error); } .cabe.cabe-no { background: #d6303018; }
+/* Lugares con Google Maps (v3.2) */
+.mapa-google .mg-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mapa-google .mg-cab h2 { margin: 0; }
+.mapa-lugares { width: 100%; height: min(62vh, 520px); border: 0; border-radius: var(--radio-s); display: block; margin: 8px 0; }

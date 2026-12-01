@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.2.0 — 01/12/2026 — Buscador de lugares con Google Maps
+- **Google Maps es ahora la fuente por defecto** del buscador de lugares, gratis y sin clave.
+  - Al buscar sale un mapa de Google Maps con los resultados («restaurantes cerca de Sala Porta Caeli»). Al tocar un sitio se ven valoraciones, horarios, fotos y cómo llegar.
+  - El botón **Abrir en Google Maps** lanza la misma búsqueda en la app del móvil.
+  - Usa el filtro escrito (pizza, vegano…). Con una furgoneta alta o un camión busca «parking para furgonetas» o «parking para camiones y autocaravanas».
+  - Debajo sigue la lista para guardar sitios en la hoja o en el directorio y para comprobar si cabe el vehículo, porque Google no da esas medidas.
+  - Las otras fuentes siguen disponibles: «Solo lista (OpenStreetMap)» y «Google Places» con clave de la oficina.
+- **Corregido:** la política de seguridad de la app bloqueaba los mapas de Google incrustados, también el del recinto en la hoja de ruta. Ahora se permiten `maps.google.com` y `www.google.com`.
+
 ## v3.1.0 — 01/12/2026 — Parkings según las medidas del vehículo
 - **Vehículos:** nuevos campos de alto, ancho (con retrovisores), largo y peso máximo autorizado. Salen en la ficha y en el CSV.
 - **Buscador de lugares → Parkings:**

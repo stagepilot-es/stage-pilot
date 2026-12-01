@@ -112,6 +112,9 @@ Base de datos por oficina de vehículos (matrícula, plazas, carga, consumo, pro
 ### 5.11 bis Parkings y medidas (v3.1)
 Vehículos con alto, ancho, largo y MMA. En Lugares → Parkings se elige vehículo (o medidas a mano) y cada parking de OSM se marca cabe / no cabe / sin confirmar con maxheight, maxwidth, maxlength, maxweight, parking=*, hgv; orden y filtro «ocultar los que no caben».
 
+### 5.11 ter Lugares con Google Maps (v3.2)
+Fuente por defecto «Google Maps (gratis)»: iframe maps.google.com/maps?q=<categoría> cerca de <punto>&ll=&z=&output=embed + enlace api=1 a la app; debajo, lista OSM para guardar y comprobar medidas. CSP frame-src incluye maps.google.com y www.google.com.
+
 ### 5.12 Preproducción, autorrelleno y riders (v3.0)
 - Evento con pestañas «Preproducción | Hoja de ruta» (solo oficina). Checklist por fases con responsable, fecha límite y notas (privado/produccion; resumen avance en el evento).
 - Autorrelleno: pegar texto o correo → filas «etiqueta: valor» y horarios → campo propuesto (diccionario + aprendido por oficina en oficinas/{oid}/ajustes/autorrelleno.mapa) → aplicar. Buzones de la oficina (ajustes.correos) para Gmail solo lectura con sesión aparte.

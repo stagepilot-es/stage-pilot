@@ -200,6 +200,12 @@ export function gmapsRuta(origen, destino, paradas = [], modo = 'driving') {
   if (paradas.length) p.set('waypoints', paradas.join('|'));
   return 'https://www.google.com/maps/dir/?' + p.toString();
 }
+// Mapa de Google Maps con los resultados de una búsqueda («restaurantes cerca de …»). Gratis y sin clave.
+export function gmapsEmbedBusqueda(texto, lat, lng, zoom = 15) {
+  const p = new URLSearchParams({ q: texto, hl: 'es', z: String(zoom), output: 'embed' });
+  if (lat != null) p.set('ll', `${lat},${lng}`);
+  return 'https://maps.google.com/maps?' + p.toString();
+}
 export function gmapsEmbed(texto) {
   return `https://maps.google.com/maps?q=${encodeURIComponent(texto)}&z=15&output=embed`;
 }
