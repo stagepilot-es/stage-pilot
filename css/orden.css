@@ -251,3 +251,21 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .bloque-tit > .estado.manual { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px currentColor; }
 .bloque-tit > .estado.ok.manual { color: var(--ok); } .bloque-tit > .estado.ok.manual { color: #fff; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ok); }
 .bloque-tit > .estado.falta.manual { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #E8B100; }
+
+/* ---------- Impresión sin enlace, fecha ni título del navegador (v3.13) ---------- */
+/* El navegador escribe la dirección, la fecha y el título en el margen de la página. Con margen 0 no tiene
+   dónde ponerlos; el margen se pone dentro del documento y se repite en cada página (box-decoration-break). */
+@media print {
+  @page { size: A4; margin: 0; }
+  #print { padding: 14mm 12mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+}
+/* Orden de los apartados del rider */
+.r-orden { list-style: none; counter-reset: ord; margin: 0; padding: 0; display: grid; gap: 6px; }
+.r-orden li { counter-increment: ord; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--card); }
+.r-orden li::before { content: counter(ord); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: var(--card-2); color: var(--txt-2); }
+.r-orden li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.r-orden .ico-btn:disabled { opacity: .3; }
+/* Color libre del escenario */
+.sp-color-libre { position: relative; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) !important; }
+.sp-color-libre input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; border: 0; min-height: 0; }
+.sp-etq { display: block; font-size: .8rem; color: var(--txt-2); margin-bottom: 4px; }

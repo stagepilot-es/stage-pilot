@@ -183,19 +183,33 @@ export function cuerpoRider(r, g, opc = {}) {
   const t = r.tiempos || {};
   const tiempos = [['Descarga', t.descarga], ['Montaje', t.montaje], ['Prueba de sonido', t.prueba], ['Show', t.show], ['Desmontaje', t.desmontaje]].filter(([, v]) => v);
   const vacio = !r.intro && !tiempos.length && !t.notas && !(r.secciones || []).some((x) => x.texto) && !r.canales?.length && !r.plot?.items?.length && !r.adjuntos?.length && !r.miembros?.length && !r.contactos?.length;
+  const apartados = {
+    tiempos: tiempos.length || t.notas ? h`<section class="caja"><h2>Montaje, prueba y show</h2><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</section>` : '',
+    ...Object.fromEntries((r.secciones || []).filter((x) => x.texto).map((x) => ['sec:' + x.id, h`<section class="caja"><h2>${x.titulo}</h2><p class="pre">${x.texto}</p></section>`])),
+    canales: r.canales?.length ? h`<section class="caja ancha ${r.canales.length > 32 ? 'canales-larga' : ''}"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
+      <tbody>${r.canales.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div></section>` : '',
+    plot: r.plot?.items?.length ? h`<section class="caja ancha sp-vista"><h2>Stage plot</h2>${svgPlot(r.plot, { tema: opc.tema })}</section>` : '',
+    adjuntos: h`${(r.adjuntos || []).map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>
+      ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>📎 ${a.nombre} <span class="muted">(${Math.round(a.bytes / 1024)} KB)</span></p>`}
+      <p class="no-print"><button type="button" class="btn sm" data-adj-abrir="${a.id}">${/^image\//.test(a.mime) ? 'Ver a tamaño completo' : 'Abrir PDF'}</button></p></section>`)}`,
+    miembros: r.miembros?.length ? h`<section class="caja"><h2>${g.nombre} son</h2><ul class="simple">${r.miembros.map((x) => h`<li><strong>${x.nombre}</strong> ${x.funcion ? h`<span class="muted">${x.funcion}</span>` : ''}</li>`)}</ul></section>` : '',
+    contactos: r.contactos?.length ? h`<section class="caja"><h2>Contacto</h2><ul class="contactos">${r.contactos.map((c) => h`<li><strong>${c.funcion}</strong> ${c.nombre}<div>${c.telefono ? h`<a class="link-ico" href="${telHref(c.telefono)}">${ico('tel')}${c.telefono}</a>` : ''} ${c.email ? h`<a class="link-ico" href="mailto:${c.email}">${ico('mail')}${c.email}</a>` : ''}</div></li>`)}</ul></section>` : ''
+  };
   return h`
     ${vacio ? h`<p class="vacio">Este rider aún está vacío. Pulsa «Editar» para añadir secciones, canales, el stage plot o el plano de iluminación.</p>` : ''}
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
-    ${tiempos.length || t.notas ? h`<section class="caja"><h2>Montaje, prueba y show</h2><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</section>` : ''}
-    ${(r.secciones || []).filter((s) => s.texto).map((s) => h`<section class="caja"><h2>${s.titulo}</h2><p class="pre">${s.texto}</p></section>`)}
-    ${r.canales?.length ? h`<section class="caja ancha ${r.canales.length > 32 ? 'canales-larga' : ''}"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
-      <tbody>${r.canales.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div></section>` : ''}
-    ${r.plot?.items?.length ? h`<section class="caja ancha sp-vista"><h2>Stage plot</h2>${svgPlot(r.plot, { tema: opc.tema })}</section>` : ''}
-    ${(r.adjuntos || []).map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>
-      ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>📎 ${a.nombre} <span class="muted">(${Math.round(a.bytes / 1024)} KB)</span></p>`}
-      <p class="no-print"><button type="button" class="btn sm" data-adj-abrir="${a.id}">${/^image\//.test(a.mime) ? 'Ver a tamaño completo' : 'Abrir PDF'}</button></p></section>`)}
-    ${r.miembros?.length ? h`<section class="caja"><h2>${g.nombre} son</h2><ul class="simple">${r.miembros.map((x) => h`<li><strong>${x.nombre}</strong> ${x.funcion ? h`<span class="muted">${x.funcion}</span>` : ''}</li>`)}</ul></section>` : ''}
-    ${r.contactos?.length ? h`<section class="caja"><h2>Contacto</h2><ul class="contactos">${r.contactos.map((c) => h`<li><strong>${c.funcion}</strong> ${c.nombre}<div>${c.telefono ? h`<a class="link-ico" href="${telHref(c.telefono)}">${ico('tel')}${c.telefono}</a>` : ''} ${c.email ? h`<a class="link-ico" href="mailto:${c.email}">${ico('mail')}${c.email}</a>` : ''}</div></li>`)}</ul></section>` : ''}`;
+    ${ordenRider(r).map((k) => apartados[k] || '')}`;
+}
+
+// ---------- Orden de los apartados (lo elige quien edita el rider) ----------
+export const FIJOS_RIDER = { tiempos: 'Montaje, prueba y show', canales: 'Lista de canales', plot: 'Stage plot', adjuntos: 'Plano de iluminación y adjuntos', miembros: 'Miembros', contactos: 'Contacto' };
+export function ordenRider(r, secciones = r.secciones || []) {
+  const base = ['tiempos', ...secciones.map((x) => 'sec:' + x.id), 'canales', 'plot', 'adjuntos', 'miembros', 'contactos'];
+  const validas = new Set(base);
+  const elegido = (Array.isArray(r.orden) ? r.orden : []).filter((k, i, a) => validas.has(k) && a.indexOf(k) === i);
+  // Lo que no estaba en el orden guardado (p. ej. una sección nueva) va detrás de su vecino anterior
+  for (const k of base) if (!elegido.includes(k)) { const prev = base[base.indexOf(k) - 1]; const i = prev ? elegido.indexOf(prev) : -1; elegido.splice(i + 1, 0, k); }
+  return elegido;
 }
 
 export async function imprimirRider(r, g) {
@@ -269,6 +283,9 @@ export async function editar(_, m, main = $('#vista')) {
           <label class="campo"><span>Archivo</span><label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" id="r-adj" hidden> 📎 Adjuntar imagen o PDF</label></label>
           <p class="medidas campo full">📐 Imagen JPG, PNG o WebP (hasta 25 MB; si pasa de 1,5 MB se reduce a 2400 px) o PDF de hasta 5 MB. Máximo 8 adjuntos. Los planos se imprimen mejor en horizontal (A4 apaisado, 3508 × 2480 px).</p></div>
         <p class="muted mini">Imagen (JPG, PNG) o PDF de hasta 5 MB. Las imágenes salen dentro del rider y en la versión para imprimir.</p></fieldset>
+      <fieldset data-sin-estado><legend>Orden de los apartados</legend>
+        <p class="muted mini">Así salen en el rider y al imprimirlo. Usa las flechas para subir o bajar cada apartado.</p>
+        <ol class="r-orden" id="r-orden"></ol></fieldset>
       <fieldset><legend>Rider en PDF</legend>
         <p id="r-pdf-estado">${r.pdf ? h`Adjunto: <strong>${r.pdf.nombre}</strong> (${Math.round(r.pdf.bytes / 1024)} KB) <button type="button" class="btn sm ghost danger" id="r-pdf-quitar">Quitar</button>` : h`<span class="muted">Sin PDF adjunto.</span>`}</p>
         <label class="btn sm"><input type="file" accept="application/pdf" id="r-pdf" hidden> 📎 ${r.pdf ? 'Cambiar PDF' : 'Adjuntar PDF'}</label>
@@ -282,8 +299,43 @@ export async function editar(_, m, main = $('#vista')) {
   previa();
   $('#r-plot-abrir').onclick = () => abrirEditorPlot(r.plot, (nuevo) => { r.plot = nuevo; previa(); marcar(); });
   $('#r-plot-prev').onclick = () => $('#r-plot-abrir').click();
+  // Orden de los apartados: se sincroniza con las secciones (añadir, quitar o moverlas con sus flechas)
+  let orden = ordenRider(r);
+  const secsDom = () => $$('.r-seccion', form).map((x) => ({ id: x.dataset.sec, titulo: $('[data-s="titulo"]', x).value.trim() || 'Sección' }));
+  const sincronizarOrden = () => {
+    // Los huecos que ocupaban las secciones se rellenan en el orden de la lista de secciones;
+    // las nuevas van detrás de la última sección y las quitadas desaparecen
+    const ids = secsDom().map((x) => 'sec:' + x.id);
+    const pos = orden.map((k, i) => (k.startsWith('sec:') ? i : -1)).filter((i) => i >= 0);
+    const out = orden.slice();
+    pos.forEach((p, j) => { out[p] = ids[j] || null; });
+    const res = out.filter(Boolean), extra = ids.slice(pos.length);
+    if (extra.length) { const tras = pos.length ? res.indexOf(ids[pos.length - 1]) : res.indexOf('tiempos'); res.splice(tras + 1, 0, ...extra); }
+    orden = res;
+  };
+  const pintarOrden = () => {
+    const tit = Object.fromEntries(secsDom().map((x) => ['sec:' + x.id, x.titulo]));
+    orden = orden.filter((k) => !k.startsWith('sec:') || tit[k]);
+    setHTML($('#r-orden'), h`${orden.map((k, i) => h`<li data-k="${k}"><span>${tit[k] || FIJOS_RIDER[k] || k}</span>
+      <button type="button" class="ico-btn" data-ord="-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" class="ico-btn" data-ord="1" aria-label="Bajar" ${i < orden.length - 1 ? '' : 'disabled'}>↓</button></li>`)}`);
+  };
+  pintarOrden();
+  $('#r-orden').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ord]'); if (!b) return;
+    const k = b.closest('li').dataset.k, i = orden.indexOf(k), j = i + Number(b.dataset.ord);
+    if (j < 0 || j >= orden.length) return;
+    [orden[i], orden[j]] = [orden[j], orden[i]];
+    // Si se cruzan dos secciones, se mueven también en la lista de secciones (así todo queda igual)
+    if (k.startsWith('sec:') && orden[i].startsWith('sec:')) {
+      const a = $(`.r-seccion[data-sec="${k.slice(4)}"]`, form), o = $(`.r-seccion[data-sec="${orden[i].slice(4)}"]`, form);
+      if (a && o) { if (j > i) o.after(a); else o.before(a); }
+    }
+    marcar(); pintarOrden();
+  });
+  $('#r-secciones').addEventListener('input', (e) => { if (e.target.matches('[data-s="titulo"]')) pintarOrden(); });
   form.addEventListener('input', marcar);
   form.addEventListener('click', (e) => {
+    if (e.target.closest('#r-add-sec, [data-del-sec], .r-seccion [data-mv]')) setTimeout(() => { sincronizarOrden(); pintarOrden(); }, 0);
     if (e.target.closest('#r-add-sec')) { const s = { id: uid(), titulo: 'Nueva sección', texto: '' }; $('#r-secciones').insertAdjacentHTML('beforeend', String(bloqueSeccion(s))); $('#r-secciones').lastElementChild.querySelector('input').select(); marcar(); }
     if (e.target.closest('[data-del-sec]')) { e.target.closest('.r-seccion').remove(); marcar(); }
     const mv = e.target.closest('.r-seccion [data-mv]');
@@ -335,7 +387,8 @@ export async function editar(_, m, main = $('#vista')) {
       plot: { ...r.plot, items: r.plot.items.map((i) => ({ ...i, x: +(+i.x).toFixed(2), y: +(+i.y).toFixed(2) })) },
       miembros: $$('#r-miembros .lrow').map(leer).filter((x) => x.nombre).slice(0, 40),
       contactos: $$('#r-contactos .lrow').map(leer).filter((x) => x.nombre || x.funcion).slice(0, 40),
-      pdf: quitarPdf ? null : (r.pdf || null), adjuntos
+      pdf: quitarPdf ? null : (r.pdf || null), adjuntos,
+      orden: ordenRider({ orden }, $$('.r-seccion', form).map((x) => ({ id: x.dataset.sec })))
     };
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {

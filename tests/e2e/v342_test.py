@@ -11,7 +11,7 @@ CORTES = """() => { const out = []; const altoPag = (297 - 28) * 96 / 25.4;
   return out; }"""
 async def pdf(pg, nombre):
     await pg.emulate_media(media='print')
-    await pg.pdf(path=f'{nombre}.pdf', format='A4', margin={'top': '14mm', 'bottom': '14mm', 'left': '12mm', 'right': '12mm'}, print_background=True)
+    await pg.pdf(path=f'{nombre}.pdf', prefer_css_page_size=True, print_background=True)
     await pg.emulate_media(media='screen')
     subprocess.run(['pdftoppm', '-r', '50', '-png', f'{nombre}.pdf', nombre], check=True)
     n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', f'{nombre}.pdf'], capture_output=True, text=True).stdout).group(1))

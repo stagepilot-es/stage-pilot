@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.13.0 — 01/12/2026 — Stage plot a medida, orden del rider e impresión limpia
+- **Stage plot:**
+  - **Color del escenario:** se elige entre colores preparados o cualquier otro (↺ vuelve al del estilo).
+  - **Número de leyenda propio** para cada elemento («Nº en la leyenda»). Si se deja vacío, se numera solo sin repetir los elegidos. La leyenda sale ordenada.
+  - **Las etiquetas giran con su elemento.** Si la batería se pone a 45º, su título también. Pasados los 90º se dan la vuelta para leerse siempre del derecho.
+- **Rider: orden de los apartados.** Nuevo bloque «Orden de los apartados» para subir o bajar los tiempos, cada sección, la lista de canales, el stage plot, los adjuntos, los miembros y el contacto. Se respeta en pantalla y al imprimir. Al mover secciones con sus flechas, el orden se mantiene en sintonía.
+- **Impresión y PDF sin la dirección, la fecha ni el título** que añade el navegador arriba y abajo. La página se imprime sin margen (no queda sitio para esos textos) y el margen va dentro del documento, repetido en todas las páginas.
+
 ## v3.12.0 — 01/12/2026 — La oficina, protagonista, y ticks que se marcan a mano
 - **Cabecera de la app:** logo de la oficina más grande y su nombre bien visible; «Stage Pilot» queda como rótulo pequeño.
 - **Portada de la oficina:** en Mi oficina → «Logo, portada y estética» se sube una portada, como en las bandas. Medida recomendada: 5:2, 1200 × 480 px.

@@ -139,6 +139,8 @@ Stage plot (v3.11): estilo «plano técnico» por defecto (tema `claro`): papel 
 
 Oficina y ticks (v3.12): `portadaUrl` en la oficina (≤ 400 KB en reglas), `cabeceraOficina()` en Bandas y Hojas, cabecera de la app con el nombre de la oficina grande. Los ticks se marcan a mano tocándolos (`estadoEfectivo`): en hojas de ruta y bandas se guarda en `bloquesOk` ({bloque: true|false}, campo oculto) y en los demás formularios en el dispositivo (`ok:` + ruta).
 
+Stage plot y rider (v3.13): `plot.colorFondo` para el suelo del escenario, `item.num` (≤ 4 caracteres) para el número en la leyenda (`leyendaDe` numera el resto sin repetir), y etiquetas dentro del giro del elemento (se dan la vuelta entre 90º y 270º). `rider.orden`: claves `tiempos`, `sec:{id}`, `canales`, `plot`, `adjuntos`, `miembros`, `contactos` (`ordenRider`). Impresión: `@page { margin: 0 }` y relleno de 14 × 12 mm en `#print` con `box-decoration-break: clone`, así el navegador no añade la dirección, la fecha ni el título.
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

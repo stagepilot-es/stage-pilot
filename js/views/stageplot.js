@@ -224,9 +224,14 @@ function dibujo(it, W, H, T) {
 }
 
 // Numeración de la leyenda: elementos con etiqueta o nota (sin formas sueltas)
+export const numLeyenda = (v) => String(v ?? '').replace(/[^\w.\-ºª]/g, '').slice(0, 4);
 export function leyendaDe(plot) {
+  const lista = (plot?.items || []).filter((it) => elemento(it.tipo).cat !== 'formas' && (it.label || it.sub || it.nota || numLeyenda(it.num)));
+  const usados = new Set(lista.map((it) => numLeyenda(it.num)).filter(Boolean));
   let n = 0;
-  return (plot?.items || []).filter((it) => elemento(it.tipo).cat !== 'formas' && (it.label || it.sub || it.nota)).map((it) => ({ n: ++n, it }));
+  const out = lista.map((it) => { let k = numLeyenda(it.num); if (!k) { do { n++; } while (usados.has(String(n))); k = String(n); } return { n: k, it }; });
+  // Orden natural: 1, 2, 3… 10 (los textos detrás)
+  return out.sort((a, b) => { const x = parseFloat(a.n), y = parseFloat(b.n); return (isNaN(x) ? 1e9 : x) - (isNaN(y) ? 1e9 : y) || String(a.n).localeCompare(String(b.n)); });
 }
 
 // SVG completo del plano. editable: añade clases y asas para el editor
@@ -256,7 +261,8 @@ export function svgPlot(plot, { editable = false, sel = new Set(), ancho = 1000,
     + `<rect x="${xc - 8}" y="${MT + alto / 2 - 34}" width="16" height="68" fill="${T.fondo}"/><text transform="translate(${xc + 4} ${MT + alto / 2}) rotate(-90)" font-size="11" font-weight="700" text-anchor="middle" fill="${T.cota}">${metros(Fo)}</text></g>`;
   // Escenario (todo lo que va dentro se dibuja en metros × esc desde su esquina)
   s += `<g transform="translate(${ML} ${MT})">`;
-  s += `<rect width="${ancho}" height="${alto}" fill="${T.suelo}"/>`;
+  const suelo = /^#[0-9a-f]{3,8}$/i.test(plot?.colorFondo || '') ? plot.colorFondo : T.suelo;
+  s += `<rect width="${ancho}" height="${alto}" fill="${suelo}"/>`;
   if (rejilla) {
     let g = '';
     for (let x = 0.5; x < A; x += 0.5) g += `<line x1="${x * esc}" y1="0" x2="${x * esc}" y2="${alto}" stroke="${Number.isInteger(x) ? T.rejF : T.rej}" stroke-width="1"${Number.isInteger(x) ? '' : ' stroke-dasharray="2 4"'}/>`;
@@ -277,12 +283,15 @@ export function svgPlot(plot, { editable = false, sel = new Set(), ancho = 1000,
     const flip = (it.flip ? !elemento(it.tipo).flip : elemento(it.tipo).flip) ? ' scale(-1 1)' : '';
     const etiqueta = it.label ?? '';
     const lineas = [etiqueta || (elemento(it.tipo).forma === 'texto' ? 'Texto' : ''), it.sub || ''].filter(Boolean);
-    let yTxt = lp === 'arriba' ? -hb - 6 - (lineas.length - 1) * (ts * 0.95) : lp === 'dentro' ? ts * 0.35 - (lineas.length - 1) * ts * 0.45 : hb + ts + 2;
-    const txt = lp === 'oculta' ? '' : lineas.map((l, i) => `<text x="0" y="${yTxt + i * ts * 1.05}" font-size="${i ? ts * 0.8 : ts}" font-weight="${i ? 500 : 700}" text-anchor="middle" fill="${T.txt}" stroke="${T.sombra}" stroke-width="3" paint-order="stroke">${esc$(l)}</text>`).join('');
+    // La etiqueta gira con el elemento (en su sistema de coordenadas); si quedaría boca abajo, se da la vuelta para que se lea
+    const h2 = H / 2, alrev = (((r % 360) + 360) % 360) > 90 && (((r % 360) + 360) % 360) < 270;
+    let yTxt = lp === 'arriba' ? -h2 - 6 - (lineas.length - 1) * (ts * 0.95) : lp === 'dentro' ? ts * 0.35 - (lineas.length - 1) * ts * 0.45 : h2 + ts + 2;
+    const yC = yTxt + (lineas.length - 1) * ts * 0.525 - ts * 0.35;
+    const txt = lp === 'oculta' ? '' : `<g transform="rotate(${r})${alrev ? ` rotate(180 0 ${yC})` : ''}">` + lineas.map((l, i) => `<text x="0" y="${yTxt + i * ts * 1.05}" font-size="${i ? ts * 0.8 : ts}" font-weight="${i ? 500 : 700}" text-anchor="middle" fill="${T.txt}" stroke="${T.sombra}" stroke-width="3" paint-order="stroke">${esc$(l)}</text>`).join('') + '</g>';
     const num = numDe.get(it.id);
     s += `<g class="pl-item${sel.has(it.id) ? ' sel' : ''}${it.lock ? ' bloqueado' : ''}" data-id="${it.id}" transform="translate(${it.x * esc} ${it.y * esc})">`
       + `<g transform="rotate(${r})${flip}">${T.tinte ? tintar(dibujo(it, W, H, T)) : dibujo(it, W, H, T)}</g>${txt}`
-      + (num ? `<g transform="translate(${-W / 2 - 2} ${-H / 2 - 2})"><circle r="9" fill="${T.num}" stroke="${T.fondo}" stroke-width="1.5"/><text y="3.5" font-size="10" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${num}</text></g>` : '')
+      + (num ? `<g transform="translate(${-W / 2 - 2} ${-H / 2 - 2})"><circle r="${String(num).length > 2 ? 12 : 9}" fill="${T.num}" stroke="${T.fondo}" stroke-width="1.5"/><text y="3.5" font-size="${String(num).length > 2 ? 8.5 : 10}" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${esc$(num)}</text></g>` : '')
       + (editable && sel.has(it.id) ? `<g transform="rotate(${r})" class="pl-asas"><rect x="${-W / 2 - 4}" y="${-H / 2 - 4}" width="${W + 8}" height="${H + 8}" fill="none" stroke="#ffb020" stroke-width="2" stroke-dasharray="5 3"/>${sel.size === 1 && !it.lock ? `<line x1="0" y1="${-H / 2 - 4}" x2="0" y2="${-H / 2 - 26}" stroke="#ffb020" stroke-width="2"/><circle class="asa-rot" cx="0" cy="${-H / 2 - 30}" r="9" fill="#ffb020" stroke="#000"/><rect class="asa-tam" x="${W / 2 - 4}" y="${H / 2 - 4}" width="16" height="16" fill="#ffb020" stroke="#000"/>` : ''}</g>` : '')
       + '</g>';
   }
@@ -307,7 +316,7 @@ export function svgPlot(plot, { editable = false, sel = new Set(), ancho = 1000,
     s += `<text x="${ML}" y="${y0 + 2}" font-size="12" font-weight="800" fill="${T.txt}" letter-spacing="1">LEYENDA</text>`;
     ley.forEach(({ n, it }, i) => {
       const x = ML + (i % 2) * (ancho / 2), y = y0 + 22 + Math.floor(i / 2) * 21;
-      s += `<circle cx="${x + 9}" cy="${y - 4}" r="9" fill="${T.num}"/><text x="${x + 9}" y="${y - 0.5}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${n}</text>`
+      s += `<circle cx="${x + 9}" cy="${y - 4}" r="${String(n).length > 2 ? 11 : 9}" fill="${T.num}"/><text x="${x + 9}" y="${y - 0.5}" font-size="${String(n).length > 2 ? 8 : 9.5}" font-weight="800" text-anchor="middle" fill="${T.numTxt}">${esc$(n)}</text>`
         + `<text x="${x + 25}" y="${y}" font-size="12" fill="${T.txt}"><tspan font-weight="700">${esc$(it.label || elemento(it.tipo).t)}</tspan>${it.sub ? ` · ${esc$(it.sub)}` : ''}${it.nota ? ` — ${esc$(it.nota)}` : ''}</text>`;
     });
   }
@@ -355,6 +364,8 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
         <label class="ancho">Título del plano<input data-pl="titulo" value="${plot.titulo || ''}" placeholder="p. ej. Gira 2026 · formato completo"></label>
         <label class="ancho">Texto del público<input data-pl="textoPublico" value="${plot.textoPublico || ''}" placeholder="PÚBLICO"></label>
         <label>Estilo<select data-pl="tema"><option value="claro" ${plot.tema !== 'oscuro' ? 'selected' : ''}>Plano técnico (recomendado)</option><option value="oscuro" ${plot.tema === 'oscuro' ? 'selected' : ''}>Oscuro (pantalla)</option></select></label>
+        <div class="ancho"><span class="sp-etq">Color del escenario</span><div class="sp-colores">${['', '#ffffff', '#f3efe6', '#e9edf2', '#d9dde3', '#2b2f36', '#1b1d22', '#3b2a1e', '#16324f'].map((c) => h`<button type="button" class="sp-color ${(plot.colorFondo || '') === c ? 'on' : ''}" data-fondo="${c}" style="background:${c || 'transparent'}" aria-label="${c ? 'Escenario ' + c : 'Color del estilo'}">${c ? '' : '↺'}</button>`)}
+          <label class="sp-color sp-color-libre" title="Otro color"><input type="color" data-pl="colorFondo" value="${/^#[0-9a-f]{6}$/i.test(plot.colorFondo || '') ? plot.colorFondo : '#ffffff'}" aria-label="Otro color del escenario"></label></div></div>
         <label class="chk"><input type="checkbox" data-pl="leyenda" ${plot.leyenda ? 'checked' : ''}> Leyenda numerada</label>
         <label class="chk"><input type="checkbox" data-pl="publico" ${plot.publico !== false ? 'checked' : ''}> Mostrar zona de público</label>
       </div>
@@ -370,6 +381,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
         <label class="ancho">Etiqueta<input data-p="label" value="${it.label || ''}" placeholder="p. ej. Berta – voz" maxlength="60"></label>
         <label class="ancho">Segunda línea<input data-p="sub" value="${it.sub || ''}" placeholder="p. ej. Ch 16 · SM58 · IEM 1" maxlength="60"></label>
         <label class="ancho">Nota (sale en la leyenda)<input data-p="nota" value="${it.nota || ''}" placeholder="p. ej. 2 tomas de 220 V" maxlength="120"></label>
+        <label>Nº en la leyenda<input data-p="num" value="${numLeyenda(it.num)}" placeholder="Automático" maxlength="4" inputmode="text"></label>
         ${['caja', 'viento'].includes(e.forma) ? h`<label>Texto dentro<input data-p="sim" value="${it.sim ?? e.s ?? ''}" maxlength="6"></label>` : ''}
         ${e.forma === 'tarima' ? h`<label>Altura<input data-p="alto" value="${it.alto || ''}" placeholder="40 cm"></label>` : ''}
         ${['ampli', 'altavoz', 'grupo', 'teclado'].includes(e.forma) ? h`<label>Piezas<input type="number" min="1" max="8" data-p="n" value="${it.n ?? e.n ?? 1}"></label>` : ''}
@@ -497,6 +509,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
     if (b.dataset.add) return añadir(b.dataset.add);
     if (b.dataset.panel) { panel = b.dataset.panel; capa.querySelectorAll('[data-panel]').forEach((x) => x.classList.toggle('on', x === b)); capa.querySelector('.sp-paleta').classList.toggle('on', panel === 'paleta'); capa.querySelector('.sp-props').classList.toggle('on', panel === 'props'); pintarLienzo(); return; }
     if (b.dataset.acc) return accion(b.dataset.acc);
+    if ('fondo' in b.dataset) { guardarHist(); if (b.dataset.fondo) plot.colorFondo = b.dataset.fondo; else delete plot.colorFondo; return cambio(); }
     if ('color' in b.dataset) { guardarHist(); elegidos().forEach((i) => { if (b.dataset.color) i.color = b.dataset.color; else delete i.color; }); return cambio(); }
     if (b.dataset.plantilla) {
       if (plot.items.length && !await confirmar('Usar plantilla', 'Se sustituye el plano actual por la plantilla (puedes deshacerlo).', 'Usar plantilla')) return;
@@ -526,7 +539,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
     if (t.dataset.pl) {
       guardarHist(); const k = t.dataset.pl;
       if (k === 'ancho' || k === 'fondo') { plot[k] = Math.min(k === 'ancho' ? 40 : 30, Math.max(2, +t.value || 2)); plot.items.forEach(lim); }
-      else if (k === 'leyenda') plot.leyenda = t.checked; else if (k === 'publico') plot.publico = t.checked; else plot[k] = t.value.slice(0, 60);
+      else if (k === 'leyenda') plot.leyenda = t.checked; else if (k === 'publico') plot.publico = t.checked; else if (k === 'colorFondo') { if (/^#[0-9a-f]{6}$/i.test(t.value)) plot.colorFondo = t.value; } else plot[k] = t.value.slice(0, 60);
       return cambio();
     }
     if (t.dataset.p) {
@@ -535,6 +548,7 @@ export function abrirEditorPlot(plotInicial, alGuardar) {
       else if (['x', 'y'].includes(k)) { it[k] = +t.value || 0; lim(it); }
       else if (['ts', 'n', 'r'].includes(k)) it[k] = +t.value;
       else if (k === 'color') it.color = t.value;
+      else if (k === 'num') { const v = numLeyenda(t.value); if (v) it.num = v; else delete it.num; if (v && !plot.leyenda) plot.leyenda = true; }
       else it[k] = t.value.slice(0, k === 'nota' ? 120 : 60);
       return cambio(k !== 'label' && k !== 'sub' && k !== 'nota' && k !== 'sim' && k !== 'alto');
     }
