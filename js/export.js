@@ -1,5 +1,5 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
-import { imgSrc, SIMBOLO } from './marca.js';
+import { imgSrc, SIMBOLO, resolver } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
 import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from './catalogos.js';
@@ -17,6 +17,17 @@ const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
 // En la hoja impresa manda el logo de la banda; si no tiene, el de la oficina
 const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: imgSrc(g.logo) || imgSrc(g.oficinaLogo) }; };
+
+// Apariencia de la oficina para la hoja impresa: colores de su estética, tipo de títulos, logo, nombre y contacto
+function marcaHoja(ev) {
+  const g = state.grupos[ev.grupoId] || {}, of = state.oficinas?.[g.oficinaId] || null;
+  const m = resolver(of?.marca || g.oficinaMarca || {});
+  const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  // En papel blanco el acento muy claro (p. ej. blanco en «Minimal») no se vería: se usa el color de la cabecera
+  const raya = lum(m.acento) > 0.85 ? m.cab : m.acento;
+  const suave = '#' + [1, 3, 5].map((i) => Math.round(parseInt(raya.slice(i, i + 2), 16) * 0.12 + 255 * 0.88).toString(16).padStart(2, '0')).join('');
+  return { m, raya, suave, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: imgSrc(of?.logoUrl) || imgSrc(g.oficinaLogo), logoBanda: imgSrc(g.logo) };
+}
 
 export function textoHoja(ev) {
   const L = [];
@@ -94,21 +105,27 @@ function htmlHoja(ev) {
   const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
   const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
   // Datos a todo el ancho en dos columnas (sin huecos en blanco)
-  const kv = (pares) => { const f = pares.filter(([, v]) => v); return f.length ? h`<dl class="p-kv">${f.map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''; };
+  const kv = (pares) => { const f = pares.filter(([, v]) => v); return f.length ? h`<dl class="p-kv">${f.map(([k, v]) => h`<div class="${String(v).length > 48 ? 'ancho' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''; };
   const resumen = (ev.horario || []).filter((x) => x.hora && CLAVE.test(x.actividad || '')).slice(0, 6);
   const cartel = [...(ev.cartel || [])].sort((a, b) => minutos(a.show) - minutos(b.show));
-  return h`<div class="p-hoja">
-    <header class="p-head">
-      <div>
-        ${aj.logoUrl ? h`<img src="${aj.logoUrl}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}
-      </div>
-      <div class="p-tit">
-        <div class="p-eyebrow">HOJA DE RUTA · ${TIPOS_DIA[ev.tipo] || ''}</div>
-        <h1>${ev.titulo || ''}</h1>
-        <div class="p-fecha">${mayus(fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${ev.ciudad ? ' · ' + ev.ciudad : ''}</div>
-        <div>${nombresGrupos(ev)}</div>
-      </div>
+  const mh = marcaHoja(ev);
+  const dia = new Date(ev.fecha + 'T12:00:00');
+  const estilo = `--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}`;
+  return h`<div class="p-hoja p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''}" style="${estilo}">
+    <header class="p2-of">
+      ${mh.logoOf ? h`<img src="${mh.logoOf}" alt="" class="p2-of-logo">` : h`<div class="p2-of-logo p2-of-sin">${SIMBOLO}</div>`}
+      <div class="p2-of-txt"><strong>${mh.nombre || aj.nombre}</strong>${mh.contacto ? h`<span>${mh.contacto}</span>` : ''}</div>
+      <div class="p2-of-doc">Hoja de ruta</div>
     </header>
+    <section class="p2-ev">
+      <div class="p2-ev-txt">
+        <div class="p2-eyebrow">${TIPOS_DIA[ev.tipo] || 'Hoja de ruta'}${ev.estado && ev.estado !== 'confirmado' ? ' · ' + ev.estado : ''}</div>
+        <h1>${ev.titulo || ''}</h1>
+        <div class="p2-fecha">${mayus(fmtFecha(ev.fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${ev.ciudad ? ' · ' + ev.ciudad : ''}</div>
+        <div class="p2-banda">${mh.logoBanda ? h`<img src="${mh.logoBanda}" alt="">` : ''}<span>${nombresGrupos(ev)}</span></div>
+      </div>
+      ${isNaN(dia) ? '' : h`<div class="p2-dia"><span>${dia.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</span><strong>${dia.getDate()}</strong><span>${dia.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</span></div>`}
+    </section>
     ${resumen.length ? h`<div class="p-resumen">${resumen.map((x) => h`<div><strong>${x.hora}</strong><span>${x.actividad}</span></div>`)}</div>` : ''}
     ${sec('Recinto', kv([['Nombre', ev.venue?.nombre], ['Dirección', ev.venue?.direccion], ['Descarga', ev.venue?.descarga], ['Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''], ['Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''], ['Personal de carga', ev.venue?.personalCarga],
       ['Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')],
@@ -142,7 +159,7 @@ function htmlHoja(ev) {
     ${ev.prensa ? sec('Prensa y promoción', h`<p class="pre">${ev.prensa}</p>`) : ''}
     ${Object.values(ev.emergencias || {}).some(Boolean) ? sec('Seguridad y emergencias', tabla([fila('Emergencias', '112'), fila('Hospital / urgencias', ev.emergencias.hospital), fila('Responsable de seguridad', ev.emergencias.responsable), fila('Evacuación', ev.emergencias.notas)])) : ''}
     ${ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : ''}
-    <footer class="p-foot">${aj.nombre}${aj.contacto ? ' · ' + aj.contacto : ''} · Hoja generada con Stage Pilot</footer>
+    <footer class="p-foot p2-pie"><span>${mh.nombre || aj.nombre}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>Stage Pilot</span></footer>
   </div>`;
 }
 

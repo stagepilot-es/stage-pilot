@@ -138,7 +138,7 @@ async def main():
         # Impresión con logo de banda
         await pg.goto(APP + '#/evento/e4'); await pg.wait_for_selector('[data-acc="imprimir"]')
         await pg.evaluate("window.print = () => {}"); await pg.click('[data-acc="imprimir"]'); await pg.wait_for_timeout(500)
-        src = await pg.evaluate("document.querySelector('#print .p-logo')?.getAttribute('src') || ''")
+        src = await pg.evaluate("document.querySelector('#print .p2-banda img, #print .p-logo')?.getAttribute('src') || ''")
         ok(src.startswith('data:image/'), 'La hoja impresa lleva el logo de la banda')
         await ctx.close(); await b.close()
     print('\nERRORES:', errores if errores else 'ninguno')

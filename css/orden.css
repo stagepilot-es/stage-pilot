@@ -304,3 +304,52 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 #print .p-sub { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin: 10px 0 4px; color: #333; }
 #print .p-nota { margin: 6px 0 0; padding: 5px 8px; border-left: 3pt solid #000; background: #f4f4f4; font-size: 9.5pt; }
 @media screen { body.ver-print #print .p-kv { grid-template-columns: 1fr; } body.ver-print #print .p-resumen { flex-wrap: wrap; } body.ver-print #print .p-resumen > div { flex-basis: 30%; } }
+
+/* ---------- Hoja de ruta impresa con la imagen de la oficina (v3.16) ---------- */
+#print .p2 { --pc: #24282D; --pa: #F4C430; --pr: #F4C430; --ps: #fdf7e0; font-size: 10.5pt; line-height: 1.5; color: #1a1a1a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+#print .p2 h1, #print .p2 .p2-of-txt strong, #print .p2 .p-resumen strong, #print .p2 .p2-dia strong { font-family: 'Anton', Impact, 'Arial Narrow', sans-serif !important; font-weight: 400; letter-spacing: .01em; }
+#print .p2.p2-sobria h1, #print .p2.p2-sobria .p2-of-txt strong, #print .p2.p2-sobria .p-resumen strong, #print .p2.p2-sobria .p2-dia strong { font-family: 'Fira Sans', system-ui, sans-serif !important; font-weight: 800; letter-spacing: -.01em; }
+/* Cabecera de la oficina */
+#print .p2-of { display: flex; align-items: center; gap: 12px; background: var(--pc); color: #fff; border-radius: 6px; padding: 10px 14px; border-bottom: 4px solid var(--pa); break-inside: avoid; }
+#print .p2-of-logo { width: 44px; height: 44px; flex: none; border-radius: 6px; background: #fff; object-fit: contain; padding: 3px; }
+#print .p2-of-sin { display: grid; place-items: center; background: var(--pa); color: var(--pc); padding: 6px; }
+#print .p2-of-sin svg { width: 100%; height: 100%; }
+#print .p2-of-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+#print .p2-of-txt strong { font-size: 17pt; line-height: 1.05; color: #fff; }
+#print .p2-of-txt span { font-size: 8.5pt; opacity: .85; margin-top: 2px; }
+#print .p2-of-doc { font-size: 8pt; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--pa); white-space: nowrap; }
+/* Bloque del concierto */
+#print .p2-ev { display: flex; align-items: stretch; gap: 16px; margin: 16px 0 6px; break-inside: avoid; }
+#print .p2-ev-txt { flex: 1; min-width: 0; }
+#print .p2-eyebrow { font-size: 8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #555; }
+#print .p2 h1 { font-size: 26pt; line-height: 1.05; margin: 4px 0 6px; color: var(--pc); }
+#print .p2-fecha { font-size: 11pt; font-weight: 600; }
+#print .p2-banda { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; font-size: 10.5pt; }
+#print .p2-banda img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1.5pt solid var(--pr); }
+#print .p2-dia { flex: none; width: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2pt solid var(--pr); border-radius: 8px; padding: 6px 4px; text-transform: uppercase; }
+#print .p2-dia strong { font-size: 34pt; line-height: 1; color: var(--pc); }
+#print .p2-dia span { font-size: 8.5pt; font-weight: 700; letter-spacing: .1em; color: #444; }
+/* Resumen de horas */
+#print .p2 .p-resumen { gap: 8px; margin: 14px 0 4px; }
+#print .p2 .p-resumen > div { border: 0; border-top: 4px solid var(--pr); background: var(--ps); border-radius: 0 0 6px 6px; padding: 7px 6px 6px; }
+#print .p2 .p-resumen strong { font-size: 17pt; color: var(--pc); }
+/* Bloques: más aire */
+#print .p2 section { margin-top: 20px; }
+#print .p2 h2 { display: flex; align-items: center; gap: 8px; font-size: 9pt; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--pc); border: 0; border-bottom: 1pt solid #cfcfcf; padding: 0 0 5px; margin: 0 0 8px; }
+#print .p2 h2::before { content: ""; width: 5px; height: 14px; border-radius: 2px; background: var(--pr); flex: none; }
+#print .p2 .p-kv { column-gap: 26px; row-gap: 0; grid-auto-flow: row dense; }
+#print .p2 .p-kv > div { grid-template-columns: 36% 1fr; padding: 6px 0; border-bottom: .5pt solid #e1e1e1; }
+#print .p2 .p-kv > div.ancho { grid-column: 1 / -1; grid-template-columns: 18% 1fr; }
+#print .p2 .p-kv dt { font-size: 9pt; font-weight: 600; color: #666; }
+#print .p2 table th, #print .p2 table td { padding: 6px 8px 6px 0; border-bottom: .5pt solid #e1e1e1; }
+#print .p2 table th { color: #666; font-weight: 600; font-size: 9pt; }
+#print .p2 .p-grid th, #print .p2 .p-cartel th { background: var(--ps); color: var(--pc); padding: 6px 8px; }
+#print .p2 .p-grid td { padding: 6px 8px; }
+#print .p2 .p-horario th { width: 66px; font-size: 12pt; color: var(--pc); }
+#print .p2 .p-horario td { font-size: 10.5pt; }
+#print .p2 .p-sub { margin: 14px 0 6px; color: var(--pc); }
+#print .p2 .p-nota { border-left-color: var(--pr); background: var(--ps); margin-top: 8px; }
+#print .p2 .p-cols { gap: 0 26px; }
+#print .p2-pie { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; padding-top: 8px; border-top: 2pt solid var(--pr); font-size: 8pt; color: #555; }
+/* Vista de impresión en la demo (pantalla) */
+@media screen { body.ver-print #print .p2-ev { flex-wrap: wrap; } }

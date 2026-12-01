@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.16.0 — 02/12/2026 — Hoja de ruta impresa rediseñada con la imagen de la oficina
+- **Cabecera de la oficina arriba:** logo, nombre y contacto, con el color de su estética (Gira, Neón, Festival, Clásico, Bosque, Hielo, Directo o Minimal), su acento y su tipo de títulos (Cartel o Sobria).
+- **Bloque del concierto:** tipo de día, título grande, fecha, ciudad, la banda con su logo y la fecha destacada en un recuadro.
+- **Mucho más aire:** letra algo mayor, más espacio entre líneas y entre bloques, títulos de bloque con una barra del color de la oficina y tablas más despejadas.
+- Los datos largos (control de accesos, sonido, luces…) ocupan todo el ancho, y los cortos rellenan los huecos sin dejar celdas sueltas.
+- El resumen de horas, las cabeceras de las tablas y los avisos usan un tono suave del color de la oficina. Pie con la oficina y su contacto.
+- El color se imprime aunque el navegador tenga desactivados los «gráficos de fondo». Si el acento es muy claro (p. ej. blanco en «Minimal»), en papel se usa el color de la cabecera.
+
 ## v3.15.0 — 02/12/2026 — Hoja de ruta impresa más ordenada
 - **Resumen del día** arriba, debajo del título: las horas clave en cajas grandes (llegada, prueba, puertas, shows, curfew…), sacadas del horario.
 - **Recinto, técnica del recinto y promotor a todo el ancho, en dos columnas**: la primera página ya no deja media hoja en blanco.
