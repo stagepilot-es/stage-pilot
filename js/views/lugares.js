@@ -45,7 +45,7 @@ export function vista(params, __, main) {
         <label class="campo"><span>Cerca de una hoja de ruta</span><select id="l-ev"><option value="">— Elegir —</option>
           ${evs.map((e) => h`<option value="${e.id}" ${evSel?.id === e.id ? 'selected' : ''}>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.venue?.nombre || e.titulo} ${e.ciudad ? '(' + e.ciudad + ')' : ''}</option>`)}</select></label>
         <label class="campo"><span>Punto de referencia</span><select id="l-ref"><option value="venue">Recinto</option><option value="hotel">Hotel</option></select></label>
-        <label class="campo full"><span>…o una dirección / ciudad</span><div class="con-btn"><input id="l-dir" type="search" placeholder="p. ej. Plaza Mayor, Salamanca"><button class="btn" type="button" id="b-dir">${ico('buscar')}</button><button class="btn" type="button" id="b-gps" aria-label="Mi ubicación">${ico('ubicacion')}</button></div></label>
+        <label class="campo full"><span>…o una dirección / ciudad</span><div class="con-btn"><input id="l-dir" type="search" placeholder="p. ej. Plaza Mayor, Salamanca" data-lugar="lugar" autocomplete="off"><button class="btn" type="button" id="b-dir">${ico('buscar')}</button><button class="btn" type="button" id="b-gps" aria-label="Mi ubicación">${ico('ubicacion')}</button></div></label>
       </div>
       <p id="l-centro" class="muted">${centro ? '📍 ' + centro.texto : 'Elige una hoja de ruta, una dirección o tu ubicación.'}</p>
       <div class="chips desliza" id="l-cats">${Object.entries(CATEGORIAS).map(([k, c]) => h`<button type="button" class="chip-btn ${k === cat ? 'on' : ''}" data-cat="${k}">${c.txt}</button>`)}</div>

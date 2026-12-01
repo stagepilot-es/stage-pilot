@@ -1,5 +1,16 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.14.0 — 01/12/2026 — Buscador de direcciones y lugares en toda la app
+- **En todos los campos de direcciones y lugares** salen sugerencias de sitios reales mientras escribes:
+  - hoja de ruta: ciudad, nombre y dirección del recinto, dirección de descarga, hotel y su dirección, hospital;
+  - origen y destino de cada tramo de viaje y dirección de los lugares guardados;
+  - directorio: nombre, dirección y ciudad;
+  - Lugares cercanos y la calculadora de Viajes.
+- **Confirmación:** al elegir una sugerencia, o al salir del campo sin elegir, la app comprueba que el sitio existe. Si existe, lo confirma en verde con su nombre completo («✓ Sala Porta Caeli, Calle de Mariano de los Cobos, 47014 Valladolid…»); si no lo encuentra, avisa en amarillo. Sin conexión avisa, pero deja guardar.
+- **Relleno automático:** al elegir el recinto se completan su dirección, la ciudad y su ubicación en el mapa (si estaban vacías). Al elegir el hotel, su dirección. En el directorio, la ciudad y la ubicación.
+- Se maneja con el dedo, con el ratón y con el teclado (flechas e Intro).
+- Las sugerencias vienen de **Photon** (el buscador de OpenStreetMap para autocompletar, gratis y sin clave) y la comprobación, de OpenStreetMap. Si Photon falla, se usa OpenStreetMap.
+
 ## v3.13.0 — 01/12/2026 — Stage plot a medida, orden del rider e impresión limpia
 - **Stage plot:**
   - **Color del escenario:** se elige entre colores preparados o cualquier otro (↺ vuelve al del estilo).

@@ -20,6 +20,7 @@ import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
+import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';

@@ -57,7 +57,7 @@ export const LISTAS = {
   viajes: [
     { k: 'tipo', label: 'Tipo', type: 'select', opts: TIPOS_VIAJE, w: 'sm' },
     { k: 'fecha', label: 'Fecha', type: 'date', w: 'sm' },
-    { k: 'origen', label: 'Origen', w: 'md' }, { k: 'destino', label: 'Destino', w: 'md' },
+    { k: 'origen', label: 'Origen', w: 'md', lugar: 'lugar' }, { k: 'destino', label: 'Destino', w: 'md', lugar: 'lugar' },
     { k: 'salida', label: 'Salida', type: 'time', w: 'xs' }, { k: 'llegada', label: 'Llegada', type: 'time', w: 'xs' },
     { k: 'numero', label: 'Nº vuelo/tren', w: 'sm' }, { k: 'localizador', label: 'Localizador', w: 'sm' },
     { k: 'pasajeros', label: 'Pasajeros', w: 'md' }, { k: 'km', label: 'Km', type: 'number', w: 'xs' },
@@ -73,7 +73,7 @@ export const LISTAS = {
     { k: 'pide', label: 'Lo pide', w: 'sm' }],
   lugares: [
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'categoria', label: 'Categoría', w: 'sm' },
-    { k: 'direccion', label: 'Dirección', w: 'md' }, { k: 'url', label: 'Enlace Google Maps', type: 'url', w: 'md' }
+    { k: 'direccion', label: 'Dirección', w: 'md', lugar: 'direccion' }, { k: 'url', label: 'Enlace Google Maps', type: 'url', w: 'md' }
   ],
   gastos: [{ k: 'concepto', label: 'Concepto', w: 'lg' }, { k: 'importe', label: 'Importe €', type: 'number', w: 'sm' }],
   miembros: [

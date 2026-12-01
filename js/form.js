@@ -3,14 +3,17 @@ import { h, $$, uid } from './util.js';
 import { LISTAS } from './catalogos.js';
 
 // Campo simple. name admite rutas tipo "venue.nombre"
-export function campo(label, name, valor = '', { type = 'text', opts = null, full = false, rows = 3, ph = '', attrs = '' } = {}) {
+export function campo(label, name, valor = '', { type = 'text', opts = null, full = false, rows = 3, ph = '', attrs = '', lugar = '', rellena = null } = {}) {
   let control;
   if (type === 'select') {
     control = h`<select name="${name}">${Object.entries(opts).map(([k, v]) => h`<option value="${k}" ${String(valor) === k ? 'selected' : ''}>${v}</option>`)}</select>`;
   } else if (type === 'textarea') {
     control = h`<textarea name="${name}" rows="${rows}" placeholder="${ph}">${valor}</textarea>`;
   } else {
-    control = h`<input name="${name}" type="${type}" value="${valor}" placeholder="${ph}" ${type === 'number' ? 'inputmode=decimal step=any' : ''} ${type === 'tel' ? 'inputmode=tel' : ''} autocomplete="off">`;
+    // lugar: buscador de direcciones (ver buscalugar.js); rellena: otros campos que se completan al elegir
+    control = lugar
+      ? h`<input name="${name}" type="text" value="${valor}" placeholder="${ph}" autocomplete="off" data-lugar="${lugar}" data-lugar-rellena="${JSON.stringify(rellena || {})}">`
+      : h`<input name="${name}" type="${type}" value="${valor}" placeholder="${ph}" ${type === 'number' ? 'inputmode=decimal step=any' : ''} ${type === 'tel' ? 'inputmode=tel' : ''} autocomplete="off">`;
   }
   return h`<label class="campo ${full ? 'full' : ''}"><span>${label}</span>${control}</label>`;
 }
@@ -23,6 +26,7 @@ function filaLista(key, item = {}) {
       if (f.type === 'hidden') return h`<input type="hidden" data-f="${f.k}" value="${v || uid()}">`;
       const control = f.type === 'select'
         ? h`<select data-f="${f.k}">${Object.entries(f.opts).map(([k, t]) => h`<option value="${k}" ${String(v) === k ? 'selected' : ''}>${t}</option>`)}</select>`
+        : f.lugar ? h`<input data-f="${f.k}" type="text" value="${v}" autocomplete="off" data-lugar="${f.lugar}">`
         : h`<input data-f="${f.k}" type="${f.type || 'text'}" value="${v}" ${f.type === 'number' ? 'inputmode=decimal step=any' : ''} autocomplete="off">`;
       return h`<label class="lf w-${f.w || 'md'}"><span>${f.label}</span>${control}</label>`;
     })}</div>

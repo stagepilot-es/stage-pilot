@@ -134,9 +134,9 @@ export function editar(id, params = {}, main = $('#vista')) {
     <form id="f-dir" class="form" novalidate>
       <fieldset><legend>Datos</legend><div class="campos">
         ${campo('Tipo', 'categoria', f.categoria || 'otro', { type: 'select', opts: CAT_DIR_UNO })}
-        ${campo('Nombre *', 'nombre', f.nombre, { full: true })}
-        ${campo('Dirección', 'direccion', f.direccion, { full: true })}
-        ${campo('Ciudad', 'ciudad', f.ciudad)}
+        ${campo('Nombre *', 'nombre', f.nombre, { full: true , lugar: 'sitio', rellena: { direccion: 'direccion', ciudad: 'ciudad', lat: 'lat', lng: 'lng' } })}
+        ${campo('Dirección', 'direccion', f.direccion, { full: true , lugar: 'direccion', rellena: { ciudad: 'ciudad', lat: 'lat', lng: 'lng' } })}
+        ${campo('Ciudad', 'ciudad', f.ciudad, { lugar: 'ciudad' })}
         ${campo('Persona de contacto', 'contacto', f.contacto)}
         ${campo('Teléfono', 'telefono', f.telefono, { type: 'tel' })}
         ${campo('Email', 'email', f.email, { type: 'email' })}

@@ -23,7 +23,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.13.0)
+## Qué incluye (v3.14.0)
+- **Buscador de direcciones y lugares** en todos los campos de dirección: sugerencias reales, confirmación de que existen y relleno de dirección, ciudad y mapa.
 - **Stage plot a medida** (color del escenario, número de leyenda propio, etiquetas que giran), **orden de los apartados del rider** e **impresión sin la dirección ni la fecha del navegador**.
 - **Oficina protagonista**: cabecera con su logo y nombre, portada y cabecera grande en Bandas y Hojas. **Ticks marcables a mano** en todos los bloques.
 - **Stage plot como plano técnico** (cotas, orientación desde el público, escala, leyenda) y **medidas recomendadas** en cada subida de archivo.

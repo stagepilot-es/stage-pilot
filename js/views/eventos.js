@@ -326,18 +326,18 @@ export async function editar(id, params = {}, main = $('#vista')) {
         <label class="campo"><span>Banda *</span><select name="grupoId"><option value="">— Elegir banda —</option>${bandasSel.map((g) => h`<option value="${g.id}" ${ev.grupoId === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select></label>
         ${campo('Título', 'titulo', ev.titulo, { ph: 'p. ej. Gira 2026 — Sala X', full: true })}
         ${campo('Fecha *', 'fecha', ev.fecha, { type: 'date' })}
-        ${campo('Ciudad', 'ciudad', ev.ciudad)}
+        ${campo('Ciudad', 'ciudad', ev.ciudad, { lugar: 'ciudad' })}
         ${campo('Tipo de día', 'tipo', ev.tipo, { type: 'select', opts: TIPOS_DIA })}
         ${campo('Estado', 'estado', ev.estado, { type: 'select', opts: ESTADOS })}
       </div>
       <p class="muted mini">Solo los miembros de la banda elegida (y su oficina) verán esta hoja de ruta. Para un festival con varias bandas, crea la hoja en una y usa «Duplicar» para las demás.</p></fieldset>
       <fieldset><legend>Recinto</legend><div class="campos">
-        ${campo('Nombre del recinto', 'venue.nombre', v.nombre)}
-        ${campo('Dirección', 'venue.direccion', v.direccion, { full: true })}
+        ${campo('Nombre del recinto', 'venue.nombre', v.nombre, { lugar: 'sitio', rellena: { direccion: 'venue.direccion', ciudad: 'ciudad', lat: 'venue.lat', lng: 'venue.lng' } })}
+        ${campo('Dirección', 'venue.direccion', v.direccion, { full: true , lugar: 'direccion', rellena: { ciudad: 'ciudad', lat: 'venue.lat', lng: 'venue.lng' } })}
         ${campo('Aforo', 'venue.aforo', v.aforo)}
         ${campo('Contacto del recinto', 'venue.contacto', v.contacto)}
         ${campo('Carga / descarga', 'venue.carga', v.carga, { ph: 'Muelle, horario, altura…' })}
-        ${campo('Dirección de descarga', 'venue.descarga', v.descarga, { ph: 'Si no es la misma que la del recinto' })}
+        ${campo('Dirección de descarga', 'venue.descarga', v.descarga, { ph: 'Si no es la misma que la del recinto' , lugar: 'direccion' })}
         ${campo('Parking', 'venue.parking', v.parking)}
         ${campo('Wifi', 'venue.wifi', v.wifi)}
         ${campo('Tipo de recinto', 'venue.tipo', v.tipo || '', { type: 'select', opts: TIPOS_RECINTO })}
@@ -392,7 +392,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
         <p class="muted">Consejo: calcula kilómetros y tiempos en «Viajes» y añade el tramo desde allí, o importa vuelos y trenes desde Gmail.</p></fieldset>
 
       <fieldset><legend>Hotel</legend><div class="campos">
-        ${campo('Hotel', 'hotel.nombre', ho.nombre)}${campo('Dirección', 'hotel.direccion', ho.direccion, { full: true })}
+        ${campo('Hotel', 'hotel.nombre', ho.nombre, { lugar: 'sitio', rellena: { direccion: 'hotel.direccion' } })}${campo('Dirección', 'hotel.direccion', ho.direccion, { full: true , lugar: 'direccion' })}
         ${campo('Teléfono', 'hotel.telefono', ho.telefono, { type: 'tel' })}${campo('Localizador', 'hotel.localizador', ho.localizador)}
         ${campo('Check-in', 'hotel.checkin', ho.checkin, { ph: 'p. ej. 14:00' })}${campo('Check-out', 'hotel.checkout', ho.checkout, { ph: 'p. ej. 12:00' })}
         ${campo('Web', 'hotel.web', ho.web, { type: 'url' })}${campo('Precio', 'hotel.precio', ho.precio, { ph: 'p. ej. 210 €' })}
@@ -436,7 +436,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
       <fieldset><legend>Documentos</legend>${listaEd('documentos', ev.documentos || [], '+ Añadir documento')}<p class="muted mini">Enlaces a Drive, Dropbox… (contrato, setlist, plano, acreditaciones). Los ve la banda.</p></fieldset>
       <fieldset><legend>Prensa y promoción</legend>${campo('Entrevistas, meet & greet, firmas, fotos…', 'prensa', ev.prensa, { type: 'textarea', full: true, rows: 3, ph: 'p. ej. 18:00 entrevista Radio 3 en camerino (15 min)' })}</fieldset>
       <fieldset><legend>Seguridad y emergencias</legend><div class="campos">
-        ${campo('Hospital o urgencias más cercano', 'emergencias.hospital', ev.emergencias?.hospital, { full: true, ph: 'Nombre y dirección' })}
+        ${campo('Hospital o urgencias más cercano', 'emergencias.hospital', ev.emergencias?.hospital, { full: true, ph: 'Nombre y dirección' , lugar: 'sitio' })}
         ${campo('Responsable de seguridad del recinto', 'emergencias.responsable', ev.emergencias?.responsable, { ph: 'Nombre y teléfono' })}
         ${campo('Plan de evacuación / punto de encuentro', 'emergencias.notas', ev.emergencias?.notas, { full: true, ph: 'Salidas, extintores, punto de encuentro…' })}
       </div><p class="muted mini">En caso de emergencia, llama al 112.</p></fieldset>

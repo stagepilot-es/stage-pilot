@@ -269,3 +269,17 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .sp-color-libre { position: relative; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) !important; }
 .sp-color-libre input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; border: 0; min-height: 0; }
 .sp-etq { display: block; font-size: .8rem; color: var(--txt-2); margin-bottom: 4px; }
+
+/* ---------- Buscador de direcciones y lugares (v3.14) ---------- */
+.lugar-sug { position: fixed; z-index: 9800; max-height: 300px; overflow-y: auto; background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio-s); box-shadow: 0 12px 32px rgba(0,0,0,.22); }
+.lugar-sug button { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--txt); font: inherit; cursor: pointer; }
+.lugar-sug button:last-child { border-bottom: 0; }
+.lugar-sug button:hover, .lugar-sug button.on { background: var(--card-2); }
+.lugar-sug button strong { font-size: .9rem; font-weight: 600; }
+.lugar-sug button span { font-size: .76rem; color: var(--txt-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lugar-sug p { margin: 0; padding: 10px 12px; font-size: .85rem; color: var(--txt-2); }
+.lugar-ok { display: block; font-size: .78rem; line-height: 1.3; margin-top: 3px; color: var(--txt-3); overflow-wrap: anywhere; }
+.lugar-ok:empty { display: none; }
+.lugar-ok.si { color: var(--ok); }
+.lugar-ok.no { color: var(--aviso); font-weight: 500; }
+.lf .lugar-ok { font-size: .72rem; }

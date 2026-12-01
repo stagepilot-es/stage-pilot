@@ -14,7 +14,7 @@ const sinTildes = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u03
 function geoDemo(texto) {
   const t = sinTildes(texto);
   return Object.entries(CIUDADES).filter(([c]) => t.includes(c) || c.startsWith(t.trim()))
-    .map(([c, [lat, lng]]) => { const n = c.replace(/\b\w/g, (l) => l.toUpperCase()); return { nombre: `${n}, España (demo)`, corto: n, lat, lng }; });
+    .map(([c, [lat, lng]]) => { const n = c.replace(/\b\w/g, (l) => l.toUpperCase()); return { nombre: `${n}, España (demo)`, corto: n, sitio: '', calle: '', ciudad: n, cp: '', lat, lng }; });
 }
 function lugaresDemo(lat, lng, cat) {
   const nombres = { restaurantes: ['Mesón El Cordero', 'La Tasca de Pepe', 'Pizzería Nápoles', 'Asador Duero'], cafeterias: ['Café Central', 'La Tostadora'], bares: ['Bar La Sepia', 'El Garito'],
@@ -42,8 +42,33 @@ export async function geocodificar(texto, limite = 5) {
   const r = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('Buscador de direcciones no disponible (' + r.status + ')');
   const j = await r.json();
-  return j.map((x) => ({ nombre: x.display_name, corto: nombreCorto(x), lat: +x.lat, lng: +x.lon }));
+  return j.map((x) => { const a = x.address || {}; return { nombre: x.display_name, corto: nombreCorto(x), sitio: x.name || '', calle: [a.road, a.house_number].filter(Boolean).join(' '), ciudad: a.city || a.town || a.village || a.municipality || '', cp: a.postcode || '', lat: +x.lat, lng: +x.lon }; });
 }
+// Sugerencias mientras se escribe (Photon, el buscador de OpenStreetMap pensado para autocompletar; gratis y sin clave).
+// Nominatim no permite autocompletar, así que se usa solo para confirmar. Si Photon falla, se recurre a Nominatim.
+let ctrlFoton = null;
+export async function buscarLugares(texto, limite = 6) {
+  const q = (texto || '').trim();
+  if (q.length < 3) return [];
+  if (DEMO) return geoDemo(q).slice(0, limite);
+  ctrlFoton?.abort(); ctrlFoton = new AbortController();
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${limite}&lat=40.4&lon=-3.7`, { signal: ctrlFoton.signal });
+    if (!r.ok) throw new Error('Photon ' + r.status);
+    const j = await r.json();
+    return (j.features || []).map((f) => {
+      const p = f.properties || {}, [lng, lat] = f.geometry?.coordinates || [];
+      const calle = [p.street, p.housenumber].filter(Boolean).join(' ');
+      const ciudad = p.city || p.town || p.village || p.district || p.county || '';
+      const partes = [p.name, calle, [p.postcode, ciudad].filter(Boolean).join(' '), p.state, p.country].filter((x, i, a) => x && a.indexOf(x) === i);
+      return { nombre: partes.join(', '), corto: [p.name || calle, ciudad].filter((x, i, a) => x && a.indexOf(x) === i).join(', '), sitio: p.name || '', calle, ciudad, cp: p.postcode || '', lat: +lat, lng: +lng };
+    }).filter((x) => x.nombre && isFinite(x.lat));
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;
+    return geocodificar(q, limite);
+  }
+}
+
 function nombreCorto(x) {
   const a = x.address || {};
   const lugar = a.city || a.town || a.village || a.municipality || a.county || '';

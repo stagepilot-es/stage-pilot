@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, modal, debounce, fmtDuracion, fmtEuro, fmtNum
 import { ico } from '../iconos.js';
 import { state, enVistaLector, editaOf, puedeEditarAlgo, eventosVisibles, puedeEditar, actualizarEvento, guardarRuta, borrarRuta } from '../db.js';
 const puedeRutas = () => !enVistaLector() && editaOf(state.vista);
-import { geocodificar, ruta, gmapsRuta } from '../geo.js';
+import { geocodificar, ruta, gmapsRuta, buscarLugares } from '../geo.js';
 import { DEFAULTS } from '../config.js';
 import { recursosDe } from './recursos.js';
 const FACTOR_TIPO = { coche: 1, furgoneta: 1.15, remolque: 1.25, camion: 1.35, autobus: 1.35, otro: 1.15 };
@@ -88,7 +88,7 @@ function pintarPuntos() {
       const q = input.value.trim();
       if (q.length < 3) { sug.hidden = true; return; }
       try {
-        const res = await geocodificar(q);
+        const res = await buscarLugares(q);
         if (input.value.trim() !== q || puntos[i]?.lat) return;
         setHTML(sug, res.length ? res.map((r, k) => h`<button type="button" data-k="${k}">${r.nombre}</button>`) : h`<p class="muted">Sin resultados</p>`);
         sug.hidden = false;
