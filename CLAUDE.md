@@ -12,6 +12,17 @@ Dueño y administrador: **Guille** (martinezmartinguillermo@gmail.com). Habla co
 - Tras **cada** cambio: revisar, probar, subir a GitHub, actualizar **CAMBIOS.md**, **README.md** y **PROMPT_MT.md**, y la guía (doc de Claude) si cambia algo visible.
 - Explicar al final qué se ha hecho, qué debe hacer él (p. ej. «cierra y abre la app») y lo que no se pudo hacer.
 
+## Modo ahorro (lo pidió Guille: gastar menos sin perder calidad)
+- **Pruebas a medida**: `node --check` siempre; después solo las baterías de lo que se ha tocado (`scripts/test.sh v34`). La batería completa solo antes de publicar cambios grandes, de reglas, de `db.js`/`util.js`/`app.js` o cada 3–4 versiones.
+- **Capturas solo si cambia el aspecto**, a escala reducida y de la zona afectada; nunca páginas enteras «por si acaso».
+- **Leer lo justo**: `grep -n` y rangos de líneas; no volcar archivos enteros ni salidas largas (filtra con `grep`/`tail`).
+- **Documentación**: CAMBIOS.md en cada versión (corto). README, PROMPT_MT y la guía escrita solo cuando cambia una función visible, en una sola pasada.
+- **Demo (artefacto)**: republicarla solo cuando Guille vaya a mirarla o al cerrar una tanda de cambios, no en cada arreglo.
+- **Reglas de Firestore**: publicarlas solo si han cambiado. Con el complemento de Firebase disponible, usarlo en vez de la consola en el navegador.
+- **Agrupar**: varios cambios pequeños en una sola versión, un commit y una publicación.
+- **Respuestas cortas**: qué está hecho, qué tiene que hacer Guille y qué no se pudo. Sin repetir listas largas de lo que ya sabe.
+- Nunca se ahorra en: escapar datos, reglas de seguridad, comprobar sintaxis, probar lo que se toca y comprobar el resultado antes de decir que está hecho.
+
 ## Pila técnica
 - JavaScript ES modules sin compilación, HTML/CSS a mano. `index.html` → `js/inicio.js` (clásico) → `js/app.js` (rutas `#/…`).
 - Firebase 10.14.1 desde gstatic: Auth (Google), Firestore (`persistentLocalCache`), Cloud Messaging. Proyecto `stage-pilot-91387` (eur3).
