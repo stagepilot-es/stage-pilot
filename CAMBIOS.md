@@ -1,5 +1,37 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.0.0 — 01/12/2026 — Preproducción, autorrelleno, riders con stage plot y permisos por persona
+- **Preproducción (solo la oficina):** cada evento tiene dos pestañas, *Preproducción* (primero) y *Hoja de ruta*.
+  - Checklist por fases (contratación, técnica, logística y viaje, hospitality, promoción y venta, día del show y cierre), con 29 tareas de plantilla.
+  - Cada tarea tiene responsable, fecha límite (en rojo si se pasa) y notas.
+  - Sustituye al antiguo *advance*: las tareas que ya existían aparecen en «General», y un botón añade las que faltan de la plantilla. El avance se sigue viendo en la lista de hojas.
+- **Autorrelleno de hojas de ruta:**
+  - En el formulario hay un desplegable *Pegar texto o correo*. Reconoce líneas «Etiqueta: valor» y horarios («Prueba de sonido: 17:30 – 18:15» o «21:00 Puertas»).
+  - Propone a qué campo va cada dato. Tú corriges y aplicas.
+  - **Aprende:** cada corrección se guarda en la oficina y la próxima vez se asigna sola (marcada como «aprendido»).
+  - Cada oficina configura sus **buzones** (booking, producción…) y una búsqueda habitual. En *Autocompletar con Gmail* se elige el buzón (solo lectura, pidiendo entrar en ese buzón) y un botón abre la hoja con el correo ya analizado.
+- **Riders:** repositorio en *Más → Riders* y en la ficha de cada banda.
+  - Secciones libres (renombrar, ordenar, añadir y quitar) con una plantilla basada en un rider real de gira: audio, F.O.H., monitores/IEM, luces, escenario, requisitos especiales, hospitality, alojamiento y parking.
+  - Tiempos de montaje, prueba y show.
+  - Lista de canales: se puede pegar desde Excel.
+  - **Stage plot** dibujado a mano: paleta de elementos, arrastrar con ratón o dedo, girar, cambiar de tamaño, nombrar, y medidas del escenario.
+  - Miembros, contactos y **PDF original adjunto** (hasta 5 MB).
+  - Vista para imprimir con la marca de la banda. Se vincula un rider a cada hoja de ruta.
+- **Permisos por persona:** la oficina decide para cada miembro de banda, por separado, si puede:
+  - crear y editar hojas,
+  - editar la ficha de la banda,
+  - crear y editar riders,
+  - ver los datos económicos compartidos.
+  El rol (lector o editor) es el punto de partida. Todo se comprueba también en las reglas del servidor y queda en el registro de actividad.
+- **Hoja de ruta ampliada** (comparada con una hoja real de gira, sin quitar nada):
+  - hora de fin y duración en el horario;
+  - cartel con citación, prueba y concierto de cada banda, y técnicos y mesas propios o locales;
+  - recinto: tipo, dirección de descarga, personal de carga, acceso al escenario, medidas, clearance, telón y control de accesos;
+  - hotel: reserva, precio y pago, recepción, desayuno, parking y trayecto;
+  - entradas y acreditaciones;
+  - hospitality.
+- **Revisión:** 31 pruebas nuevas, 7 pruebas actualizadas y todas las anteriores repetidas, en verde.
+
 ## v2.9.0 — 01/12/2026 — Seguridad, permisos económicos para bandas y simulación
 - **Menú nuevo:** Bandas, Hojas, Viajes, Directorio, Lugares y Más. Los miembros de banda ven Mi banda, Hojas, Viajes, Lugares y Más.
 - **Datos económicos para la banda:** por defecto la banda no ve nada de dinero. El responsable marca en cada banda qué ve: caché, entradas vendidas, precio, % de taquilla, taquilla, merchandising, gastos, resultado o condiciones. La banda recibe una copia solo con esos campos y nunca puede leer las finanzas completas (protegido por las reglas). Solo el responsable o el administrador cambian estos permisos.

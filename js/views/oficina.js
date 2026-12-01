@@ -6,7 +6,8 @@ import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
-import { state, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
+import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
+import { state, editaOf, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
   responsable: 'Todo en la oficina + añadir compañeros y cambiar sus roles',
@@ -81,6 +82,13 @@ export function vista(_, __, main) {
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', titulo: 'Logo y estética' })}
       <button class="btn primary sm" type="button" id="b-guardar-marca">${ico('guardar')} Guardar imagen y estética</button>
     </section>` : ''}
+    ${editaOf(of.id) ? h`<section class="caja" id="autorrelleno-of"><h2>Autorrelleno de hojas de ruta</h2>
+      <p class="muted mini">Buzones de la oficina (booking, producción…) que se podrán leer en «Autocompletar con Gmail», siempre con permiso de <strong>solo lectura</strong> y pidiendo entrar en cada buzón. No se guarda ninguna contraseña ni correo.</p>
+      <label class="campo full"><span>Buzones (uno por línea, máx. 10)</span><textarea id="ar-correos" rows="3" placeholder="booking@tuoficina.com&#10;produccion@tuoficina.com"></textarea></label>
+      <label class="campo full"><span>Búsqueda habitual en Gmail</span><input id="ar-busqueda" placeholder='p. ej. from:(promotor.com OR sala.es) newer_than:60d'></label>
+      <p class="mini" id="ar-aprendido">Cargando lo aprendido…</p>
+      <div class="fila-btn"><button class="btn primary sm" type="button" id="ar-guardar">${ico('guardar')} Guardar</button>
+        <button class="btn sm ghost danger" type="button" id="ar-olvidar">Olvidar lo aprendido</button></div></section>` : ''}
     <section class="caja"><h2>Cómo dar acceso a una banda</h2>
       <ol class="simple"><li>Ve a <a href="#/grupos">Bandas</a> y abre la banda.</li><li>Pulsa <strong>Enlace de invitación</strong> → <strong>Enviar</strong> (WhatsApp, correo…).</li>
       <li>Cada miembro abre el enlace y entra con su cuenta de Google: queda unido a esa banda como <strong>lector</strong>. Desde la banda puedes hacerle <strong>Editor de banda</strong>.</li></ol>
@@ -137,6 +145,26 @@ export function vista(_, __, main) {
     try { await guardarOficina(of.id, { nombre, contacto: $('#o-contacto').value.trim(), placesKey: $('#o-key').value.trim() }); toast('Oficina guardada'); }
     catch (er) { toast(er.message, 'error'); }
   });
+  if ($('#autorrelleno-of')) {
+    const pintarAr = (aj) => {
+      if (!$('#ar-correos')) return;
+      $('#ar-correos').value = $('#ar-correos').defaultValue = (aj.correos || []).join('\n'); $('#ar-busqueda').value = $('#ar-busqueda').defaultValue = aj.busqueda || '';
+      const n = Object.keys(aj.mapa || {}).length;
+      setHTML($('#ar-aprendido'), n ? h`La oficina ya reconoce <strong>${n}</strong> etiquetas aprendidas de los textos pegados (p. ej. ${Object.keys(aj.mapa).slice(0, 4).map((k) => `«${k}»`).join(', ')}).` : h`<span class="muted">Aún no ha aprendido nada: se aprende al usar «Pegar texto o correo» en las hojas de ruta.</span>`);
+    };
+    leerAjustes(of.id).then(pintarAr);
+    $('#ar-guardar').onclick = async () => {
+      const correos = [...new Set($('#ar-correos').value.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+      const malos = correos.filter((c) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c));
+      if (malos.length) return toast('Revisa: ' + malos.join(', '), 'error');
+      if (correos.length > 10) return toast('Máximo 10 buzones', 'error');
+      try { await guardarAjustes(of.id, { correos, busqueda: $('#ar-busqueda').value.trim().slice(0, 500) }); toast('Autorrelleno guardado'); } catch (er) { toast(er.message, 'error'); }
+    };
+    $('#ar-olvidar').onclick = async () => {
+      if (!await confirmar('Olvidar lo aprendido', 'La oficina dejará de reconocer las etiquetas aprendidas (el diccionario básico sigue funcionando).', 'Olvidar', 'danger')) return;
+      try { await guardarAjustes(of.id, { mapa: {} }); Object.keys(localStorage).filter((k) => k === 'mt.aprendido.' + of.id).forEach((k) => localStorage.removeItem(k)); pintarAr(await leerAjustes(of.id)); toast('Olvidado'); } catch (er) { toast(er.message, 'error'); }
+    };
+  }
   const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '' }) : null;
   $('#b-guardar-marca')?.addEventListener('click', async (e) => {
     const v = leerMarca(); e.target.closest('button').disabled = true;

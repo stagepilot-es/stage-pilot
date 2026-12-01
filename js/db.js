@@ -53,6 +53,7 @@ export const state = {
   staffDe: [],             // oids donde es personal de oficina
   rolIdx: {},              // oid -> rol según el índice (hasta que carga la lista de personal)
   rolBanda: {},            // gid -> 'lector' | 'editor' (rol propio en bandas donde es miembro)
+  permBanda: {},           // gid -> { rol, permisos } (mi ficha de miembro en cada banda)
   bandasLector: [],        // ["oid/gid"] a las que se ha unido
   oficinas: {},            // oid -> oficina (solo las que gestiona)
   staff: {},               // oid -> [ {id: email, ...} ]
@@ -82,13 +83,24 @@ export function rolOficina(oid) {
 export const veOficina = (oid) => state.esSuper || state.staffDe.includes(oid);
 export const editaOf = (oid) => ['admin', 'responsable', 'editor'].includes(rolOficina(oid));
 export const respOf = (oid) => ['admin', 'responsable'].includes(rolOficina(oid));
-export const editaBanda = (oid, gid) => editaOf(oid) || state.rolBanda[gid] === 'editor';
+// Permisos individuales de cada miembro de banda (los decide la oficina persona a persona).
+// Si no hay permisos guardados, valen los del rol: lector = solo ver; editor = hojas, ficha y riders.
+export const PERMISOS_BANDA = {
+  hojas: 'Crear y editar hojas de ruta',
+  banda: 'Editar la ficha de la banda (datos, logo, estética)',
+  riders: 'Crear y editar riders y stage plots',
+  economia: 'Ver los datos económicos que comparte la oficina'
+};
+export function permisosPorRol(rol) { const ed = rol === 'editor'; return { hojas: ed, banda: ed, riders: ed, economia: true }; }
+export function permisosDe(m) { return { ...permisosPorRol(m?.rol || 'lector'), ...(m?.permisos || {}) }; }
+export const permisoBanda = (oid, gid, p) => editaOf(oid) || !!(state.permBanda[gid] && permisosDe(state.permBanda[gid])[p]);
+export const editaBanda = (oid, gid) => permisoBanda(oid, gid, 'banda');
 export const esStaffDe = veOficina;
 export const esStaff = () => state.esSuper || state.staffDe.length > 0;
 // Para eventos (oficinaId + grupoId) y para bandas (oficinaId + id)
-export const puedeEditar = (item) => !!item && editaBanda(item.oficinaId, item.grupoId || item.id);
+export const puedeEditar = (item) => !!item && (item.grupoId ? permisoBanda(item.oficinaId, item.grupoId, 'hojas') : editaBanda(item.oficinaId, item.id));
 export const gestiona = (item) => !!item && editaOf(item.oficinaId);          // finanzas, enlaces, miembros, borrar bandas
-export const puedeEditarAlgo = () => esStaff() || Object.values(state.rolBanda).includes('editor');
+export const puedeEditarAlgo = () => esStaff() || Object.keys(state.permBanda).some((g) => permisosDe(state.permBanda[g]).hojas);
 export const enVistaLector = () => state.vista === '__lector';
 // Lo que se ve en pantalla según la oficina activa
 export function gruposVisibles() {
@@ -181,21 +193,35 @@ export async function darmeDeBaja() {
 }
 
 // Token de Gmail (solo lectura). Se pide al usuario y se guarda SOLO en memoria.
-let gmailToken = null, gmailExpira = 0;
-export async function tokenGmail(forzar = false) {
+// Gmail de solo lectura. Con «cuenta» distinta de la tuya (el buzón de la oficina) se abre una sesión
+// aparte, solo para pedir el permiso: no cambia tu sesión en la app y el permiso no se guarda en ningún sitio.
+const tokensGmail = {};
+let appGmail = null;
+export async function tokenGmail(forzar = false, cuenta = '') {
   if (DEMO) return 'demo';
-  if (!forzar && gmailToken && Date.now() < gmailExpira) return gmailToken;
-  const p = proveedor();
+  const clave = (cuenta || state.email).toLowerCase();
+  const t = tokensGmail[clave];
+  if (!forzar && t && Date.now() < t.expira) return t.token;
+  const p = new A.GoogleAuthProvider();
   p.addScope('https://www.googleapis.com/auth/gmail.readonly');
-  p.setCustomParameters({ login_hint: state.email, prompt: 'consent' });
-  const res = await A.reauthenticateWithPopup(auth.currentUser, p);
+  p.setCustomParameters({ login_hint: clave, prompt: 'consent' });
+  let res;
+  if (clave === state.email) res = await A.reauthenticateWithPopup(auth.currentUser, p);
+  else {
+    appGmail ||= initializeApp(firebaseConfig, 'gmail-oficina');
+    const authG = A.getAuth(appGmail);
+    await A.setPersistence(authG, A.inMemoryPersistence).catch(() => {});
+    res = await A.signInWithPopup(authG, p);
+    const real = res.user?.email?.toLowerCase();
+    A.signOut(authG).catch(() => {});
+    if (real !== clave) throw new Error(`Has elegido ${real}, no ${clave}. Vuelve a intentarlo con la cuenta correcta.`);
+  }
   const cred = A.GoogleAuthProvider.credentialFromResult(res);
   if (!cred?.accessToken) throw new Error('Google no devolvió permiso de Gmail');
-  gmailToken = cred.accessToken;
-  gmailExpira = Date.now() + 55 * 60 * 1000;
-  return gmailToken;
+  tokensGmail[clave] = { token: cred.accessToken, expira: Date.now() + 55 * 60 * 1000 };
+  return cred.accessToken;
 }
-export function olvidarGmail() { gmailToken = null; gmailExpira = 0; }
+export function olvidarGmail() { Object.keys(tokensGmail).forEach((k) => delete tokensGmail[k]); }
 
 // ---------- Invitación pendiente (enlace abierto antes de iniciar sesión) ----------
 export const invitacionPendiente = () => store.get('invitacion', null);
@@ -215,7 +241,7 @@ export function iniciar(onAuth) {
   A.onAuthStateChanged(auth, async (user) => {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
-    Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, bandasLector: [], directorio: {},
+    Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
       oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
@@ -263,7 +289,7 @@ function suscribirEventos(oid, gid) {
   }, (e) => { err('eventos ' + gid)(e); state.listo = true; emit('eventos'); }));
 }
 function quitarBanda(gid) {
-  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); delete state.rolBanda[gid];
+  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); delete state.rolBanda[gid]; delete state.permBanda[gid];
   delete eventosPor[gid]; delete state.grupos[gid]; juntarEventos();
 }
 
@@ -314,7 +340,9 @@ function suscribir() {
     const [oid, gid] = k.split('/');
     if (esStaffDe(oid)) return;
     sub('r:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', state.email), (s) => {
-      state.rolBanda[gid] = s.exists() ? (s.data().rol || 'lector') : null; emit('roles');
+      state.rolBanda[gid] = s.exists() ? (s.data().rol || 'lector') : null;
+      if (s.exists()) state.permBanda[gid] = { rol: s.data().rol || 'lector', permisos: s.data().permisos || {} }; else delete state.permBanda[gid];
+      emit('roles');
     }, () => {}));
     sub('g:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid), (s) => {
       if (s.exists()) { state.grupos[gid] = { id: gid, ...s.data(), oficinaId: oid }; suscribirEventos(oid, gid); }
@@ -484,7 +512,9 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   // Se leen las hojas de la base de datos (no solo las cargadas) para no dejar nada huérfano
   const evs = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'eventos')).catch(() => ({ docs: [] }));
   const lectores = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'lectores')).catch(() => ({ docs: [] }));
+  const riders = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'riders')).catch(() => ({ docs: [] }));
   await borrarRefs([
+    ...riders.docs.flatMap((d) => [...Array.from({ length: d.data().pdf?.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'pdf', 'p' + i)), d.ref]),
     ...evs.docs.flatMap((d) => [refFinanzas(oid, gid, d.id), refCompartido(oid, gid, d.id), F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', d.id, 'privado', 'produccion'), d.ref]),
     ...lectores.docs.map((d) => d.ref),
     F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'),
@@ -556,6 +586,13 @@ export async function miembrosBanda(g) {
 export async function cambiarRolMiembro(g, email, rol) {
   await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { rol }));
   registrar(g.oficinaId, 'rol-banda', `${email} pasa a ${ROLES_BANDA[rol] || rol} en ${g.nombre}`);
+}
+export async function guardarPermisosMiembro(g, email, permisos, rol) {
+  const limpio = Object.fromEntries(Object.keys(PERMISOS_BANDA).map((k) => [k, !!permisos[k]]));
+  const datos = { permisos: limpio }; if (rol) datos.rol = rol;
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), datos));
+  const txt = Object.entries(limpio).filter(([, v]) => v).map(([k]) => k).join(', ') || 'solo ver';
+  registrar(g.oficinaId, 'permisos-miembro', `${email} en ${g.nombre}: ${txt}`);
 }
 export async function quitarMiembro(g, email) {
   await escribir(F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)));
@@ -633,7 +670,7 @@ export async function borrarOficina(oid, alAvanzar) {
   for (const d of gs.docs) { await borrarGrupo({ id: d.id, oficinaId: oid, nombre: d.data().nombre }, { registro: false }); alAvanzar && alAvanzar(++k, gs.size); }
   const staff = await F.getDocs(F.collection(db, 'oficinas', oid, 'staff'));
   const refs = staff.docs.flatMap((d) => [d.ref, F.doc(db, 'staffIdx', `${d.id}__${oid}`)]);
-  for (const sub of ['directorio', 'vehiculos', 'material', 'rutas', 'registro']) {
+  for (const sub of ['directorio', 'vehiculos', 'material', 'rutas', 'ajustes', 'registro']) {
     const qs = await F.getDocs(F.collection(db, 'oficinas', oid, sub)).catch(() => ({ docs: [] }));
     refs.push(...qs.docs.map((d) => d.ref));
   }

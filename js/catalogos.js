@@ -7,6 +7,9 @@ export const TIPOS_DIA = {
 export const CATEGORIAS_DIR = { sala: 'Salas', festival: 'Festivales', hotel: 'Hoteles', ensayo: 'Locales de ensayo', restaurante: 'Restaurantes', otro: 'Otros' };
 export const CAT_DIR_UNO = { sala: 'Sala', festival: 'Festival', hotel: 'Hotel', ensayo: 'Local de ensayo', restaurante: 'Restaurante', otro: 'Otro' };
 export const ESTADOS = { provisional: 'Provisional', confirmado: 'Confirmado', cancelado: 'Cancelado' };
+export const TIPOS_RECINTO = { '': '—', sala: 'Sala (cerrado)', teatro: 'Teatro / auditorio', aire: 'Aire libre', festival: 'Festival', carpa: 'Carpa', pabellon: 'Pabellón', otro: 'Otro' };
+export const ACCESO_ESCENARIO = { '': '—', calle: 'A pie de calle', rampa: 'Rampa', escalones: 'Escalones', montacargas: 'Montacargas', otro: 'Otro' };
+export const PAGO_HOTEL = { '': '—', hotel: 'A pagar en el hotel', pagado: 'Pagado', oficina: 'Factura a la oficina', promotor: 'Lo paga el promotor' };
 export const TIPOS_VIAJE = { furgoneta: 'Furgoneta', coche: 'Coche', avion: 'Avión', tren: 'Tren', bus: 'Autobús', barco: 'Barco', otro: 'Otro' };
 
 // Plantilla de horario típico de concierto
@@ -37,7 +40,20 @@ export const ADVANCE_PLANTILLA = [
 
 // Campos de las listas editables de cada formulario
 export const LISTAS = {
-  horario: [{ k: 'hora', label: 'Hora', type: 'time', w: 'xs' }, { k: 'actividad', label: 'Actividad', w: 'lg' }],
+  horario: [{ k: 'hora', label: 'Hora', type: 'time', w: 'xs' }, { k: 'actividad', label: 'Actividad', w: 'lg' }, { k: 'fin', label: 'Fin', type: 'time', w: 'xs' }],
+  // Cartel: varias bandas en la misma fecha (headliner, teloneros…), con sus horarios y quién lleva cada mesa
+  cartel: [
+    { k: 'banda', label: 'Banda', w: 'md' },
+    { k: 'citacion', label: 'Citación', type: 'time', w: 'xs' }, { k: 'prueba', label: 'Prueba', type: 'time', w: 'xs' }, { k: 'finPrueba', label: 'Fin prueba', type: 'time', w: 'xs' },
+    { k: 'show', label: 'Concierto', type: 'time', w: 'xs' }, { k: 'finShow', label: 'Fin', type: 'time', w: 'xs' },
+    { k: 'paTec', label: 'P.A. técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'paMesa', label: 'P.A. mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'monTec', label: 'Monitores técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'monMesa', label: 'Monitores mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'lucTec', label: 'Luces técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'lucMesa', label: 'Luces mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'backline', label: 'Backline', w: 'md' }, { k: 'tarimas', label: 'Tarimas', w: 'sm' }
+  ],
   viajes: [
     { k: 'tipo', label: 'Tipo', type: 'select', opts: TIPOS_VIAJE, w: 'sm' },
     { k: 'fecha', label: 'Fecha', type: 'date', w: 'sm' },

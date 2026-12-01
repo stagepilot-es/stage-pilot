@@ -23,7 +23,11 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v2.9.0)
+## Qué incluye (v3.0.0)
+- **Preproducción** de cada evento (solo la oficina): checklist por fases con responsable, fecha límite y notas, en una pestaña antes de la hoja de ruta.
+- **Autorrelleno** de hojas pegando un texto o un correo, que **aprende** las etiquetas de cada oficina; buzones de la oficina para Gmail (solo lectura).
+- **Riders** por banda: secciones a medida, lista de canales, **stage plot** dibujado, contactos y PDF adjunto; se vinculan a las hojas.
+- **Permisos por persona** en cada banda: hojas, ficha, riders y economía.
 - **Seguridad y RGPD:** registro de actividad, borrado protegido, enlaces que caducan, dispositivo compartido, descargar mis datos y darse de baja.
 - **Permisos económicos:** el responsable decide qué datos de dinero ve cada banda.
 - **Simulación** para el administrador (se crea y se borra con un botón).

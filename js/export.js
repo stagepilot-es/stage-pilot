@@ -2,7 +2,10 @@
 import { imgSrc, SIMBOLO } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
-import { TIPOS_DIA, TIPOS_VIAJE } from './catalogos.js';
+import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL } from './catalogos.js';
+const dur = (a, b) => { const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const i = m(a), f = m(b); return i === null || f === null ? 0 : (f - i + 1440) % 1440; };
+const tramoT = (a, b) => (a ? `${a}${b ? '–' + b : ''}${dur(a, b) ? ` (${dur(a, b)} min)` : ''}` : '');
+const blT = (v) => (v === 'banda' ? 'Banda' : v === 'local' ? 'Local' : '—');
 
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
@@ -17,10 +20,13 @@ export function textoHoja(ev) {
   if (ev.venue?.nombre || ev.venue?.direccion) {
     L.push('', `📍 ${[ev.venue.nombre, ev.venue.direccion, ev.ciudad].filter(Boolean).join(', ')}`);
     if (ev.venue.carga) L.push(`   Carga/descarga: ${ev.venue.carga}`);
+    if (ev.venue.descarga) L.push(`   Dirección de descarga: ${ev.venue.descarga}`);
+    if (ev.venue.acceso) L.push(`   Acceso a escenario: ${ACCESO_ESCENARIO[ev.venue.acceso] || ev.venue.acceso}`);
     if (ev.venue.parking) L.push(`   Parking: ${ev.venue.parking}`);
     if (ev.venue.wifi) L.push(`   Wifi: ${ev.venue.wifi}`);
   }
-  if (ev.horario?.length) { L.push('', '⏰ HORARIO'); ev.horario.forEach((x) => L.push(`   ${x.hora || '--:--'}  ${x.actividad || ''}`)); }
+  if (ev.horario?.length) { L.push('', '⏰ HORARIO'); ev.horario.forEach((x) => L.push(`   ${x.hora || '--:--'}  ${x.actividad || ''}${x.fin ? ` → ${x.fin}${dur(x.hora, x.fin) ? ` (${dur(x.hora, x.fin)} min)` : ''}` : ''}`)); }
+  if (ev.cartel?.length) { L.push('', '🎤 CARTEL'); ev.cartel.forEach((c) => L.push(`   ${c.banda || ''}: citación ${c.citacion || '-'} · prueba ${tramoT(c.prueba, c.finPrueba) || '-'} · concierto ${tramoT(c.show, c.finShow) || '-'}`)); if (ev.cartelNotas) L.push(`   ${ev.cartelNotas}`); }
   if (ev.viajes?.length) {
     L.push('', '🚐 VIAJES');
     ev.viajes.forEach((v) => L.push(`   ${TIPOS_VIAJE[v.tipo] || v.tipo || ''}: ${v.origen || ''} → ${v.destino || ''} ${v.salida ? '· sale ' + v.salida : ''}${v.llegada ? ' · llega ' + v.llegada : ''}${v.numero ? ' · ' + v.numero : ''}${v.localizador ? ' · loc. ' + v.localizador : ''}`));
@@ -29,7 +35,11 @@ export function textoHoja(ev) {
     L.push('', `🏨 ${ev.hotel.nombre}${ev.hotel.direccion ? ', ' + ev.hotel.direccion : ''}`);
     if (ev.hotel.checkin || ev.hotel.checkout) L.push(`   Check-in ${ev.hotel.checkin || '-'} · Check-out ${ev.hotel.checkout || '-'}`);
     if (ev.hotel.localizador) L.push(`   Localizador: ${ev.hotel.localizador}`);
+    if (ev.hotel.reserva) L.push(`   A nombre de: ${ev.hotel.reserva}`);
+    if (ev.hotel.parking) L.push(`   Parking: ${ev.hotel.parking}`);
   }
+  if (ev.entradas?.anticipada || ev.entradas?.taquilla) L.push('', `🎟️ Anticipada ${ev.entradas.anticipada || '-'} · Taquilla ${ev.entradas.taquilla || '-'}${ev.entradas.vendidas ? ` · vendidas ${ev.entradas.vendidas}` : ''}`);
+  if (ev.hosp?.camerino || ev.hosp?.cena || ev.hosp?.bebida) L.push('', `🛋️ ${[ev.hosp.camerino && 'Camerino: ' + ev.hosp.camerino, ev.hosp.cena && 'Cena: ' + ev.hosp.cena, ev.hosp.bebida && 'Bebida: ' + ev.hosp.bebida].filter(Boolean).join(' · ')}`);
   if (ev.vehiculos?.length) L.push('', `🚐 ${ev.vehiculos.map((v) => [v.nombre, v.matricula].filter(Boolean).join(' ')).join(', ')}`);
   if (ev.material?.length) L.push('', '📦 Carga:', ...ev.material.map((m) => `  · ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' (' + m.flightcase + ')' : ''}`));
   if (ev.catering) L.push('', `🍽️ ${ev.catering}`);
@@ -87,17 +97,22 @@ function htmlHoja(ev) {
       </div>
     </header>
     <div class="p-cols">
-      ${sec('Recinto', tabla([fila('Nombre', ev.venue?.nombre), fila('Dirección', ev.venue?.direccion), fila('Aforo', ev.venue?.aforo), fila('Carga', ev.venue?.carga), fila('Parking', ev.venue?.parking), fila('Wifi', ev.venue?.wifi), fila('Contacto', ev.venue?.contacto)]))}
+      ${sec('Recinto', tabla([fila('Nombre', ev.venue?.nombre), fila('Dirección', ev.venue?.direccion), fila('Descarga', ev.venue?.descarga), fila('Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''), fila('Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''), fila('Personal de carga', ev.venue?.personalCarga),
+        fila('Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')), fila('Telón', ev.venue?.telon), fila('Control de accesos', ev.venue?.controlAccesos), fila('Aforo', ev.venue?.aforo), fila('Carga', ev.venue?.carga), fila('Parking', ev.venue?.parking), fila('Wifi', ev.venue?.wifi), fila('Contacto', ev.venue?.contacto)]))}
       ${sec('Promotor', tabla([fila('Nombre', ev.promotor?.nombre), fila('Teléfono', ev.promotor?.telefono), fila('Email', ev.promotor?.email)]))}
     </div>
-    ${ev.horario?.length ? sec('Horario', h`<table class="p-horario">${ev.horario.map((x) => h`<tr><th>${x.hora}</th><td>${x.actividad}</td></tr>`)}</table>`) : ''}
+    ${ev.horario?.length ? sec('Horario', h`<table class="p-horario">${ev.horario.map((x) => h`<tr><th>${x.hora}</th><td>${x.actividad}${x.fin ? ` → ${x.fin}${dur(x.hora, x.fin) ? ` (${dur(x.hora, x.fin)} min)` : ''}` : ''}</td></tr>`)}</table>`) : ''}
+    ${ev.cartel?.length ? sec('Cartel, técnicos y backline', h`<table class="p-grid"><tr><th>Banda</th><th>Citación</th><th>Prueba</th><th>Concierto</th><th>P.A. téc/mesa</th><th>Monit. téc/mesa</th><th>Luces téc/mesa</th><th>Backline</th><th>Tarimas</th></tr>
+      ${ev.cartel.map((c) => h`<tr><td>${c.banda}</td><td>${c.citacion}</td><td>${tramoT(c.prueba, c.finPrueba)}</td><td>${tramoT(c.show, c.finShow)}</td><td>${blT(c.paTec)}/${blT(c.paMesa)}</td><td>${blT(c.monTec)}/${blT(c.monMesa)}</td><td>${blT(c.lucTec)}/${blT(c.lucMesa)}</td><td>${c.backline}</td><td>${c.tarimas}</td></tr>`)}</table>${ev.cartelNotas ? h`<p>${ev.cartelNotas}</p>` : ''}`) : ''}
     ${ev.viajes?.length ? sec('Viajes', h`<table class="p-grid"><tr><th>Tipo</th><th>Trayecto</th><th>Salida</th><th>Llegada</th><th>Nº / Loc.</th></tr>
       ${ev.viajes.map((v) => h`<tr><td>${TIPOS_VIAJE[v.tipo] || v.tipo}</td><td>${v.origen} → ${v.destino}${v.notas ? h`<br><small>${v.notas}</small>` : ''}</td><td>${v.fecha ? fmtFecha(v.fecha, { day: 'numeric', month: 'short' }) + ' ' : ''}${v.salida}</td><td>${v.llegada}</td><td>${[v.numero, v.localizador].filter(Boolean).join(' / ')}</td></tr>`)}</table>`) : ''}
-    ${ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Localizador', ev.hotel.localizador)])}
+    ${ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Reserva', ev.hotel.reserva), fila('Precio', [ev.hotel.precio, ev.hotel.pago ? PAGO_HOTEL[ev.hotel.pago] : ''].filter(Boolean).join(' · ')), fila('Recepción', ev.hotel.recepcion), fila('Desayuno', ev.hotel.desayuno === 'incluido' ? 'Incluido' : ev.hotel.desayuno === 'no' ? 'No incluido' : ''), fila('Parking', ev.hotel.parking), fila('Trayecto', ev.hotel.trayecto), fila('Localizador', ev.hotel.localizador)])}
       ${ev.habitaciones?.length ? h`<table class="p-grid"><tr><th>Habitación</th><th>Ocupantes</th></tr>${ev.habitaciones.map((r) => h`<tr><td>${r.tipo}</td><td>${r.nombre}</td></tr>`)}</table>` : ''}`) : ''}
     <div class="p-cols">
       ${sec('Vehículos', ev.vehiculos?.length ? h`${ev.vehiculos.map((v) => h`<p>${[v.nombre, v.matricula, v.plazas ? v.plazas + ' plazas' : ''].filter(Boolean).join(' · ')}</p>`)}` : '')}
       ${sec('Lista de carga', ev.material?.length ? h`<ul>${ev.material.map((m) => h`<li>☐ ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' — ' + m.flightcase : ''}</li>`)}</ul>` : '')}
+      ${sec('Entradas y acreditaciones', Object.values(ev.entradas || {}).some(Boolean) ? tabla([fila('Anticipada', ev.entradas.anticipada), fila('Taquilla', ev.entradas.taquilla), fila('Puntos de venta', ev.entradas.puntosVenta), fila('Reporte de venta', ev.entradas.vendidas ? `${ev.entradas.vendidas}${ev.entradas.fechaReporte ? ' (' + fmtFecha(ev.entradas.fechaReporte, { day: 'numeric', month: 'short' }) + ')' : ''}` : ''), fila('Invitaciones', ev.entradas.invitaciones), fila('Acreditaciones', ev.entradas.acreditaciones)]) : '')}
+      ${sec('Hospitality', Object.values(ev.hosp || {}).some(Boolean) ? tabla([fila('Camerino', ev.hosp.camerino), fila('Cena', ev.hosp.cena), fila('Bebida', ev.hosp.bebida), fila('Otros', ev.hosp.otros)]) : '')}
       ${sec('Catering / dietas', ev.catering ? h`<p>${ev.catering}</p>` : '')}
       ${sec('Backline', ev.backline ? h`<p>${ev.backline}</p>` : '')}
     </div>
@@ -120,7 +135,7 @@ export function imprimirVarias(evs, titulo) {
   lanzarImpresion();
 }
 
-function lanzarImpresion() {
+export function lanzarImpresion() {
   // En pantalla #print está oculto; en @media print solo se ve #print (no hace falta limpiar después,
   // lo que evita problemas en iPhone/iPad, donde window.print() no bloquea).
   const img = $('#print img');

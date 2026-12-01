@@ -43,6 +43,38 @@ export function semilla() {
     [`oficinas/${MT}/grupos/${A}/lectores/luis@banda.demo`]: { email: 'luis@banda.demo', nombre: 'Luis', token: 'demo-acoples-123', unidoEn: t },
     'usuarios/ana@banda.demo': { bandas: [`${MT}/${A}`] },
     'usuarios/luis@banda.demo': { bandas: [`${MT}/${A}`] },
+    // Rider de ejemplo (v3.0)
+    [`oficinas/${MT}/grupos/${A}/riders/r1`]: {
+      nombre: 'Rider técnico Los Acoples 2026', version: '2026–2027', intro: 'Gracias a todo el equipo que hace posible cada concierto.',
+      tiempos: { descarga: '30', montaje: '45', prueba: '45', show: '75', desmontaje: '30', notas: 'Viajamos con backline propio. Se agradecen 2 hands para carga y descarga.' },
+      secciones: [
+        { id: 's1', titulo: 'Sistema de audio', texto: 'Line array que cubra todo el recinto a 105 dB sin distorsión. Frontfill si la boca supera 8 m. Limitadores solo con conocimiento de nuestro técnico.' },
+        { id: 's2', titulo: 'Control (F.O.H.)', texto: 'Centrado y vallado. Mesas aceptadas: Yamaha CL/QL, DiGiCo SD, Allen & Heath dLive/SQ, Midas M32.\nNO aceptadas: Yamaha TF1, Soundcraft Ui16.' },
+        { id: 's3', titulo: 'Monitores / IEM', texto: '4 cuñas en 4 envíos + IEM estéreo para voz (Sennheiser G4, rango G). Escaneo previo de frecuencias.' },
+        { id: 's4', titulo: 'Hospitality: catering y camerino', texto: 'Viajamos 6 personas. Camerino con espejo, sillas y luz. Agua durante todo el día, fruta, 24 cervezas, 1 menú sin gluten.' }
+      ],
+      canales: [
+        { canal: '1', instrumento: 'Bombo', micro: 'Shure Beta 91A', posicion: 'Batería', soporte: '—', notas: '' },
+        { canal: '2', instrumento: 'Caja', micro: 'Shure SM57', posicion: 'Batería', soporte: 'Corto', notas: '' },
+        { canal: '3', instrumento: 'Charles', micro: 'AKG C451', posicion: 'Batería', soporte: 'Corto', notas: '' },
+        { canal: '4', instrumento: 'OH L', micro: 'AKG C414', posicion: 'Batería', soporte: 'Alto jirafa', notas: '' },
+        { canal: '5', instrumento: 'OH R', micro: 'AKG C414', posicion: 'Batería', soporte: 'Alto jirafa', notas: '' },
+        { canal: '6', instrumento: 'Bajo', micro: 'DI', posicion: 'Izquierda', soporte: '—', notas: '' },
+        { canal: '7', instrumento: 'Guitarra', micro: 'Sennheiser e906', posicion: 'Derecha', soporte: 'Corto', notas: '' },
+        { canal: '8', instrumento: 'Voz principal', micro: 'Shure SM58', posicion: 'Centro', soporte: 'Alto recto', notas: 'Inalámbrico' }
+      ],
+      plot: { ancho: 10, fondo: 7, items: [
+        { id: 'p1', tipo: 'bateria', x: 5, y: 2, r: 0, w: 2.2, h: 2, label: 'Batería – Rober' },
+        { id: 'p2', tipo: 'ampliBajo', x: 2, y: 2.5, r: 0, w: 0.9, h: 0.6, label: 'Bajo' },
+        { id: 'p3', tipo: 'ampliGt', x: 8, y: 2.5, r: 0, w: 0.8, h: 0.45, label: 'Guitarra' },
+        { id: 'p4', tipo: 'voz', x: 5, y: 5.3, r: 0, w: 0.45, h: 0.45, label: 'Ana – voz' },
+        { id: 'p5', tipo: 'cuna', x: 5, y: 6.3, r: 0, w: 0.7, h: 0.5, label: '' },
+        { id: 'p6', tipo: 'corriente', x: 2.6, y: 3.6, r: 0, w: 0.4, h: 0.4, label: '' }
+      ] },
+      miembros: [{ nombre: 'Ana', funcion: 'Voz' }, { nombre: 'Luis', funcion: 'Bajo' }, { nombre: 'Rober', funcion: 'Batería' }],
+      contactos: [{ funcion: 'Técnico de sonido', nombre: 'Guille', telefono: '600 111 004', email: 'sonido@acoples.demo' }],
+      pdf: null, ...firma
+    },
     // Hojas de ruta
     [`oficinas/${MT}/grupos/${A}/eventos/e1`]: {
       oficinaId: MT, grupoId: A, titulo: 'Gira «Ruido Blanco» — Sala Porta Caeli', fecha: dia(3), ciudad: 'Valladolid', tipo: 'concierto', estado: 'confirmado',

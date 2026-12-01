@@ -1,10 +1,12 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerProduccion, guardarProduccion, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
+import { state, esStaff, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
 import { liquidar } from '../liquidacion.js';
-import { ADVANCE_PLANTILLA } from '../catalogos.js';
-import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO } from '../catalogos.js';
+import { pintarPreproduccion } from './preproduccion.js';
+import { leerRiders } from './riders.js';
+import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
+import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL } from '../catalogos.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
@@ -79,7 +81,7 @@ function tarjeta(e) {
         ${e.estado && e.estado !== 'confirmado' ? h`<span class="badge b-${e.estado}">${ESTADOS[e.estado]}</span>` : ''}
         ${temp === 'hoy' ? h`<span class="badge b-hoy">HOY</span>` : ''}
         ${novedad(e) ? h`<span class="badge b-nuevo">${novedad(e)}</span>` : ''}
-        ${gestiona(e) && e.avance?.total && temp !== 'pasado' ? h`<span class="badge ${e.avance.hechos === e.avance.total ? 'b-confirmado' : 'b-provisional'}" title="Advance">Advance ${e.avance.hechos}/${e.avance.total}</span>` : ''}</div>
+        ${gestiona(e) && e.avance?.total && temp !== 'pasado' ? h`<span class="badge ${e.avance.hechos === e.avance.total ? 'b-confirmado' : 'b-provisional'}" title="Preproducción">Preprod. ${e.avance.hechos}/${e.avance.total}</span>` : ''}</div>
       <h3>${e.titulo || 'Sin título'}</h3>
       <p>${[e.venue?.nombre, e.ciudad].filter(Boolean).join(', ')}</p>
       <p class="t-grupos">${nombresGrupos(e).map((n) => h`<span class="cinta" style="--gc:${colorGrupo(e)};--gt:${tintaSobre(colorGrupo(e))}">${n}</span>`)}${show?.hora ? h`<span class="t-hora">Show a las ${show.hora}</span>` : ''}</p>
@@ -130,13 +132,29 @@ export async function detalle(id, _p, main = $('#vista')) {
         <button class="btn danger" data-acc="borrar" type="button">${ico('borrar')}<span>Borrar</span></button>` : ''}
     </div>
 
-    <div class="rejilla">
+    ${gestiona(ev) ? h`<div class="pestanas" role="tablist" aria-label="Secciones del evento">
+      <button type="button" role="tab" data-tab="pre" id="t-pre">✅ Preproducción${ev.avance?.total ? h` <small>${ev.avance.hechos}/${ev.avance.total}</small>` : ''}</button>
+      <button type="button" role="tab" data-tab="hoja" id="t-hoja">📄 Hoja de ruta</button></div>
+      <section class="caja privado preproduccion" id="preproduccion" role="tabpanel" aria-labelledby="t-pre" hidden><p class="muted">Cargando…</p></section>` : ''}
+    <div class="rejilla" id="panel-hoja" role="tabpanel" aria-labelledby="t-hoja">
       ${ev.horario?.length ? h`<section class="caja c-horario"><h2>Horario</h2>
-        <ol class="horario">${ev.horario.map((x) => h`<li class="${/show/i.test(x.actividad || '') ? 'destacado' : ''}"><time>${x.hora || '—'}</time><span>${x.actividad}</span></li>`)}</ol></section>` : ''}
+        <ol class="horario">${ev.horario.map((x) => h`<li class="${/show|concierto/i.test(x.actividad || '') ? 'destacado' : ''}"><time>${x.hora || '—'}</time><span>${x.actividad}${x.fin ? h` <small class="h-fin">→ ${x.fin}${duracionMin(x.hora, x.fin) ? ` (${duracionMin(x.hora, x.fin)} min)` : ''}</small>` : ''}</span></li>`)}</ol></section>` : ''}
+
+      ${ev.cartel?.length ? h`<section class="caja ancha" id="cartel"><h2>Cartel, técnicos y backline</h2>
+        <div class="tabla-scroll"><table class="tabla cartel">
+          <thead><tr><th>Banda</th><th>Citación</th><th>Prueba</th><th>Concierto</th><th>P.A.<br><small>téc. / mesa</small></th><th>Monitores<br><small>téc. / mesa</small></th><th>Luces<br><small>téc. / mesa</small></th><th>Backline</th><th>Tarimas</th></tr></thead>
+          <tbody>${ev.cartel.map((c) => h`<tr><th>${c.banda}</th><td>${c.citacion || '—'}</td><td>${tramo(c.prueba, c.finPrueba)}</td><td>${tramo(c.show, c.finShow)}</td>
+            <td>${bl(c.paTec)} / ${bl(c.paMesa)}</td><td>${bl(c.monTec)} / ${bl(c.monMesa)}</td><td>${bl(c.lucTec)} / ${bl(c.lucMesa)}</td><td>${c.backline || '—'}</td><td>${c.tarimas || '—'}</td></tr>`)}</tbody>
+        </table></div>
+        ${ev.cartelNotas ? h`<p class="pre mini">${ev.cartelNotas}</p>` : ''}</section>` : ''}
 
       ${dirVenue ? h`<section class="caja"><h2>Recinto</h2>
         ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion)}${dato('Aforo', v.aforo)}
-        ${dato('Carga / descarga', v.carga)}${dato('Parking', v.parking)}${dato('Wifi', v.wifi)}${dato('Contacto', v.contacto)}
+        ${dato('Carga / descarga', v.carga)}${dato('Dirección de descarga', v.descarga ? h`${v.descarga} <a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar([v.descarga, ev.ciudad].filter(Boolean).join(', '))}">${ico('mapa')}Ubicación</a>` : '')}
+        ${dato('Parking', v.parking)}${dato('Wifi', v.wifi)}${dato('Contacto', v.contacto)}
+        ${dato('Tipo de recinto', TIPOS_RECINTO[v.tipo] && v.tipo ? TIPOS_RECINTO[v.tipo] : '')}${dato('Personal de carga', v.personalCarga)}${dato('Acceso a escenario', v.acceso ? ACCESO_ESCENARIO[v.acceso] : '')}
+        ${dato('Escenario', [v.cubierto === 'si' ? 'Cubierto' : v.cubierto === 'no' ? 'Descubierto' : '', v.boca ? `Boca ${v.boca} m` : '', v.fondo ? `Fondo ${v.fondo} m` : '', v.altura ? `Altura ${v.altura} m` : '', v.clearance ? `Clearance ${v.clearance} m` : ''].filter(Boolean).join(' · '))}
+        ${dato('Telón / fondo', v.telon)}${dato('Control de accesos', v.controlAccesos)}
         ${v.direccion || v.nombre ? h`${window.__SP_DEMO ? h`<div class="mapa-demo">Aquí se verá el mapa de Google Maps (en la vista previa no se pueden cargar mapas)</div>` : h`<iframe class="mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa" src="${gmapsEmbed(dirVenue)}"></iframe>`}
         <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirVenue)}">${ico('mapa')} Google Maps</a>
         ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
@@ -156,11 +174,22 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${ho.nombre ? h`<section class="caja"><h2>Hotel</h2>
         ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion)}${dato('Teléfono', tel(ho.telefono))}
         ${dato('Check-in', ho.checkin)}${dato('Check-out', ho.checkout)}${dato('Localizador', ho.localizador)}
+        ${dato('Nombre de la reserva', ho.reserva)}${dato('Precio', [ho.precio, ho.pago ? PAGO_HOTEL[ho.pago] : ''].filter(Boolean).join(' · '))}
+        ${dato('Recepción', ho.recepcion)}${dato('Desayuno', ho.desayuno === 'incluido' ? 'Incluido' : ho.desayuno === 'no' ? 'No incluido' : '')}
+        ${dato('Parking', ho.parking)}${dato('Trayecto al recinto', ho.trayecto)}${dato('Web', safeUrl(ho.web) ? h`<a target="_blank" rel="noopener" href="${safeUrl(ho.web)}">${ho.web.replace(/^https?:\/\//, '')}</a>` : '')}
         ${ev.habitaciones?.length ? h`<h3>Habitaciones</h3><ul class="simple">${ev.habitaciones.map((r) => h`<li><strong>${r.tipo}</strong> ${r.nombre}</li>`)}</ul>` : ''}
         <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a></div>
       </section>` : ''}
 
+      ${Object.values(ev.entradas || {}).some(Boolean) ? h`<section class="caja"><h2>Entradas y acreditaciones</h2>
+        ${dato('Precio', [ev.entradas.anticipada && `Anticipada ${ev.entradas.anticipada}`, ev.entradas.taquilla && `Taquilla ${ev.entradas.taquilla}`].filter(Boolean).join(' · '))}
+        ${dato('Puntos de venta', safeUrl(ev.entradas.puntosVenta) ? h`<a target="_blank" rel="noopener" href="${safeUrl(ev.entradas.puntosVenta)}">${ev.entradas.puntosVenta.replace(/^https?:\/\//, '')}</a>` : '')}
+        ${dato('Reporte de venta', ev.entradas.vendidas !== '' && ev.entradas.vendidas != null ? `${ev.entradas.vendidas} entradas${ev.entradas.fechaReporte ? ' · ' + fmtFecha(ev.entradas.fechaReporte, { day: 'numeric', month: 'long' }) : ''}` : '')}
+        ${dato('Invitaciones', ev.entradas.invitaciones)}${dato('Acreditaciones', ev.entradas.acreditaciones)}</section>` : ''}
+      ${Object.values(ev.hosp || {}).some(Boolean) ? h`<section class="caja"><h2>Hospitality</h2>
+        ${dato('Camerino', ev.hosp.camerino)}${dato('Cena', ev.hosp.cena)}${dato('Bebida', ev.hosp.bebida)}${dato('Otros', ev.hosp.otros)}</section>` : ''}
       ${ev.catering ? h`<section class="caja"><h2>Catering / dietas</h2><p class="pre">${ev.catering}</p></section>` : ''}
+      ${ev.riderId ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2><p><a class="btn sm" href="#/rider/${ev.grupoId}/${ev.riderId}">📄 Ver el rider de esta fecha</a></p></section>` : ''}
       ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
       ${ev.merch ? h`<section class="caja"><h2>Merchandising</h2><p class="pre">${ev.merch}</p></section>` : ''}
 
@@ -177,7 +206,6 @@ export async function detalle(id, _p, main = $('#vista')) {
 
       ${ev.documentos?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${ev.documentos.map((d) => safeUrl(d.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(d.url)}">📎 ${d.titulo || d.url}</a></li>` : '')}</ul></section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
-      ${gestiona(ev) ? h`<section class="caja ancha privado" id="advance"><h2>✅ Advance (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
       ${!gestiona(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
       ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
     </div>
@@ -186,7 +214,7 @@ export async function detalle(id, _p, main = $('#vista')) {
 
   Rec.activarDetalle(ev);
   // Datos económicos que la oficina ha decidido compartir con la banda
-  if ($('#economia')) leerCompartido(ev).then((c) => {
+  if ($('#economia') && permisoBanda(ev.oficinaId, ev.grupoId, 'economia')) leerCompartido(ev).then((c) => {
     const box = $('#economia'); if (!box || !c) return;
     const filas = [['cache', fmtEuro], ['entradas', (v) => String(v)], ['precio', fmtEuro], ['porcentaje', (v) => v + ' %'], ['taquilla', fmtEuro], ['merch', fmtEuro], ['resultado', fmtEuro]]
       .filter(([k]) => c[k] !== undefined);
@@ -214,11 +242,21 @@ export async function detalle(id, _p, main = $('#vista')) {
       setHTML(box, h`<span class="t-icono">${t.icono}</span><div><span><strong>${t.texto}</strong> · ${Math.round(t.min)}° / ${Math.round(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}</span><small>Previsión para ${v.nombre || ev.ciudad || 'el recinto'} · Datos: Open-Meteo</small></div>`);
     }).catch(() => { $('#tiempo')?.remove(); });
   }
-  if (gestiona(ev)) pintarAdvance(ev);
+  if (gestiona(ev)) {
+    const tabs = main.querySelector('.pestanas');
+    const elegir = (t) => {
+      store.set('tabEvento', t);
+      tabs.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.classList.toggle('activa', on); b.setAttribute('aria-selected', on); });
+      $('#preproduccion').hidden = t !== 'pre'; $('#panel-hoja').hidden = t !== 'hoja';
+    };
+    tabs.onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) elegir(b.dataset.tab); };
+    elegir(new URLSearchParams(location.hash.split('?')[1] || '').get('tab') || store.get('tabEvento') || 'hoja');
+    pintarPreproduccion($('#preproduccion'), ev);
+  }
   if (gestiona(ev)) {
     try {
       const fz = await leerFinanzas(ev);
-      const box = $('#finanzas'); if (!box || !location.hash.endsWith(ev.id)) return;
+      const box = $('#finanzas'); if (!box || !location.hash.includes(ev.id)) return;
       const gastos = fz?.gastos || [];
       const L = liquidar(fz || {});
       setHTML(box, h`<h2>🔒 Finanzas y liquidación (solo producción)</h2>${!fz ? h`<p class="muted">Sin datos económicos. Añádelos en «Editar».</p>` : h`
@@ -242,7 +280,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   const orig = id ? state.eventos.find((e) => e.id === id) : copia;
   if (id && !orig) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado' : 'Cargando…'}</div>`); return; }
   if (orig && !puedeEditar(orig)) { ir('/evento/' + orig.id); return; }
-  const bandas = Object.values(state.grupos).filter(puedeEditar)
+  const bandas = Object.values(state.grupos).filter((g) => permisoBanda(g.oficinaId, g.id, 'hojas'))
     .filter((g) => !orig || g.oficinaId === orig.oficinaId || gruposVisibles().includes(g))
     .sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
   const visibles = new Set(gruposVisibles().map((g) => g.id));
@@ -263,6 +301,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   setHTML(main, h`<div class="pagina">
     <a href="#${id ? '/evento/' + id : '/eventos'}" class="volver">${ico('atras')} Cancelar</a>
     <h1 class="titulo">${id ? 'Editar hoja de ruta' : copia ? 'Duplicar hoja de ruta' : 'Nueva hoja de ruta'}</h1>
+    ${panelAuto()}
     <form id="f-ev" class="form" novalidate>
       <fieldset><legend>General</legend><div class="campos">
         <label class="campo"><span>Banda *</span><select name="grupoId"><option value="">— Elegir banda —</option>${bandasSel.map((g) => h`<option value="${g.id}" ${ev.grupoId === g.id ? 'selected' : ''}>${g.nombre}</option>`)}</select></label>
@@ -279,8 +318,19 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Aforo', 'venue.aforo', v.aforo)}
         ${campo('Contacto del recinto', 'venue.contacto', v.contacto)}
         ${campo('Carga / descarga', 'venue.carga', v.carga, { ph: 'Muelle, horario, altura…' })}
+        ${campo('Dirección de descarga', 'venue.descarga', v.descarga, { ph: 'Si no es la misma que la del recinto' })}
         ${campo('Parking', 'venue.parking', v.parking)}
         ${campo('Wifi', 'venue.wifi', v.wifi)}
+        ${campo('Tipo de recinto', 'venue.tipo', v.tipo || '', { type: 'select', opts: TIPOS_RECINTO })}
+        ${campo('Personal de carga y descarga', 'venue.personalCarga', v.personalCarga, { ph: 'No hay / 2 personas…' })}
+        ${campo('Acceso a escenario', 'venue.acceso', v.acceso || '', { type: 'select', opts: ACCESO_ESCENARIO })}
+        ${campo('Control de accesos y taquilla', 'venue.controlAccesos', v.controlAccesos, { type: 'textarea', full: true, rows: 2 })}
+      </div>
+      <h3 class="sub3">Escenario</h3><div class="campos">
+        ${campo('Cubierto', 'venue.cubierto', v.cubierto || '', { type: 'select', opts: { '': '—', si: 'Cubierto', no: 'Descubierto' } })}
+        ${campo('Boca (m)', 'venue.boca', v.boca, { type: 'number' })}${campo('Fondo (m)', 'venue.fondo', v.fondo, { type: 'number' })}
+        ${campo('Altura (m)', 'venue.altura', v.altura, { type: 'number' })}${campo('Clearance (m)', 'venue.clearance', v.clearance, { type: 'number' })}
+        ${campo('Telón / fondo', 'venue.telon', v.telon, { ph: 'Truss trasero, cámara negra…' })}
       </div><input type="hidden" name="venue.lat" value="${v.lat ?? ''}"><input type="hidden" name="venue.lng" value="${v.lng ?? ''}">
       <input type="hidden" name="venue.dirId" value="${v.dirId || ''}">
       ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="venue">${ico('directorio')} Elegir del directorio</button> ` : ''}<button type="button" class="btn sm" id="b-localizar">${ico('ubicacion')} Localizar en el mapa</button> <small class="muted" id="loc-txt">${v.lat ? 'Ubicación guardada ✓' : 'Sirve para buscar lugares cerca y calcular la gira'}</small>
@@ -293,6 +343,13 @@ export async function editar(id, params = {}, main = $('#vista')) {
       <fieldset><legend>Horario del día</legend>
         ${listaEd('horario', ev.horario || [], '+ Añadir hora')}
         <button type="button" class="btn ghost sm" id="b-plantilla">Usar plantilla de concierto</button>
+        <p class="muted mini">Pon la hora de fin y se calcula la duración (p. ej. Montaje 18:20 → 19:00, 40 min).</p>
+      </fieldset>
+
+      <fieldset><legend>Cartel, técnicos y backline</legend>
+        <p class="muted mini">Una fila por banda del cartel (también la tuya): citación, prueba, concierto, quién lleva cada mesa (banda o local), backline y tarimas.</p>
+        ${listaEd('cartel', ev.cartel || [], '+ Añadir banda al cartel')}
+        ${campo('Observaciones de backline y cambios', 'cartelNotas', ev.cartelNotas, { type: 'textarea', full: true, rows: 2, ph: 'p. ej. Periferia presta cuerpo de batería a Flashback…' })}
       </fieldset>
 
       <fieldset><legend>Viajes</legend>${listaEd('viajes', ev.viajes || [], '+ Añadir tramo')}
@@ -302,11 +359,30 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Hotel', 'hotel.nombre', ho.nombre)}${campo('Dirección', 'hotel.direccion', ho.direccion, { full: true })}
         ${campo('Teléfono', 'hotel.telefono', ho.telefono, { type: 'tel' })}${campo('Localizador', 'hotel.localizador', ho.localizador)}
         ${campo('Check-in', 'hotel.checkin', ho.checkin, { ph: 'p. ej. 14:00' })}${campo('Check-out', 'hotel.checkout', ho.checkout, { ph: 'p. ej. 12:00' })}
+        ${campo('Web', 'hotel.web', ho.web, { type: 'url' })}${campo('Precio', 'hotel.precio', ho.precio, { ph: 'p. ej. 210 €' })}
+        ${campo('Pago', 'hotel.pago', ho.pago || '', { type: 'select', opts: PAGO_HOTEL })}${campo('Nombre de la reserva', 'hotel.reserva', ho.reserva)}
+        ${campo('Recepción', 'hotel.recepcion', ho.recepcion, { ph: 'p. ej. 08:00 a 23:00' })}${campo('Desayuno', 'hotel.desayuno', ho.desayuno || '', { type: 'select', opts: { '': '—', incluido: 'Incluido', no: 'No incluido' } })}
+        ${campo('Parking del hotel', 'hotel.parking', ho.parking, { full: true })}
+        ${campo('Trayecto hotel ↔ recinto', 'hotel.trayecto', ho.trayecto, { ph: 'p. ej. 2 km · 6 min en furgo · 22 min a pie', full: true })}
       </div><input type="hidden" name="hotel.dirId" value="${ho.dirId || ''}">
       ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="hotel">${ico('directorio')} Elegir hotel del directorio</button>` : ''}
       <h3 class="sub3">Habitaciones (rooming list)</h3>${listaEd('habitaciones', ev.habitaciones || [], '+ Añadir habitación')}</fieldset>
 
+      <fieldset><legend>Entradas y acreditaciones</legend><div class="campos">
+        ${campo('Precio anticipada', 'entradas.anticipada', ev.entradas?.anticipada, { ph: 'p. ej. 15 €' })}${campo('Precio taquilla', 'entradas.taquilla', ev.entradas?.taquilla, { ph: 'p. ej. 18 €' })}
+        ${campo('Puntos de venta', 'entradas.puntosVenta', ev.entradas?.puntosVenta, { type: 'url', full: true })}
+        ${campo('Reporte de venta (entradas)', 'entradas.vendidas', ev.entradas?.vendidas, { type: 'number' })}${campo('Fecha del último reporte', 'entradas.fechaReporte', ev.entradas?.fechaReporte, { type: 'date' })}
+        ${campo('Invitaciones', 'entradas.invitaciones', ev.entradas?.invitaciones, { ph: 'p. ej. Pedir a Elías' })}${campo('Acreditaciones', 'entradas.acreditaciones', ev.entradas?.acreditaciones)}
+      </div><p class="muted mini">Lo ve la banda. Los datos económicos privados van en Finanzas.</p></fieldset>
+
+      <fieldset><legend>Hospitality</legend><div class="campos">
+        ${campo('Camerino', 'hosp.camerino', ev.hosp?.camerino, { full: true, ph: 'p. ej. Dentro del escenario, sin WC, con acceso directo' })}
+        ${campo('Cena', 'hosp.cena', ev.hosp?.cena, { ph: 'Sí / No / restaurante…' })}${campo('Bebida', 'hosp.bebida', ev.hosp?.bebida, { ph: 'p. ej. 2 tickets por persona' })}
+        ${campo('Otros', 'hosp.otros', ev.hosp?.otros, { full: true })}
+      </div></fieldset>
+
       <fieldset><legend>Producción</legend><div class="campos">
+        <label class="campo full"><span>Rider de la banda para esta fecha</span><select name="riderId" id="f-rider"><option value="${ev.riderId || ''}">${ev.riderId ? 'Cargando…' : '— Sin rider —'}</option></select></label>
         ${campo('Catering / dietas', 'catering', ev.catering, { type: 'textarea', full: true })}
         ${campo('Backline', 'backline', ev.backline, { type: 'textarea', full: true })}
         ${campo('Merchandising', 'merch', ev.merch, { type: 'textarea', full: true, rows: 2 })}
@@ -335,6 +411,16 @@ export async function editar(id, params = {}, main = $('#vista')) {
   const form = $('#f-ev');
   activarListas(form);
   Rec.activarForm(form, { ...ev, id: orig && id ? orig.id : undefined }, ofRec);
+  const cargarRiders = async () => {
+    const g = state.grupos[form.elements.grupoId.value]; const sel = $('#f-rider'); if (!sel) return;
+    const actual = sel.value;
+    if (!g) { setHTML(sel, h`<option value="">— Elige primero la banda —</option>`); return; }
+    const rs = await leerRiders(g).catch(() => []);
+    setHTML(sel, h`<option value="">— Sin rider —</option>${rs.map((r) => h`<option value="${r.id}" ${r.id === actual ? 'selected' : ''}>${r.nombre}${r.version ? ' · ' + r.version : ''}</option>`)}`);
+  };
+  cargarRiders(); form.elements.grupoId.addEventListener('change', cargarRiders);
+  const textoPend = sessionStorage.getItem('sp.autorrelleno'); sessionStorage.removeItem('sp.autorrelleno');
+  activarPanelAuto(form, { oficina: () => state.grupos[form.elements.grupoId.value]?.oficinaId || ofRec, texto: textoPend || '' });
 
   form.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-dir]'); if (!b) return;
@@ -388,7 +474,10 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas'];
+    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId'];
+    if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
+    if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
+    ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });
     const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
     if (id && orig?.avance) limpio.avance = orig.avance; // conservar el resumen del advance
     Object.assign(limpio, Rec.leerForm(form, ev, ofRec));
@@ -439,6 +528,15 @@ async function elegirDelDirectorio(cats) {
   });
 }
 
+// ---------- Horarios: duración entre inicio y fin (cruza medianoche) ----------
+export function duracionMin(a, b) {
+  const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; };
+  const i = m(a), f = m(b); if (i === null || f === null) return 0;
+  return (f - i + 1440) % 1440;
+}
+const tramo = (a, b) => (a ? `${a}${b ? '–' + b : ''}${duracionMin(a, b) ? ` (${duracionMin(a, b)}′)` : ''}` : '—');
+const bl = (v) => (v === 'banda' ? 'Banda' : v === 'local' ? 'Local' : '—');
+
 // ---------- Novedades (cambios desde la última visita, guardado en este dispositivo) ----------
 // Se guarda por persona (en un dispositivo compartido cada uno tiene sus propias novedades)
 // Marca de tiempo en milisegundos: dos cambios en el mismo segundo no se confunden
@@ -484,26 +582,3 @@ function calendario(evs) {
     </div></section>`;
 }
 
-// ---------- Advance (checklist de producción) ----------
-async function pintarAdvance(ev) {
-  const box = $('#advance'); if (!box) return;
-  const prod = await leerProduccion(ev);
-  let items = prod?.items || [];
-  const pintar = () => {
-    const hechos = items.filter((i) => i.hecho).length;
-    setHTML(box, h`<h2>✅ Advance (solo producción) <small class="muted">${items.length ? `${hechos} de ${items.length}` : ''}</small></h2>
-      ${items.length ? h`<div class="barra-progreso"><span style="width:${items.length ? Math.round(hechos / items.length * 100) : 0}%"></span></div>
-      <ul class="checklist">${items.map((it, i) => h`<li class="${it.hecho ? 'hecho' : ''}"><label class="chk"><input type="checkbox" data-i="${i}" ${it.hecho ? 'checked' : ''}> <span>${it.texto}</span></label>
-        <button type="button" class="ico-btn danger" data-quitar="${i}" aria-label="Quitar">✕</button></li>`)}</ul>`
-      : h`<p class="muted">Lista de lo que hay que confirmar con la sala o el promotor antes del bolo.</p><button class="btn sm primary" type="button" id="adv-plantilla">Crear checklist de advance</button>`}
-      <form class="con-btn" id="adv-nuevo"><input name="t" placeholder="Añadir otra tarea de advance…" autocomplete="off"><button class="btn sm" type="submit">Añadir</button></form>`);
-  };
-  const guardar = async () => { pintar(); try { await guardarProduccion(ev, items); } catch (e) { toast(e.message, 'error'); } };
-  pintar();
-  box.onclick = (e) => {
-    if (e.target.closest('#adv-plantilla')) { items = ADVANCE_PLANTILLA.map((texto) => ({ texto, hecho: false })); guardar(); return; }
-    const q = e.target.closest('[data-quitar]'); if (q) { items.splice(+q.dataset.quitar, 1); guardar(); }
-  };
-  box.onchange = (e) => { const c = e.target.closest('input[data-i]'); if (c) { items[+c.dataset.i].hecho = c.checked; guardar(); } };
-  box.onsubmit = (e) => { e.preventDefault(); const t = e.target.elements.t.value.trim(); if (t) { items.push({ texto: t, hecho: false }); guardar(); } };
-}

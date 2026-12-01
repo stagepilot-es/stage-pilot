@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.8';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.0';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -44,7 +44,9 @@ function puede(op, path, data) {
   const editaOf = (o) => sup || ['responsable', 'editor'].includes(rolOf(o));
   const respOf = (o) => sup || rolOf(o) === 'responsable';
   const enBanda = (o, g) => S.has(`oficinas/${o}/grupos/${g}/lectores/${e}`);
-  const editaBanda = (o, g) => editaOf(o) || S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`)?.rol === 'editor';
+  const miembro = (o, g) => S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`);
+  const permiso = (o, g, k) => editaOf(o) || (!!miembro(o, g) && (miembro(o, g).permisos?.[k] ?? (miembro(o, g).rol === 'editor')));
+  const editaBanda = (o, g) => permiso(o, g, 'banda');
   const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
   if (p[0] === 'staffIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
@@ -69,6 +71,7 @@ function puede(op, path, data) {
   if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && data.email === p[3];
   if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
   if (['rutas', 'directorio', 'vehiculos', 'material'].includes(p[2])) return lee ? veOf(o) : editaOf(o);
+  if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOf(o) && data?.updatedBy === e && p[3] === 'autorrelleno';
   if (p[2] === 'grupos') {
     const g = p[3];
     if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOf(o);
@@ -76,14 +79,15 @@ function puede(op, path, data) {
     if (p[4] === 'lectores') {
       if (lee) return veOf(o) || p[5] === e;
       if (op === 'delete') return editaOf(o) || p[5] === e;
-      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol));
+      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol)) && (!data.permisos || Object.keys(data.permisos).every((k) => ['hojas', 'banda', 'riders', 'economia'].includes(k)));
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'riders') return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'riders');
     if (p[4] === 'eventos') {
-      if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : editaBanda(o, g);
-      if (p[6] === 'compartido') return lee ? (veOf(o) || enBanda(o, g)) : editaOf(o);
+      if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'hojas');
+      if (p[6] === 'compartido') return lee ? (veOf(o) || (enBanda(o, g) && miembro(o, g).permisos?.economia !== false)) : editaOf(o);
       return editaOf(o);
     }
   }

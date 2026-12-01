@@ -1,7 +1,8 @@
 // Autocompletar hojas de ruta desde Gmail (solo admin/editor, permiso de solo lectura)
 import { h, setHTML, $, toast, fmtFecha, todayISO, ir } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, tokenGmail, olvidarGmail, actualizarEvento, eventosVisibles, puedeEditar } from '../db.js';
+import { state, tokenGmail, olvidarGmail, actualizarEvento, eventosVisibles, puedeEditar, oficinaActiva, veOficina } from '../db.js';
+import { leerAjustes } from '../autorrelleno.js';
 import { buscarCorreos, leerCorreo, analizar } from '../gmail.js';
 import { TIPOS_VIAJE } from '../catalogos.js';
 
@@ -13,6 +14,7 @@ const ATAJOS = {
 };
 let correos = [];
 let ultimaQ = ATAJOS.Vuelos;
+let cuenta = '';
 
 export function vista(_, __, main) {
   setHTML(main, h`<div class="pagina">
@@ -20,6 +22,8 @@ export function vista(_, __, main) {
     <section class="caja">
       <p>Busca correos de reservas y la app detecta localizadores, vuelos, trenes, hoteles, fechas, horas, direcciones y teléfonos. Tú eliges qué se añade a cada hoja de ruta.</p>
       <p class="muted mini">Permiso de <strong>solo lectura</strong>. No se guarda ningún correo ni el acceso: todo ocurre en este dispositivo y el permiso caduca en 1 hora.</p>
+      <label class="campo full"><span>Buzón</span><select id="g-cuenta"><option value="">Mi cuenta (${state.email})</option></select>
+        <small class="muted">Tu oficina puede añadir sus buzones (booking, producción…) en «Mi oficina → Autorrelleno». Google te pedirá entrar en ese buzón y dar permiso de solo lectura.</small></label>
       <div class="chips">${Object.keys(ATAJOS).map((k) => h`<button type="button" class="chip-btn" data-q="${k}">${k}</button>`)}</div>
       <label class="campo full"><span>Búsqueda (mismo formato que el buscador de Gmail)</span>
         <div class="con-btn"><input id="g-q" type="search" value="${ultimaQ}"><button class="btn primary" id="g-buscar" type="button">${ico('buscar')} Buscar</button></div></label>
@@ -30,15 +34,22 @@ export function vista(_, __, main) {
 
   main.querySelector('.chips').onclick = (e) => { const b = e.target.closest('[data-q]'); if (b) { $('#g-q').value = ATAJOS[b.dataset.q]; buscar(); } };
   $('#g-buscar').onclick = buscar;
+  const oid = oficinaActiva()?.id || state.staffDe[0];
+  if (oid && veOficina(oid)) leerAjustes(oid).then((aj) => {
+    const sel = $('#g-cuenta'); if (!sel) return;
+    (aj.correos || []).filter((c) => c !== state.email).forEach((c) => sel.insertAdjacentHTML('beforeend', String(h`<option value="${c}">${c}</option>`)));
+    sel.value = cuenta; if (aj.busqueda && !correos.length && ultimaQ === ATAJOS.Vuelos) { ATAJOS['De la oficina'] = aj.busqueda; main.querySelector('.chips').insertAdjacentHTML('beforeend', String(h`<button type="button" class="chip-btn" data-q="De la oficina">De la oficina</button>`)); }
+  });
+  $('#g-cuenta').onchange = (e) => { cuenta = e.target.value; correos = []; setHTML($('#g-res'), ''); setHTML($('#g-det'), ''); };
   $('#g-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
   $('#g-olvidar').onclick = () => { olvidarGmail(); toast('Gmail desconectado'); };
   if (correos.length) pintarLista();
 }
 
 async function conToken(fn) {
-  try { return await fn(await tokenGmail()); }
+  try { return await fn(await tokenGmail(false, cuenta)); }
   catch (e) {
-    if (e.caducado) { return fn(await tokenGmail(true)); }
+    if (e.caducado) { return fn(await tokenGmail(true, cuenta)); }
     throw e;
   }
 }
@@ -111,12 +122,19 @@ async function abrir(c) {
         d.telefonos.length && 'Teléfonos: ' + vuelta(d.telefonos),
         d.emails.length && 'Emails: ' + vuelta(d.emails)
       ].filter(Boolean).join('\n')}</textarea></label></div>
+      <p class="fila-btn"><button type="button" class="btn sm" id="g-auto">✨ Autorrellenar la hoja elegida con este correo</button>
+        <small class="muted">Abre el formulario de la hoja con el texto del correo ya analizado (usa lo aprendido por tu oficina).</small></p>
       <details><summary>Ver todo lo detectado</summary><pre class="mini">${JSON.stringify(d, null, 2)}</pre></details>
       <div class="barra-guardar"><button class="btn primary" type="submit">${ico('guardar')}<span>Aplicar a la hoja de ruta</span></button></div>
       </form></section>`);
     const form = $('#g-form');
     const vis = () => form.querySelectorAll('[data-bloque]').forEach((b) => { b.hidden = b.dataset.bloque !== form.elements.tipo.value; });
     form.elements.tipo.onchange = vis; vis();
+    $('#g-auto').onclick = () => {
+      const id = form.elements.ev.value;
+      sessionStorage.setItem('sp.autorrelleno', `${m.asunto}\n${m.texto}`.slice(0, 20000));
+      ir(id ? `/evento/${id}/editar` : '/evento/nuevo');
+    };
     if (d.fechas.length && sugerido) form.elements['v.fecha'].value = sugerido.fecha;
     form.onsubmit = async (e) => {
       e.preventDefault();

@@ -5,7 +5,7 @@
 //   así que solo el administrador ve la simulación.
 // · «Borrar simulación» lo elimina todo sin tocar los datos reales.
 import { state, interno, borrarOficina, datosCompartidos } from './db.js';
-import { ADVANCE_PLANTILLA } from './catalogos.js';
+import { PLANTILLA_PRE } from './views/preproduccion.js';
 
 const DOM = '@simulacion.invalid';
 const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -155,10 +155,18 @@ export async function crearSimulacion(alAvanzar = () => {}) {
         logo: logo(B.nombre, B.color), portada: portada(B.nombre, B.lema, B.color), marca: ib === 0 ? {} : { estetica: elige(['gira', 'neon', 'bosque', 'clasico']), acento: B.color, titulos: elige(['cartel', 'sobria']) },
         contacto: `Tour manager: ${elige(NOMBRES)} · 6${entre(10000000, 99999999)}`, miembros, rider: `${entre(12, 32)} canales. ${entre(4, 8)} monitores de cuña. IEM para voz.`, hospitality: 'Agua, fruta, cerveza y cena caliente.',
         enlaces: [{ titulo: 'Rider técnico (simulado)', url: 'https://drive.google.com' }], compartir, simulacion: true, ...yo });
+      await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', 'rider-sim'), {
+        nombre: `Rider ${B.nombre} 2026`, version: '2026–2027', intro: 'Gracias a todo el equipo local.',
+        tiempos: { descarga: '30', montaje: '45', prueba: '60', show: String(elige([60, 75, 90])), desmontaje: '30', notas: 'Backline propio.' },
+        secciones: [{ id: 's1', titulo: 'Sistema de audio', texto: 'Line array a 105 dB en todo el recinto.' }, { id: 's2', titulo: 'Control (F.O.H.)', texto: 'Yamaha CL/QL, DiGiCo SD, Allen & Heath dLive.' }, { id: 's3', titulo: 'Hospitality: catering y camerino', texto: 'Agua, fruta y cena caliente.' }],
+        canales: ['Bombo', 'Caja', 'Charles', 'OH L', 'OH R', 'Bajo', 'Guitarra', 'Voz'].map((ins, i) => ({ canal: String(i + 1), instrumento: ins, micro: elige(['SM57', 'SM58', 'DI', 'e906', 'C414']), posicion: i < 5 ? 'Batería' : elige(['Izquierda', 'Centro', 'Derecha']), soporte: elige(['Corto', 'Alto jirafa', '—']), notas: '' })),
+        plot: { ancho: 10, fondo: 7, items: [{ id: 'a', tipo: 'bateria', x: 5, y: 2, r: 0, w: 2.2, h: 2, label: 'Batería' }, { id: 'b', tipo: 'voz', x: 5, y: 5.3, r: 0, w: 0.45, h: 0.45, label: 'Voz' }, { id: 'c', tipo: 'ampliGt', x: 8, y: 2.5, r: 0, w: 0.8, h: 0.45, label: 'Guitarra' }, { id: 'd', tipo: 'ampliBajo', x: 2, y: 2.5, r: 0, w: 0.9, h: 0.6, label: 'Bajo' }] },
+        miembros: [], contactos: [], pdf: null, ...yo });
       await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'), { token: `sim-${gid}`, caduca: null, ...yo });
       for (let k = 0; k < entre(2, 4); k++) {
         const nom = elige(NOMBRES), email = `${slug(nom)}.${slug(B.nombre)}.${k}${DOM}`;
-        await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', email), { email, nombre: nom, rol: k === 0 ? 'editor' : 'lector' });
+        const rolM = k === 0 ? 'editor' : 'lector';
+        await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', email), { email, nombre: nom, rol: rolM, permisos: { hojas: rolM === 'editor', banda: rolM === 'editor', riders: rolM === 'editor' || k === 1, economia: k !== 2 } });
       }
       // Hojas de ruta: pasadas y futuras
       const fechas = [entre(-40, -25), entre(-20, -5), entre(1, 6), entre(8, 14), entre(16, 25), entre(28, 40), entre(45, 70), entre(75, 110)];
@@ -173,7 +181,8 @@ export async function crearSimulacion(alAvanzar = () => {}) {
         const estado = d < 0 ? 'confirmado' : elige(['confirmado', 'confirmado', 'provisional', d > 60 ? 'provisional' : 'confirmado']);
         const datos = {
           oficinaId: oid, grupoId: gid, titulo: tipo === 'festival' ? `${fes[0]} — escenario ${elige(['principal', 'Ribera', 'Sur'])}` : tipo === 'viaje' ? `Viaje a ${ciudad}` : tipo === 'ensayo' ? 'Ensayo general' : `${B.lema.replace(/«|»/g, '')} — ${sala}`,
-          fecha, ciudad, tipo, estado,
+          fecha, ciudad, tipo, estado, riderId: (tipo === "concierto" || tipo === "festival") ? "rider-sim" : "",
+          hosp: { camerino: "Camerino con espejo y WC", cena: "Restaurante a 5 min", bebida: "2 tickets por persona", otros: "" }, entradas: { anticipada: "15 €", taquilla: "18 €", puntosVenta: "", vendidas: "", fechaReporte: "", invitaciones: "10", acreditaciones: "" },
           venue: tipo === 'viaje' ? {} : { nombre: tipo === 'ensayo' ? 'Local de ensayo La Nave (sim)' : sala, direccion: `Calle ${elige(['Mayor', 'Real', 'del Teatro', 'Industria'])} ${entre(1, 80)}, ${ciudad}`, aforo: String(elige([350, 500, 800, 1200])), contacto: `${elige(NOMBRES)} (sala) 6${entre(10000000, 99999999)}`, carga: 'Muelle por la calle trasera', parking: 'Furgoneta en el patio', lat, lng },
           promotor: tipo === 'concierto' ? { nombre: elige(['Producciones Duero (sim)', 'Live Nation (simulado)', 'Promotora Local (sim)']), telefono: `6${entre(10000000, 99999999)}`, email: 'promotor' + DOM } : {},
           horario: horario(tipo),
@@ -189,7 +198,8 @@ export async function crearSimulacion(alAvanzar = () => {}) {
           material, simulacion: true,
           createdAt: F.serverTimestamp(), createdBy: state.email, ...yo
         };
-        const items = ADVANCE_PLANTILLA.map((texto) => ({ texto, hecho: d < 0 || azar() < Math.max(0.15, 1 - d / 60) }));
+        const resp = ['Producción', 'Management', 'Road manager', 'Técnico de sonido'];
+        const items = PLANTILLA_PRE.map(([fase, texto], k) => { const hecho = d < 0 || azar() < Math.max(0.15, 1 - d / 60); return { fase, texto, hecho, responsable: elige(resp), fecha: dia(Math.min(d - 1, k - 25 + d)), notas: '' }; });
         datos.avance = { hechos: items.filter((i) => i.hecho).length, total: items.length };
         await set(ev, datos);
         await set(F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', ev.id, 'privado', 'produccion'), { items, ...yo });

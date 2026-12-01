@@ -1,6 +1,6 @@
 // Vista del administrador: todas las personas, sus oficinas y bandas, y su rol en cada una.
 import { h, setHTML, $, toast, normaliza } from '../util.js';
-import { state, todosLosUsuarios, cambiarRolStaff, cambiarRolMiembro, ROLES_OFICINA, ROLES_BANDA, leerRegistro } from '../db.js';
+import { state, todosLosUsuarios, cambiarRolStaff, cambiarRolMiembro, guardarPermisosMiembro, permisosPorRol, ROLES_OFICINA, ROLES_BANDA, leerRegistro } from '../db.js';
 
 let filtro = '';
 export async function vista(_, __, main) {
@@ -18,7 +18,7 @@ export async function vista(_, __, main) {
       ${p.oficinas.map((o) => h`<div class="fila-rol"><span>🏢 ${state.oficinas[o.oid]?.nombre || 'Oficina'}</span>
         <select data-tipo="of" data-oid="${o.oid}" data-email="${p.email}" aria-label="Rol en la oficina">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${o.rol === k ? 'selected' : ''}>${t}</option>`)}</select></div>`)}
       ${p.bandas.map((b) => h`<div class="fila-rol"><span>🎸 ${b.g.nombre} <small class="muted">${state.oficinas[b.g.oficinaId]?.nombre || ''}</small></span>
-        <select data-tipo="banda" data-gid="${b.g.id}" data-email="${p.email}" aria-label="Rol en la banda">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${b.rol === k ? 'selected' : ''}>${t}</option>`)}</select></div>`)}
+        <select data-tipo="banda" data-gid="${b.g.id}" data-email="${p.email}" aria-label="Rol en la banda">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${b.rol === k ? 'selected' : ''}>${t}</option>`)}</select> <a class="mini" href="#/grupo/${b.g.id}">permisos</a></div>`)}
     </article>`) : h`<div class="vacio">Sin resultados.</div>`);
   };
 
@@ -39,7 +39,7 @@ export async function vista(_, __, main) {
     const s = e.target.closest('select'); if (!s) return;
     try {
       if (s.dataset.tipo === 'of') await cambiarRolStaff(s.dataset.oid, s.dataset.email, s.value);
-      else await cambiarRolMiembro(state.grupos[s.dataset.gid], s.dataset.email, s.value);
+      else await guardarPermisosMiembro(state.grupos[s.dataset.gid], s.dataset.email, permisosPorRol(s.value), s.value);
       toast(`Rol actualizado: ${s.dataset.email}`);
     } catch (er) { toast(er.message, 'error'); }
   });

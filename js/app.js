@@ -18,6 +18,7 @@ import { avisoPrivacidad } from './views/ajustes.js';
 import { modal, store } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
+import * as Riders from './views/riders.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
@@ -48,8 +49,12 @@ const RUTAS = [
   { re: /^\/evento\/([^/]+)$/, v: (p, m) => Eventos.detalle(m[1]), nav: 'eventos' },
   { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
   { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
-  { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: puedeEditarAlgo },
+  { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
+  { re: /^\/riders$/, v: Riders.repositorio, nav: 'mas' },
+  { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m) => Riders.editar(p, [m[0], m[1], 'nuevo']), nav: 'mas' },
+  { re: /^\/rider\/([^/]+)\/([^/]+)\/editar$/, v: Riders.editar, nav: 'mas' },
+  { re: /^\/rider\/([^/]+)\/([^/]+)$/, v: Riders.detalle, nav: 'mas' },
   { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: esStaff },
@@ -69,7 +74,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas)$/;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders)$|^\/rider\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -169,6 +174,7 @@ function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
     esStaff() && ['material', '/recursos', 'Vehículos y material', 'Flota, inventario, ITV y seguros, lista de carga por fecha'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],

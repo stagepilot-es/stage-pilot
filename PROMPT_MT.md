@@ -39,6 +39,8 @@ Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
 | Banda | **Lector** (por defecto) | Solo leer las hojas y la ficha de su banda |
 | Banda | **Editor de banda** | Además editar la ficha y las hojas de su banda (sin finanzas, enlaces ni miembros) |
 
+- **Permisos por persona (v3.0):** además del rol, la oficina marca para cada miembro: crear/editar hojas, editar la ficha, crear/editar riders y ver la economía compartida (lectores/{email}.permisos). Sin permisos guardados vale el rol. Las reglas usan permisoBanda().
+
 - Una oficina tiene varias bandas. Ninguna oficina ve ni toca otra oficina.
 - **Acceso de miembros por enlace directo de banda** (token secreto aleatorio). Al abrirlo, la persona entra con Google y queda como **Lector** de esa banda. Solo deja de ser lector si el administrador o la oficina (responsable o editor) le cambia el rol.
 - «Cambiar enlace» invalida el anterior. La oficina puede quitar miembros y cada miembro puede salir de la banda.
@@ -106,6 +108,11 @@ Base de datos por oficina de vehículos (matrícula, plazas, carga, consumo, pro
 - Escrituras firmadas, tamaño máximo de imágenes, anti-clickjacking, modo dispositivo compartido.
 - RGPD: aviso de privacidad, descargar mis datos, darse de baja, aviso sobre datos de salud.
 - Simulación solo para el administrador con correos .invalid, que se borra con un botón.
+
+### 5.12 Preproducción, autorrelleno y riders (v3.0)
+- Evento con pestañas «Preproducción | Hoja de ruta» (solo oficina). Checklist por fases con responsable, fecha límite y notas (privado/produccion; resumen avance en el evento).
+- Autorrelleno: pegar texto o correo → filas «etiqueta: valor» y horarios → campo propuesto (diccionario + aprendido por oficina en oficinas/{oid}/ajustes/autorrelleno.mapa) → aplicar. Buzones de la oficina (ajustes.correos) para Gmail solo lectura con sesión aparte.
+- Riders: oficinas/{oid}/grupos/{gid}/riders/{rid} con secciones libres, tiempos, canales, plot {ancho, fondo, items}, miembros, contactos y PDF en trozos base64 (/pdf/pN, máx. 5 MB). Vista de impresión y vínculo riderId en la hoja.
 
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la gira, en un solo pase.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
