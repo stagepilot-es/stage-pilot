@@ -3,8 +3,9 @@ import { h, setHTML, $, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
 import { leerFinanzas } from '../db.js';
 import { compartirArchivo, normaliza } from '../util.js';
-import { aprobarSolicitud, rechazarSolicitud } from '../db.js';
+import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
+import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { state, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
@@ -37,6 +38,13 @@ export function vista(_, __, main) {
         <div class="fila-btn">${o.id === of?.id ? h`<span class="badge b-confirmado">Activa</span>` : h`<button class="btn sm" type="button" data-activar="${o.id}">Gestionar</button>`}</div></li>`)}</ul>` : h`<p class="muted">Aún no hay oficinas.</p>`}
       <div class="fila-btn"><button class="btn primary" type="button" id="b-nueva">${ico('mas1')}<span>Nueva oficina</span></button>
       <a class="btn" href="#/usuarios">${ico('usuarios')}<span>Todos los usuarios y roles</span></a></div>
+    </section>
+    <section class="caja simulacion" id="simulacion"><h2>Simulación</h2>
+      <p class="mini">Rellena la app con oficinas, bandas, hojas de ruta, finanzas, vehículos y material de ejemplo para probarla como si estuviera en uso. <strong>Solo la ves tú:</strong> las personas de la simulación usan correos inventados con los que nadie puede entrar. Las oficinas empiezan por «SIM ·».</p>
+      ${haySimulacion() ? h`<p><strong>${oficinas.filter((o) => o.simulacion).length} oficinas de simulación</strong> activas.</p>
+        <button class="btn danger sm" type="button" id="b-sim-borrar">${ico('borrar')} Borrar la simulación</button>`
+      : h`<button class="btn primary sm" type="button" id="b-sim-crear">Crear simulación completa</button>`}
+      <p class="muted mini" id="sim-estado" aria-live="polite"></p>
     </section>` : ''}
 
     ${!of ? (enVistaLector() ? h`<div class="vacio">Estás viendo «Mis bandas». Cambia a una oficina en el selector de arriba.</div>` : '') : h`
@@ -79,6 +87,9 @@ export function vista(_, __, main) {
     </section>
     ${resp ? h`<section class="caja"><h2>Copia de seguridad</h2><p class="muted mini">Descarga todos los datos de ${of.nombre} (bandas, hojas de ruta, finanzas, directorio y equipo) en un archivo JSON. Guárdalo en un sitio seguro: contiene datos privados.</p>
       <button class="btn sm" type="button" id="b-copia">${ico('guardar')} Descargar copia</button></section>` : ''}
+    ${resp ? h`<section class="caja" id="actividad"><h2>Actividad reciente</h2>
+      <p class="muted mini">Quién ha cambiado roles, permisos, enlaces o ha borrado algo en ${of.nombre}. No se puede editar ni borrar.</p>
+      <div id="registro"><p class="muted">Cargando…</p></div></section>` : ''}
     ${state.esSuper ? h`<section class="caja privado"><h2>Zona peligrosa</h2><button class="btn danger sm" type="button" id="b-borrar-of">${ico('borrar')} Borrar la oficina ${of.nombre}</button></section>` : ''}`}
   </div>`);
 
@@ -128,9 +139,9 @@ export function vista(_, __, main) {
   });
   const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '' }) : null;
   $('#b-guardar-marca')?.addEventListener('click', async (e) => {
-    const v = leerMarca(); e.currentTarget.disabled = true;
+    const v = leerMarca(); e.target.closest('button').disabled = true;
     try { await guardarOficina(of.id, { logoUrl: v.logo, marca: v.marca }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
-    catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); } finally { e.currentTarget.disabled = false; }
+    catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
   });
   $('#f-staff')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
@@ -141,7 +152,7 @@ export function vista(_, __, main) {
     catch (er) { toast(er.message, 'error'); }
   });
   $('#b-copia')?.addEventListener('click', async (e) => {
-    const b = e.currentTarget; b.disabled = true;
+    const b = e.target.closest('button'); b.disabled = true;
     try {
       const bandas = Object.values(state.grupos).filter((g) => g.oficinaId === of.id);
       const evs = state.eventos.filter((x) => x.oficinaId === of.id);
@@ -152,8 +163,32 @@ export function vista(_, __, main) {
       toast('Copia de seguridad lista');
     } catch (er) { toast(er.message, 'error'); } finally { b.disabled = false; }
   });
+  // Simulación (solo administrador)
+  $('#b-sim-crear')?.addEventListener('click', async (e) => {
+    if (!await confirmar('Crear simulación', 'Se crearán 3 oficinas, 8 bandas, unas 60 hojas de ruta con finanzas y advance, directorio, vehículos y material de ejemplo. Tarda unos segundos.', 'Crear')) return;
+    e.target.closest('button').disabled = true;
+    try { const n = await crearSimulacion((t) => { $('#sim-estado').textContent = t; }); toast(`Simulación creada (${n} registros)`); }
+    catch (er) { toast('No se pudo crear: ' + er.message, 'error'); e.target.closest('button').disabled = false; }
+  });
+  $('#b-sim-borrar')?.addEventListener('click', async (e) => {
+    if (!await confirmar('Borrar simulación', 'Se borrarán todas las oficinas «SIM ·» con todo su contenido. Los datos reales no se tocan.', 'Borrar simulación', 'danger')) return;
+    e.target.closest('button').disabled = true;
+    try { const n = await borrarSimulacion((t) => { $('#sim-estado').textContent = t; }); toast(`Simulación borrada (${n} oficinas)`); }
+    catch (er) { toast('No se pudo borrar: ' + er.message, 'error'); e.target.closest('button').disabled = false; }
+  });
+  // Actividad reciente
+  if ($('#registro')) leerRegistro(of.id, 40).then((L) => {
+    if (!$('#registro')) return;
+    setHTML($('#registro'), L.length ? h`<ul class="registro">${L.map((r) => h`<li><time>${(r.fecha?.toDate ? r.fecha.toDate() : r.fecha?.seconds ? new Date(r.fecha.seconds * 1000) : null)?.toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) || ''}</time><span>${r.detalle}</span><small>${r.nombre || r.por}</small></li>`)}</ul>`
+      : h`<p class="muted">Aún no hay actividad registrada.</p>`);
+  }).catch(() => $('#registro') && setHTML($('#registro'), h`<p class="muted">No se pudo cargar.</p>`));
+  // Borrar una oficina exige escribir su nombre: es irreversible
   $('#b-borrar-of')?.addEventListener('click', async () => {
-    if (!await confirmar('Borrar oficina', `Se borrarán «${of.nombre}», todas sus bandas, hojas de ruta y accesos. No se puede deshacer.`, 'Borrar todo', 'danger')) return;
-    try { await borrarOficina(of.id); toast('Oficina borrada'); } catch (er) { toast(er.message, 'error'); }
+    const ok = await modal({ titulo: 'Borrar oficina', cuerpo: h`<p class="mini"><strong>No se puede deshacer.</strong> Se borrarán «${of.nombre}», todas sus bandas, hojas de ruta, finanzas, directorio, vehículos, material y accesos.</p>
+      <label class="campo full"><span>Escribe el nombre de la oficina para confirmar</span><input id="m-conf" autocomplete="off"></label>`,
+      botones: [{ txt: 'Cancelar', val: null }, { txt: 'Borrar para siempre', cls: 'danger', val: (w) => w.querySelector('#m-conf').value.trim() === (of.nombre || '').trim() }] });
+    if (ok === null) return;
+    if (!ok) return toast('El nombre no coincide: no se ha borrado nada', 'error');
+    try { await borrarOficina(of.id, (k, n) => toast(`Borrando bandas ${k}/${n}…`, 'aviso')); toast('Oficina borrada'); } catch (er) { toast(er.message, 'error'); }
   });
 }

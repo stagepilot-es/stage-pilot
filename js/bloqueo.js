@@ -73,11 +73,11 @@ export function bloquear() {
   document.body.appendChild(d);
   const err = d.querySelector('#bloqueo-error');
   d.querySelector('#b-desbloquear').onclick = async (e) => {
-    e.currentTarget.disabled = true; err.textContent = '';
+    e.target.closest('button').disabled = true; err.textContent = '';
     try { await verificar(); quitarPantalla(); marcarActividad(); alDesbloquear?.(); }
     catch (er) {
       err.textContent = er.name === 'NotAllowedError' ? 'Cancelado o no reconocido. Inténtalo otra vez.' : 'No se pudo comprobar la biometría en este dispositivo.';
-      e.currentTarget.disabled = false;
+      e.target.closest('button').disabled = false;
     }
   };
   d.querySelector('#b-bloqueo-salir').onclick = () => { store.set(CLAVE, null); alSalir?.(); };

@@ -23,7 +23,10 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v2.8.0)
+## Qué incluye (v2.9.0)
+- **Seguridad y RGPD:** registro de actividad, borrado protegido, enlaces que caducan, dispositivo compartido, descargar mis datos y darse de baja.
+- **Permisos económicos:** el responsable decide qué datos de dinero ve cada banda.
+- **Simulación** para el administrador (se crea y se borra con un botón).
 - **Vehículos y material:** flota con avisos de ITV y seguro, inventario, asignación a cada fecha con aviso de choques y lista de carga para la banda.
 - **Marca:** símbolo propio, eslogan «Toda la gira, en un solo pase.» y animación de entrada.
 - **Guía interactiva** la primera vez que se entra (botón **?** para repetirla) y **personalización**: logo, portada, estética y color de cada oficina y cada banda.

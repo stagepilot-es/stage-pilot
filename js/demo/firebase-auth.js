@@ -25,3 +25,6 @@ export async function getRedirectResult() { return null; }
 export async function reauthenticateWithPopup() { return {}; }
 export function onAuthStateChanged(a, cb) { oyentes.add(cb); setTimeout(() => cb(leer()), 0); return () => oyentes.delete(cb); }
 export async function signOut(a) { guardar(null); avisar(a); }
+export const browserSessionPersistence = {};
+export async function setPersistence() {}
+export async function deleteUser() {}

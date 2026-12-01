@@ -1,7 +1,7 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerProduccion, guardarProduccion } from '../db.js';
+import { state, esStaff, puedeEditar, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerProduccion, guardarProduccion, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { ADVANCE_PLANTILLA } from '../catalogos.js';
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO } from '../catalogos.js';
@@ -178,12 +178,24 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${ev.documentos?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${ev.documentos.map((d) => safeUrl(d.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(d.url)}">📎 ${d.titulo || d.url}</a></li>` : '')}</ul></section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
       ${gestiona(ev) ? h`<section class="caja ancha privado" id="advance"><h2>✅ Advance (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
+      ${!gestiona(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
       ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
     </div>
     <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
   </div>`);
 
   Rec.activarDetalle(ev);
+  // Datos económicos que la oficina ha decidido compartir con la banda
+  if ($('#economia')) leerCompartido(ev).then((c) => {
+    const box = $('#economia'); if (!box || !c) return;
+    const filas = [['cache', fmtEuro], ['entradas', (v) => String(v)], ['precio', fmtEuro], ['porcentaje', (v) => v + ' %'], ['taquilla', fmtEuro], ['merch', fmtEuro], ['resultado', fmtEuro]]
+      .filter(([k]) => c[k] !== undefined);
+    setHTML(box, h`<h2>Datos económicos</h2><p class="muted mini">Compartidos por la oficina.</p>
+      ${filas.map(([k, f]) => h`<div class="dato"><span>${CAMPOS_COMPARTIBLES[k]}</span><div>${f(c[k])}</div></div>`)}
+      ${c.gastos?.length ? h`<div class="dato"><span>Gastos</span><div>${c.gastos.map((g) => h`<div>${g.concepto}: ${fmtEuro(g.importe)}</div>`)}</div></div>` : ''}
+      ${c.condiciones ? h`<div class="dato"><span>Condiciones</span><div class="pre">${c.condiciones}</div></div>` : ''}`);
+    box.hidden = false;
+  });
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const acc = b.dataset.acc;

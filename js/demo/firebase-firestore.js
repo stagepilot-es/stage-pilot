@@ -48,10 +48,11 @@ function puede(op, path, data) {
   const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
   if (p[0] === 'staffIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
-    if (op === 'delete') return respOf(S.get(path)?.oficina);
+    if (op === 'delete') return respOf(S.get(path)?.oficina) || S.get(path)?.email === e;
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
   }
   if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
+  if (p[0] === 'registro') return lee ? sup : op === 'create' && data?.por === e;
   if (p[0] === 'solicitudes') {
     if (lee) return sup || p[1] === e;
     if (sup) return true;
@@ -65,7 +66,8 @@ function puede(op, path, data) {
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
-  if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) : respOf(o) && okRolOf(data.rol) && data.email === p[3];
+  if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && data.email === p[3];
+  if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
   if (['rutas', 'directorio', 'vehiculos', 'material'].includes(p[2])) return lee ? veOf(o) : editaOf(o);
   if (p[2] === 'grupos') {
     const g = p[3];
@@ -76,10 +78,12 @@ function puede(op, path, data) {
       if (op === 'delete') return editaOf(o) || p[5] === e;
       if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol));
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
-      return p[5] === e && !!inv && data?.token === inv.token;
+      if (sup) return true;
+      return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
     if (p[4] === 'eventos') {
       if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : editaBanda(o, g);
+      if (p[6] === 'compartido') return lee ? (veOf(o) || enBanda(o, g)) : editaOf(o);
       return editaOf(o);
     }
   }
@@ -90,6 +94,10 @@ export const initializeFirestore = () => ({});
 export const getFirestore = () => ({});
 export const persistentLocalCache = () => ({});
 export const persistentMultipleTabManager = () => ({});
+export const memoryLocalCache = () => ({});
+export const Timestamp = { fromMillis: (ms) => ({ seconds: Math.floor(ms / 1000), nanoseconds: 0 }) };
+export const orderBy = (f, dir = 'asc') => ({ f, orden: dir });
+export const limit = (n) => ({ limite: n });
 export const serverTimestamp = () => { const t = Date.now(); return { seconds: Math.floor(t / 1000), nanoseconds: (t % 1000) * 1e6 }; };
 export const arrayUnion = (...v) => ({ __union: v });
 export const arrayRemove = (...v) => ({ __remove: v });
@@ -110,6 +118,10 @@ function docsOf(t) {
   const pre = t.path + '/';
   let ds = [...S.keys()].filter((k) => k.startsWith(pre) && !k.slice(pre.length).includes('/')).map(snapDoc);
   (t.w || []).forEach((w) => { if (w.op === '==') ds = ds.filter((d) => d.data()[w.f] === w.v); });
+  (t.w || []).forEach((w) => {
+    if (w.orden) { const v = (d) => { const x = d.data()[w.f]; return x?.seconds !== undefined ? x.seconds * 1e9 + (x.nanoseconds || 0) : x; }; ds.sort((a, b) => (v(a) > v(b) ? 1 : -1) * (w.orden === 'desc' ? -1 : 1)); }
+    if (w.limite) ds = ds.slice(0, w.limite);
+  });
   return { docs: ds };
 }
 function fire() { persistir(); subs.forEach((s) => s()); }
@@ -159,9 +171,13 @@ export function writeBatch() {
   return {
     update: (r, d) => { ops.push([r, d, false]); },
     set: (r, d) => { ops.push([r, d, true]); },
+    delete: (r) => { ops.push([r, null, 'del']); },
     commit: async () => {
-      for (const o of ops) if (!puede(o[2] && !S.has(o[0].path) ? 'create' : 'update', o[0].path, nuevoDe(o))) throw denied();
-      for (const o of ops) S.set(o[0].path, nuevoDe(o));
+      for (const o of ops) {
+        if (o[2] === 'del') { if (S.has(o[0].path) && !puede('delete', o[0].path)) throw denied(); continue; }
+        if (!puede(o[2] && !S.has(o[0].path) ? 'create' : 'update', o[0].path, nuevoDe(o))) throw denied();
+      }
+      for (const o of ops) { if (o[2] === 'del') S.delete(o[0].path); else S.set(o[0].path, nuevoDe(o)); }
       fire();
     }
   };

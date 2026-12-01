@@ -7,6 +7,14 @@
     document.documentElement.setAttribute('data-tema', osc ? 'oscuro' : 'claro');
   } catch (e) { document.documentElement.setAttribute('data-tema', 'oscuro'); }
 
+  // Anti-clickjacking: la app no funciona metida dentro de otra web (la demo sí, porque va en la vista previa)
+  try {
+    if (window.top !== window.self && !window.__SP_DEMO) {
+      document.documentElement.style.display = 'none';
+      window.top.location = window.self.location.href;
+    }
+  } catch (e) { document.documentElement.style.display = 'none'; }
+
   // Bloqueo biométrico: si toca bloquear, se oculta la app ANTES de pintar nada (sin destellos de datos)
   try {
     var bq = JSON.parse(localStorage.getItem('mt.bloqueo') || 'null');

@@ -1,5 +1,31 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.9.0 — 01/12/2026 — Seguridad, permisos económicos para bandas y simulación
+- **Menú nuevo:** Bandas, Hojas, Viajes, Directorio, Lugares y Más. Los miembros de banda ven Mi banda, Hojas, Viajes, Lugares y Más.
+- **Datos económicos para la banda:** por defecto la banda no ve nada de dinero. El responsable marca en cada banda qué ve: caché, entradas vendidas, precio, % de taquilla, taquilla, merchandising, gastos, resultado o condiciones. La banda recibe una copia solo con esos campos y nunca puede leer las finanzas completas (protegido por las reglas). Solo el responsable o el administrador cambian estos permisos.
+- **Seguridad (investigación: lista de seguridad de Firebase, RGPD y AEPD):**
+  - Registro de actividad en cada oficina: roles, permisos, enlaces, borrados y bajas. Solo se pueden añadir entradas y van firmadas por quien hace el cambio.
+  - Registro general para el administrador: oficinas creadas, aprobadas, rechazadas o borradas.
+  - Para borrar una oficina hay que escribir su nombre. El borrado es completo: bandas, hojas, finanzas, directorio, vehículos, material, rutas, equipo y registro, sin dejar datos sueltos.
+  - Los enlaces de invitación caducan a los 7, 30 o 90 días, o nunca, y la regla lo comprueba en el servidor.
+  - Todas las escrituras van firmadas por su autor (no se puede suplantar), con tamaño máximo para logos y portadas.
+  - La app no funciona metida dentro de otra web (protección contra clickjacking).
+  - **Dispositivo compartido:** no guarda ni la sesión ni la copia de los datos en el dispositivo.
+  - **RGPD:**
+    - Aviso de privacidad la primera vez que entras y en Ajustes.
+    - **Descargar mis datos**, sin el token secreto del enlace.
+    - **Darme de baja:** sale de todas sus bandas y oficinas y borra la cuenta.
+    - Aviso de que las alergias y dietas por salud son datos especialmente protegidos.
+  - El borrado masivo va por lotes (más rápido y con menos repintados).
+  - Corregido: algunos botones fallaban tras una espera (registro de la biometría, guardar la imagen).
+  - La cabecera ya no tapa lo que se desplaza a la vista.
+- **Simulación (solo administrador):**
+  - Botón en *Más → Oficinas y personal → Simulación*.
+  - Crea 3 oficinas, 8 bandas con logo y portada, 64 hojas de ruta con horarios, viajes, hotel, advance, finanzas y lista de carga, directorio, 9 vehículos con avisos de ITV y seguro, 42 materiales, equipo y miembros.
+  - Las personas usan correos `@simulacion.invalid`, con los que nadie puede entrar, así que solo la ve el administrador.
+  - Un botón la borra entera sin tocar los datos reales.
+- **Revisión:** 34 pruebas nuevas, entre ellas los intentos de saltarse las reglas. Se han repetido todas las anteriores y todo está en verde.
+
 ## v2.8.0 — 01/12/2026 — Vehículos y material, nueva marca y guía completa
 - **Base de datos de vehículos:**
   - Datos de cada vehículo: tipo, matrícula, plazas, carga, volumen, consumo, combustible, si es propio, de una banda o de alquiler, y el proveedor.

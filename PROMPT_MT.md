@@ -98,6 +98,15 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 ### 5.10 Vehículos y material
 Base de datos por oficina de vehículos (matrícula, plazas, carga, consumo, propiedad o alquiler, ITV, seguro y revisión con avisos a 30 días, estado) y de material (categoría, marca, modelo, serie, cantidad, flight case, peso, valor, ubicación, estado). Se asignan a cada hoja de ruta con cantidades; avisa de choques el mismo día. La banda ve el vehículo y una lista de carga por flight case. Se integra con la calculadora de viajes y exporta a CSV.
 
+### 5.11 Permisos económicos, seguridad y simulación
+- Menú: Bandas, Hojas, Viajes, Directorio, Lugares, Más.
+- El responsable decide por banda qué campos económicos ve la banda; se publica una copia (compartido/economia) solo con esos campos y la banda nunca lee privado/finanzas.
+- Registro de actividad por oficina (solo añadir, firmado) y registro general del administrador.
+- Borrar oficina exige escribir el nombre y borra todo por lotes. Los enlaces de invitación caducan.
+- Escrituras firmadas, tamaño máximo de imágenes, anti-clickjacking, modo dispositivo compartido.
+- RGPD: aviso de privacidad, descargar mis datos, darse de baja, aviso sobre datos de salud.
+- Simulación solo para el administrador con correos .invalid, que se borra con un botón.
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la gira, en un solo pase.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

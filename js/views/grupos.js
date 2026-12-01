@@ -1,7 +1,8 @@
 // Bandas: listado, ficha (con enlace de invitación y miembros) y edición
 import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayISO, compartirTexto } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, cambiarRolMiembro, salirDeBanda, ROLES_BANDA } from '../db.js';
+import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, cambiarRolMiembro, salirDeBanda, ROLES_BANDA, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda } from '../db.js';
+import { store } from '../util.js';
 import { campo, lista as listaEd, activarListas, leerFormulario } from '../form.js';
 import { TIPOS_DIA } from '../catalogos.js';
 import { distanciaKm } from '../geo.js';
@@ -67,8 +68,15 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div class="fila-btn"><button class="btn sm" type="button" id="b-compartir">${ico('compartir')} Enviar</button>
           <button class="btn sm" type="button" id="b-copiar">${ico('copiar')} Copiar</button>
           <button class="btn sm danger" type="button" id="b-regenerar">Cambiar enlace</button></div>
-        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro.</p>
+        <div class="fila-btn"><label class="campo inline"><span>Los enlaces nuevos caducan</span><select id="inv-dias">${[[7, 'a los 7 días'], [30, 'a los 30 días'], [90, 'a los 90 días'], [0, 'nunca']].map(([d, t]) => h`<option value="${d}" ${store.get('diasInvitacion', 30) === d ? 'selected' : ''}>${t}</option>`)}</select></label></div>
+        <p class="muted mini" id="inv-caduca"></p>
+        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p>
         <h3>Miembros</h3><p class="muted mini">Por defecto solo leen. «Editor de banda» puede además editar la ficha y las hojas de ruta de esta banda (sin finanzas).</p><div id="miembros"><p class="muted">Cargando…</p></div>
+      </section>` : ''}
+      ${gest ? h`<section class="caja ancha privado" id="permisos-banda"><h2>Datos económicos que ve la banda</h2>
+        <p class="mini">Por defecto la banda no ve ningún dato económico. Marca lo que quieres que vea en cada hoja de ruta de ${g.nombre}.</p>
+        <div class="permisos">${Object.entries(CAMPOS_COMPARTIBLES).map(([k, t]) => h`<label class="chk"><input type="checkbox" data-permiso="${k}" ${g.compartir?.[k] ? 'checked' : ''} ${respOf(g.oficinaId) ? '' : 'disabled'}> <span>${t}</span></label>`)}</div>
+        ${respOf(g.oficinaId) ? h`<button class="btn sm primary" type="button" id="b-permisos">Guardar permisos</button>` : h`<p class="muted mini">Solo el responsable de la oficina puede cambiarlo.</p>`}
       </section>` : ''}
       <section class="caja ancha"><h2>Próximas fechas (${prox.length})${kmGira ? h` <small class="muted">· ≈ ${Math.round(kmGira * 1.25)} km por carretera (estimado)</small>` : ''}</h2>
         ${prox.length ? h`<ul class="gira">${prox.map((e) => h`<li><a href="#/evento/${e.id}"><time>${fmtFecha(e.fecha, { weekday: 'short', day: 'numeric', month: 'short' })}</time><strong>${e.ciudad || e.titulo}</strong><span class="muted">${e.venue?.nombre || TIPOS_DIA[e.tipo] || ''}</span></a></li>`)}</ul>` : h`<p class="muted">Sin fechas próximas.</p>`}
@@ -94,10 +102,18 @@ export async function detalle(id, _p, main = $('#vista')) {
 
   // ---- Invitación ----
   const obtener = async (regenerar = false) => {
-    const url = await enlaceInvitacion(g, regenerar);
+    const { url, caduca } = await enlaceInvitacion(g, regenerar, +$('#inv-dias').value);
     $('#inv-url').value = url;
+    $('#inv-caduca').textContent = caduca ? `Este enlace caduca el ${caduca.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Este enlace no caduca.';
     return url;
   };
+  $('#inv-dias').onchange = (e) => { store.set('diasInvitacion', +e.target.value); toast('Se aplicará al próximo enlace que crees («Cambiar enlace»)'); };
+  $('#b-permisos')?.addEventListener('click', async (e) => {
+    const permisos = Object.fromEntries([...document.querySelectorAll('[data-permiso]')].map((c) => [c.dataset.permiso, c.checked]));
+    e.target.closest('button').disabled = true;
+    try { await guardarPermisosBanda(g, permisos); toast('Permisos guardados: la banda ya ve solo lo marcado'); }
+    catch (er) { toast(er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
+  });
   $('#b-mostrar').onclick = () => obtener().catch((e) => toast(e.message, 'error'));
   $('#b-invitar').onclick = () => { $('#invitacion').scrollIntoView({ behavior: 'smooth' }); obtener().catch((e) => toast(e.message, 'error')); };
   $('#b-copiar').onclick = async () => {
@@ -158,7 +174,8 @@ export function editar(id, _p, main = $('#vista')) {
       </div></fieldset>
       ${editorMarca({ id: 'em-gr', marca: g.marca || {}, logo: g.logo || '', portada: g.portada || '', titulo: 'Imagen corporativa y estética' })}
       <p class="muted mini">Si no eliges estética, la banda usa la de su oficina.</p>
-      <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}</fieldset>
+      <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}
+        <p class="muted mini">Privacidad: las alergias o dietas por motivos de salud son datos especialmente protegidos (RGPD, art. 9). Apúntalas solo con el permiso de cada persona; solo las ven su banda y su oficina.</p></fieldset>
       <fieldset><legend>Técnico y hospitality</legend><div class="campos">
         ${campo('Rider técnico (resumen)', 'rider', g.rider, { type: 'textarea', full: true, rows: 4 })}
         ${campo('Hospitality', 'hospitality', g.hospitality, { type: 'textarea', full: true, rows: 3 })}

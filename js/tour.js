@@ -33,8 +33,8 @@ function capitulos() {
     ? 'Tu rol decide lo que puedes hacer. El responsable gestiona todo y a su equipo, el editor crea y edita, y la consulta solo mira.'
     : 'Eres miembro de una banda: ves sus fechas. Si la oficina te hace editor de banda, también podrás editarlas.');
   p('/eventos', '.nav', 'El menú', oficina
-    ? 'Abajo en el móvil, a la izquierda en el ordenador: hojas de ruta, bandas, directorio, viajes, lugares y «Más».'
-    : 'Abajo en el móvil, a la izquierda en el ordenador: hojas de ruta, tu banda, viajes, lugares y «Más».');
+    ? 'Abajo en el móvil, a la izquierda en el ordenador: bandas, hojas de ruta, viajes, directorio, lugares y «Más».'
+    : 'Abajo en el móvil, a la izquierda en el ordenador: tu banda, hojas de ruta, viajes, lugares y «Más».');
   p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto.');
   p('/mas', '.menu-lista', 'Más opciones', oficina
     ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, Gmail, los ajustes, esta guía y el cierre de sesión.'
@@ -72,8 +72,9 @@ function capitulos() {
     p(`/grupo/${g.id}`, '.ficha-cab', 'La ficha de la banda', 'Portada, logo, estilo y oficina. Debajo: próximas fechas con los kilómetros de la gira, componentes con teléfono y dieta, rider y documentos.');
     p(`/grupo/${g.id}`, '#b-tourbook', 'Tour book y calendario', '«Tour book» imprime todas las próximas fechas, una por página, con portada. «Fechas al calendario» las mete todas en el calendario del móvil.');
     if (oficina && edita) {
-      p(`/grupo/${g.id}`, '#invitacion', 'El enlace secreto de la banda', 'Mándalo solo a sus miembros. Cada uno entra con su Google y queda como lector de esta banda, sin ver otras bandas ni las finanzas. «Cambiar enlace» anula el anterior.');
+      p(`/grupo/${g.id}`, '#invitacion', 'El enlace secreto de la banda', 'Mándalo solo a sus miembros. Cada uno entra con su Google y queda como lector de esta banda, sin ver otras bandas ni las finanzas. El enlace caduca (7, 30 o 90 días) y «Cambiar enlace» anula el anterior.');
       p(`/grupo/${g.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
+      p(`/grupo/${g.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
     }
     if (puedeEditar(g)) p(`/grupo/${g.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
   }
@@ -124,6 +125,7 @@ function capitulos() {
     p('/oficina', '#staff', 'El equipo', 'Las personas de la oficina y su rol. ' + (resp ? 'Como responsable puedes cambiar sus roles y quitarlas.' : 'Solo el responsable cambia los roles.'));
     if (resp) p('/oficina', '#f-staff', 'Añadir un compañero', 'Escribe su correo de Google, su nombre y su rol. Desde ese momento puede entrar y ver la oficina.');
     if (resp) p('/oficina', '#marca-of', 'Imagen de la oficina', 'Logo, estética (Gira, Neón, Festival, Clásico, Bosque, Hielo, Directo o Minimal), color y tipografía. Cambia toda la app y las hojas impresas.');
+    if (resp) p('/oficina', '#actividad', 'Actividad reciente', 'Queda apuntado quién cambia roles, permisos o enlaces y quién borra bandas, hojas o fichas. Nadie puede editar ni borrar este registro.');
     if (resp) p('/oficina', '#b-copia', 'Copia de seguridad', 'Descarga todos los datos de la oficina en un archivo. Guárdalo en un sitio seguro.');
     if (state.esSuper) p('/usuarios', '#u-lista', 'Usuarios y roles', 'Todas las personas de la app, con sus oficinas y bandas. Como administrador cambias cualquier rol desde aquí.');
     if (edita) p('/finanzas', '#r-calcular', 'Resumen económico', 'Suma las liquidaciones por banda y periodo, con gráfico, y lo exporta a CSV.');
@@ -132,11 +134,14 @@ function capitulos() {
   // 10. Ajustes y seguridad
   p = cap('ajustes', 'Ajustes y seguridad', 'Biometría, tema, instalación y cuenta');
   p('/ajustes', '#seguridad', 'Bloqueo con huella o cara', 'Actívalo en cada dispositivo: la app pide Face ID, Touch ID, huella o Windows Hello al abrirse y tras unos minutos sin usarla. Tu huella no sale del móvil.');
+  p('/ajustes', '#privacidad', 'Privacidad y tus datos', 'Qué se guarda, quién lo ve y tus derechos. Puedes descargar tus datos, darte de baja o marcar el dispositivo como compartido para que no se guarde nada en él.');
   p('/ajustes', '#a-tema', 'Claro u oscuro', 'Elige el tema o deja que siga al de tu móvil.');
   p('/ajustes', '#a-salir', 'Cerrar sesión', 'Cierra la sesión y borra los datos guardados en el dispositivo. Úsalo en ordenadores compartidos.');
   p('/eventos', null, '¡Listo!', 'Ya conoces Stage Pilot. Toda la gira, en un solo pase. Si dudas en algo, pulsa «?».');
 
-  return C.filter((c) => c.pasos.length);
+  // Mismo orden que el menú: bandas antes que hojas de ruta
+  const orden = ['inicio', 'bandas', 'hojas', 'viajes', 'directorio', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];
+  return C.filter((c) => c.pasos.length).sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id));
 }
 
 // ---------- Motor ----------

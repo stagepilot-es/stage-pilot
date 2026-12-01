@@ -1,6 +1,6 @@
 // Vista del administrador: todas las personas, sus oficinas y bandas, y su rol en cada una.
 import { h, setHTML, $, toast, normaliza } from '../util.js';
-import { state, todosLosUsuarios, cambiarRolStaff, cambiarRolMiembro, ROLES_OFICINA, ROLES_BANDA } from '../db.js';
+import { state, todosLosUsuarios, cambiarRolStaff, cambiarRolMiembro, ROLES_OFICINA, ROLES_BANDA, leerRegistro } from '../db.js';
 
 let filtro = '';
 export async function vista(_, __, main) {
@@ -29,7 +29,10 @@ export async function vista(_, __, main) {
     <label class="buscador"><input id="u-filtro" type="search" placeholder="Buscar persona, correo, oficina o banda…" value="${filtro}"></label>
     <p class="muted mini">${personas.length} persona(s)</p>
     <div id="u-lista" class="usuarios"></div>
+    <section class="caja" id="registro-global"><h2>Registro general</h2><p class="muted mini">Oficinas creadas, aprobadas, rechazadas o borradas. Solo lo ve el administrador y no se puede borrar.</p><div id="rg"><p class="muted">Cargando…</p></div></section>
   </div>`);
+  leerRegistro(null, 50).then((L) => $('#rg') && setHTML($('#rg'), L.length ? h`<ul class="registro">${L.map((r) => h`<li><time>${(r.fecha?.toDate ? r.fecha.toDate() : r.fecha?.seconds ? new Date(r.fecha.seconds * 1000) : null)?.toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) || ''}</time><span>${r.detalle}</span><small>${r.nombre || r.por}</small></li>`)}</ul>` : h`<p class="muted">Sin entradas todavía.</p>`))
+    .catch(() => $('#rg') && setHTML($('#rg'), h`<p class="muted">No se pudo cargar.</p>`));
   pintar();
   $('#u-filtro').addEventListener('input', (e) => { filtro = e.target.value; pintar(); });
   $('#u-lista').addEventListener('change', async (e) => {

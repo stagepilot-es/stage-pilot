@@ -348,3 +348,15 @@ html.titulos-sobrios .cab-txt strong { font-family: var(--sans); font-weight: 70
 #tour .tour-barra { height: 4px; background: #E6E9EC; }
 #tour .tour-barra i { display: block; height: 100%; background: var(--cinta); transition: width .25s ease; }
 #tour .tour-pie { flex-wrap: wrap; }
+
+/* ---------- Registro de actividad y permisos ---------- */
+.registro { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.registro li { display: grid; grid-template-columns: 92px 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); font-size: .9rem; }
+.registro time { color: var(--txt-2); font-variant-numeric: tabular-nums; grid-row: span 2; }
+.registro small { color: var(--txt-3); }
+.permisos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; margin: 8px 0 12px; }
+.campo.inline { display: inline-grid; }
+.aviso-privacidad p { margin: 0 0 8px; font-size: .9rem; line-height: 1.45; }
+.laminado .chk.compartido { margin-top: 12px; color: var(--asfalto); font-size: .86rem; }
+/* La cabecera fija no tapa lo que se desplaza a la vista */
+html { scroll-padding-top: 96px; scroll-padding-bottom: 96px; }

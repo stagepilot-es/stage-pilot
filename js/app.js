@@ -14,6 +14,9 @@ import * as Usuarios from './views/usuarios.js';
 import * as Directorio from './views/directorio.js';
 import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
+import { avisoPrivacidad } from './views/ajustes.js';
+import { modal, store } from './util.js';
+import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
@@ -147,8 +150,8 @@ function aplicarMarcaActiva() {
 }
 function montarShell() {
   const items = esStaff()
-    ? [['eventos', '/eventos', 'Hojas'], ['grupos', '/grupos', 'Bandas'], ['directorio', '/directorio', 'Directorio'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
-    : [['eventos', '/eventos', 'Hojas de ruta'], ['grupos', '/grupos', 'Mi banda'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
+    ? [['grupos', '/grupos', 'Bandas'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
+    : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
   setHTML($('#app'), h`
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
@@ -223,8 +226,10 @@ function onAuth(estado, extra) {
   } else if (estado === 'fuera') {
     pantalla(h`<p class="acceso">${inv ? 'Invitación a una banda' : 'Acceso producción'}</p>
       <p>${inv ? 'Entra con tu cuenta de Google y quedarás unido a la banda con ese correo.' : 'Solo entran las oficinas y las bandas invitadas.'}</p>
-      <button class="btn primary grande" id="btn-entrar" type="button">Entrar con Google</button>`);
+      <button class="btn primary grande" id="btn-entrar" type="button">Entrar con Google</button>
+      <label class="chk compartido"><input type="checkbox" id="chk-compartido" ${dispositivoCompartido() ? 'checked' : ''}> <span>Dispositivo compartido: no recordar la sesión</span></label>`);
     botonEntrar();
+    $('#chk-compartido').onchange = (e) => { setDispositivoCompartido(e.target.checked); location.reload(); };
   } else if (estado === 'invitacion-invalida') {
     pantalla(h`<div class="aviso">El enlace de invitación no es válido o la oficina lo ha cambiado. Pide a tu oficina el enlace nuevo de tu banda.</div>
       <button class="btn ghost" id="btn-seguir" type="button">Continuar</button>`);
@@ -241,8 +246,16 @@ function onAuth(estado, extra) {
     if (DEMO) bandaDemo();
     if (extra?.nombre) toast(`Te has unido a «${extra.nombre}»`);
     pintar();
-    // La primera vez que alguien entra, arranca la guía (si la app no está bloqueada)
-    if (tourPendiente()) setTimeout(() => { if (!document.documentElement.classList.contains('bloqueada')) iniciarTour(); }, 1200);
+    // La primera vez: aviso de privacidad y, después, la guía (si la app no está bloqueada)
+    const arrancarGuia = () => { if (tourPendiente()) setTimeout(() => { if (!document.documentElement.classList.contains('bloqueada')) iniciarTour(); }, 600); };
+    const clavePriv = 'privacidad:' + state.email;
+    if (!store.get(clavePriv, false) && !window.__spSinTour) {
+      setTimeout(async () => {
+        await modal({ titulo: 'Tu privacidad en Stage Pilot', cuerpo: h`${avisoPrivacidad()}<p class="muted mini">Lo tienes siempre en Más → Ajustes → Privacidad y tus datos.</p>`,
+          botones: [{ txt: 'Entendido', val: true }] });
+        store.set(clavePriv, true); arrancarGuia();
+      }, 900);
+    } else arrancarGuia();
   }
 }
 

@@ -16,6 +16,7 @@
 //   solicitudes/{email}  { oficina, nombre, nota, estado }   petición de oficina nueva (la aprueba el administrador)
 import { firebaseConfig, ADMIN_EMAILS } from './config.js';
 import { toast, store } from './util.js';
+import { liquidar } from './liquidacion.js';
 
 // MODO DEMO (vista previa con datos de ejemplo, sin Firebase): lo activa js/demo-flag.js
 export const DEMO = !!window.__SP_DEMO;
@@ -34,8 +35,11 @@ if (configurado) {
   app = initializeApp(firebaseConfig);
   auth = A.getAuth(app);
   auth.languageCode = 'es';
+  // Dispositivo compartido: nada se guarda en el dispositivo (ni la sesión ni la copia de la base de datos)
+  const compartido = !DEMO && store.get('dispositivoCompartido', false);
+  if (compartido) A.setPersistence(auth, A.browserSessionPersistence).catch((e) => console.warn(e));
   try {
-    db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+    db = F.initializeFirestore(app, { localCache: compartido ? F.memoryLocalCache() : F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   } catch (e) {
     console.warn('Caché persistente no disponible, uso memoria', e);
     db = F.getFirestore(app);
@@ -131,6 +135,49 @@ export async function salir() {
   } catch { /* modo privado */ }
   try { await F.terminate(db); await F.clearIndexedDbPersistence(db); } catch (e) { console.warn('caché', e); }
   location.reload();
+}
+
+export const dispositivoCompartido = () => store.get('dispositivoCompartido', false);
+export function setDispositivoCompartido(v) { store.set('dispositivoCompartido', !!v); }
+
+// ---------- Derechos sobre tus datos (RGPD) ----------
+// Descargar lo que la app guarda de ti (acceso y portabilidad, arts. 15 y 20 RGPD)
+export async function misDatos() {
+  const out = { app: 'Stage Pilot', generado: new Date().toISOString(), cuenta: { email: state.email, nombre: state.nombre }, oficinas: [], bandas: [], solicitud: null };
+  for (const oid of state.staffDe) {
+    const s = await F.getDoc(F.doc(db, 'oficinas', oid, 'staff', state.email)).catch(() => null);
+    out.oficinas.push({ oficina: state.oficinas[oid]?.nombre || oid, ...(s?.exists() ? s.data() : { rol: state.rolIdx[oid] }) });
+  }
+  for (const k of state.bandasLector) {
+    const [oid, gid] = k.split('/');
+    const s = await F.getDoc(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', state.email)).catch(() => null);
+    const m = s?.exists() ? { ...s.data() } : {}; delete m.token;
+    out.bandas.push({ banda: state.grupos[gid]?.nombre || gid, rol: m.rol || 'lector', unidoEn: m.unidoEn?.toDate ? m.unidoEn.toDate().toISOString() : '' });
+  }
+  const sol = await miSolicitud(); if (sol) { delete sol.id; out.solicitud = { ...sol, creadaEn: sol.creadaEn?.toDate ? sol.creadaEn.toDate().toISOString() : '' }; }
+  const comp = Object.values(state.grupos).flatMap((g) => (g.miembros || []).filter((m) => m.email === state.email || (state.nombre && m.nombre === state.nombre)).map((m) => ({ banda: g.nombre, ...m })));
+  if (comp.length) out.fichaComoComponente = comp;
+  return out;
+}
+// Darse de baja (supresión, art. 17 RGPD): sale de todas sus bandas y oficinas, borra su índice y su cuenta
+export async function darmeDeBaja() {
+  if (state.esSuper) throw new Error('El administrador no puede darse de baja desde la app');
+  const ps = [];
+  for (const k of state.bandasLector) { const [oid, gid] = k.split('/'); ps.push(F.deleteDoc(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', state.email)).catch(() => {})); }
+  for (const oid of state.staffDe) {
+    ps.push(F.deleteDoc(F.doc(db, 'oficinas', oid, 'staff', state.email)).catch(() => {}), F.deleteDoc(F.doc(db, 'staffIdx', `${state.email}__${oid}`)).catch(() => {}));
+    registrar(oid, 'baja', `${state.email} se ha dado de baja de la app`);
+  }
+  ps.push(F.deleteDoc(F.doc(db, 'usuarios', state.email)).catch(() => {}), F.deleteDoc(F.doc(db, 'solicitudes', state.email)).catch(() => {}));
+  await Promise.all(ps);
+  if (!DEMO && auth.currentUser) {
+    try { await A.deleteUser(auth.currentUser); }
+    catch (e) {
+      if (e.code === 'auth/requires-recent-login') { await A.reauthenticateWithPopup(auth.currentUser, proveedor()); await A.deleteUser(auth.currentUser); }
+      else console.warn('baja', e);
+    }
+  }
+  await salir();
 }
 
 // Token de Gmail (solo lectura). Se pide al usuario y se guarda SOLO en memoria.
@@ -314,9 +361,54 @@ async function escribir(p) {
   return r;
 }
 const firma = () => ({ updatedAt: F.serverTimestamp(), updatedBy: state.email });
+// Para el generador de la simulación (solo administrador)
+export const interno = { F, get db() { return db; }, firma, escribir };
 const refGrupo = (oid, gid) => F.doc(db, 'oficinas', oid, 'grupos', gid);
 const refEvento = (oid, gid, eid) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', eid);
 const refFinanzas = (oid, gid, eid) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', eid, 'privado', 'finanzas');
+const refCompartido = (oid, gid, eid) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', eid, 'compartido', 'economia');
+
+// ---------- Datos económicos que la oficina decide enseñar a la banda ----------
+// La banda NUNCA lee privado/finanzas. La oficina publica una copia con solo los campos permitidos
+// en eventos/{eid}/compartido/economia, según lo que el responsable marque en la banda.
+export const CAMPOS_COMPARTIBLES = {
+  cache: 'Caché', entradas: 'Entradas vendidas', precio: 'Precio de la entrada', porcentaje: '% de taquilla',
+  taquilla: 'Taquilla para la banda', merch: 'Merchandising', gastos: 'Gastos', resultado: 'Resultado de la liquidación', condiciones: 'Condiciones del contrato'
+};
+export function datosCompartidos(fz, permisos = {}) {
+  if (!fz) return null;
+  const l = liquidar(fz), out = {};
+  if (permisos.cache) out.cache = l.cache;
+  if (permisos.entradas && fz.entradas !== '' && fz.entradas != null) out.entradas = Number(fz.entradas) || 0;
+  if (permisos.precio && fz.precio !== '' && fz.precio != null) out.precio = Number(fz.precio) || 0;
+  if (permisos.porcentaje && fz.porcentaje !== '' && fz.porcentaje != null) out.porcentaje = Number(fz.porcentaje) || 0;
+  if (permisos.taquilla) out.taquilla = l.taquilla;
+  if (permisos.merch) out.merch = l.merch;
+  if (permisos.gastos) out.gastos = (fz.gastos || []).map((g) => ({ concepto: String(g.concepto || '').slice(0, 120), importe: Number(g.importe) || 0 }));
+  if (permisos.resultado) out.resultado = l.resultado;
+  if (permisos.condiciones && fz.condiciones) out.condiciones = String(fz.condiciones).slice(0, 1000);
+  return Object.keys(out).length ? out : null;
+}
+async function publicarCompartido(oid, gid, eid, fz) {
+  const g = state.grupos[gid];
+  const datos = datosCompartidos(fz, g?.compartir || {});
+  if (datos) await F.setDoc(refCompartido(oid, gid, eid), { ...datos, ...firma() });
+  else await F.deleteDoc(refCompartido(oid, gid, eid)).catch(() => {});
+}
+export async function leerCompartido(ev) {
+  try { const s = await F.getDoc(refCompartido(ev.oficinaId, ev.grupoId, ev.id)); return s.exists() ? s.data() : null; }
+  catch (e) { console.warn('compartido', e.code); return null; }
+}
+// El responsable cambia lo que ve la banda: se vuelven a publicar todas sus hojas
+export async function guardarPermisosBanda(g, permisos) {
+  if (!respOf(g.oficinaId)) throw new Error('Solo el responsable de la oficina decide qué datos ve la banda');
+  const limpio = Object.fromEntries(Object.keys(CAMPOS_COMPARTIBLES).map((k) => [k, !!permisos[k]]));
+  await escribir(F.updateDoc(refGrupo(g.oficinaId, g.id), { compartir: limpio, ...firma() }));
+  state.grupos[g.id] = { ...state.grupos[g.id], compartir: limpio };
+  const evs = state.eventos.filter((e) => e.grupoId === g.id);
+  for (const e of evs) { const fz = await leerFinanzas(e); await publicarCompartido(g.oficinaId, g.id, e.id, fz); }
+  registrar(g.oficinaId, 'permisos-banda', `Datos económicos visibles para ${g.nombre}: ${Object.keys(limpio).filter((k) => limpio[k]).map((k) => CAMPOS_COMPARTIBLES[k]).join(', ') || 'ninguno'}`);
+}
 
 // Guarda una hoja de ruta. Si cambia de banda, se mueve (se crea en la nueva y se borra de la antigua).
 export async function guardarEvento(prev, gid, datos, finanzas) {
@@ -329,8 +421,14 @@ export async function guardarEvento(prev, gid, datos, finanzas) {
   if (prev?.createdAt) { data.createdAt = prev.createdAt; data.createdBy = prev.createdBy || ''; }
   else { data.createdAt = F.serverTimestamp(); data.createdBy = state.email; }
   const ps = [F.setDoc(ref, data)];
-  if (finanzas && editaOf(oid)) ps.push(F.setDoc(refFinanzas(oid, gid, ref.id), { ...finanzas, ...firma() }));
-  if (prev && !mismo) { if (editaOf(prev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(prev.oficinaId, prev.grupoId, prev.id))); ps.push(F.deleteDoc(refEvento(prev.oficinaId, prev.grupoId, prev.id))); }
+  if (finanzas && editaOf(oid)) {
+    ps.push(F.setDoc(refFinanzas(oid, gid, ref.id), { ...finanzas, ...firma() }));
+    ps.push(publicarCompartido(oid, gid, ref.id, finanzas));
+  }
+  if (prev && !mismo) {
+    if (editaOf(prev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(prev.oficinaId, prev.grupoId, prev.id)), F.deleteDoc(refCompartido(prev.oficinaId, prev.grupoId, prev.id)));
+    ps.push(F.deleteDoc(refEvento(prev.oficinaId, prev.grupoId, prev.id)));
+  }
   await escribir(Promise.all(ps));
   return ref.id;
 }
@@ -338,8 +436,9 @@ export async function actualizarEvento(ev, parcial) {
   await escribir(F.updateDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id), { ...parcial, ...firma() }));
 }
 export async function borrarEvento(ev) {
+  registrar(ev.oficinaId, 'borrar-hoja', `Hoja borrada: ${ev.titulo || ev.id} (${ev.fecha})`);
   const ps = [F.deleteDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id))];
-  if (editaOf(ev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
+  if (editaOf(ev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(refCompartido(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
   await escribir(Promise.all(ps));
 }
 // Advance (checklist de producción): detalle privado + resumen visible en la hoja
@@ -372,17 +471,46 @@ export async function guardarGrupo(oid, gid, datos) {
   await escribir(F.setDoc(ref, { ...datos, oficinaId: oid, ...extra, ...firma() }, { merge: !!gid }));
   return ref.id;
 }
-export async function borrarGrupo(g) {
+// Borra muchos documentos en lotes (una sola actualización de pantalla por lote, y mucho más rápido)
+async function borrarRefs(refs) {
+  for (let i = 0; i < refs.length; i += 400) {
+    const b = F.writeBatch(db);
+    refs.slice(i, i + 400).forEach((r) => b.delete(r));
+    await escribir(b.commit());
+  }
+}
+export async function borrarGrupo(g, { registro = true } = {}) {
   const oid = g.oficinaId, gid = g.id;
-  const evs = state.eventos.filter((e) => e.grupoId === gid);
+  // Se leen las hojas de la base de datos (no solo las cargadas) para no dejar nada huérfano
+  const evs = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'eventos')).catch(() => ({ docs: [] }));
   const lectores = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'lectores')).catch(() => ({ docs: [] }));
-  const ps = [
-    ...evs.flatMap((e) => [F.deleteDoc(refFinanzas(oid, gid, e.id)), F.deleteDoc(refEvento(oid, gid, e.id))]),
-    ...lectores.docs.map((d) => F.deleteDoc(d.ref)),
-    F.deleteDoc(F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion')),
-    F.deleteDoc(refGrupo(oid, gid))
-  ];
-  await escribir(Promise.all(ps));
+  await borrarRefs([
+    ...evs.docs.flatMap((d) => [refFinanzas(oid, gid, d.id), refCompartido(oid, gid, d.id), F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', d.id, 'privado', 'produccion'), d.ref]),
+    ...lectores.docs.map((d) => d.ref),
+    F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'),
+    refGrupo(oid, gid)
+  ]);
+  if (registro) registrar(oid, 'borrar-banda', `Banda borrada: ${g.nombre || gid} (${evs.docs.length} hojas)`);
+}
+
+// ---------- Registro de actividad ----------
+// Cada oficina guarda quién hizo los cambios importantes (roles, borrados, permisos). Solo se puede añadir:
+// nadie puede editar ni borrar entradas (salvo el administrador). El registro general guarda lo que afecta
+// a oficinas enteras (crear, aprobar, borrar) y solo lo lee el administrador.
+export function registrar(oid, accion, detalle) {
+  if (DEMO && !db) return;
+  const e = { accion, detalle: String(detalle || '').slice(0, 500), por: state.email, nombre: state.nombre || '', fecha: F.serverTimestamp() };
+  const ref = oid ? F.doc(F.collection(db, 'oficinas', oid, 'registro')) : F.doc(F.collection(db, 'registro'));
+  F.setDoc(ref, oid ? e : { ...e, oficina: '' }).catch((er) => console.warn('registro', er.code));
+}
+function registrarGlobal(accion, detalle, oid = '') {
+  F.setDoc(F.doc(F.collection(db, 'registro')), { accion, detalle: String(detalle || '').slice(0, 500), oficina: oid, por: state.email, nombre: state.nombre || '', fecha: F.serverTimestamp() })
+    .catch((er) => console.warn('registro', er.code));
+}
+export async function leerRegistro(oid, n = 60) {
+  const col = oid ? F.collection(db, 'oficinas', oid, 'registro') : F.collection(db, 'registro');
+  const qs = await F.getDocs(F.query(col, F.orderBy('fecha', 'desc'), F.limit(n)));
+  return qs.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 // ---------- Enlaces de invitación ----------
@@ -394,12 +522,23 @@ export function urlInvitacion(oid, gid, token) {
   const base = location.href.split('#')[0].split('?')[0];
   return `${base}#/unirse?o=${encodeURIComponent(oid)}&g=${encodeURIComponent(gid)}&t=${encodeURIComponent(token)}`;
 }
-export async function enlaceInvitacion(g, regenerar = false) {
+// dias: el enlace caduca tras N días (0 = no caduca). Un enlace caducado no deja entrar a nadie nuevo.
+export async function enlaceInvitacion(g, regenerar = false, dias = null) {
   const ref = F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'privado', 'invitacion');
-  let token = null;
-  if (!regenerar) { const s = await F.getDoc(ref).catch(() => null); token = s?.exists() ? s.data().token : null; }
-  if (!token) { token = tokenAleatorio(); await escribir(F.setDoc(ref, { token, ...firma() })); }
-  return urlInvitacion(g.oficinaId, g.id, token);
+  let token = null, caduca = null;
+  if (!regenerar) {
+    const s = await F.getDoc(ref).catch(() => null);
+    if (s?.exists()) { token = s.data().token; caduca = s.data().caduca || null; }
+    if (caduca && caduca.seconds * 1000 < Date.now()) token = null; // caducado: se crea uno nuevo
+  }
+  if (!token) {
+    token = tokenAleatorio();
+    const d = dias ?? store.get('diasInvitacion', 30);
+    caduca = d ? F.Timestamp.fromMillis(Date.now() + d * 864e5) : null;
+    await escribir(F.setDoc(ref, { token, caduca, ...firma() }));
+    if (regenerar) registrar(g.oficinaId, 'enlace-banda', `Enlace de invitación de ${g.nombre} cambiado${d ? ` (caduca en ${d} días)` : ' (sin caducidad)'}`);
+  }
+  return { url: urlInvitacion(g.oficinaId, g.id, token), caduca: caduca ? new Date(caduca.seconds * 1000) : null };
 }
 // El usuario se une a la banda con el token del enlace (las reglas comprueban que el token es correcto)
 export async function unirse(oid, gid, token) {
@@ -414,8 +553,14 @@ export async function miembrosBanda(g) {
   const qs = await F.getDocs(F.collection(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores'));
   return qs.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nombre || a.id).localeCompare(b.nombre || b.id));
 }
-export const cambiarRolMiembro = (g, email, rol) => escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { rol }));
-export const quitarMiembro = (g, email) => escribir(F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)));
+export async function cambiarRolMiembro(g, email, rol) {
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { rol }));
+  registrar(g.oficinaId, 'rol-banda', `${email} pasa a ${ROLES_BANDA[rol] || rol} en ${g.nombre}`);
+}
+export async function quitarMiembro(g, email) {
+  await escribir(F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)));
+  registrar(g.oficinaId, 'quitar-miembro', `${email} ya no está en ${g.nombre}`);
+}
 export async function salirDeBanda(g) {
   await escribir(Promise.all([
     F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', state.email)),
@@ -451,17 +596,20 @@ export async function aprobarSolicitud(sol, nombreOficina) {
   b.set(F.doc(db, 'staffIdx', `${email}__${of.id}`), { email, oficina: of.id, rol: 'responsable', ...firma() });
   b.update(refSolicitud(email), { estado: 'aprobada', oficinaId: of.id, resueltaPor: state.email, resueltaEn: F.serverTimestamp() });
   await escribir(b.commit());
+  registrarGlobal('aprobar-oficina', `Oficina aprobada: ${(nombreOficina || sol.oficina).trim()} para ${email}`, of.id);
   return of.id;
 }
 export async function rechazarSolicitud(sol, motivo = '') {
   if (!state.esSuper) throw new Error('Solo el administrador rechaza solicitudes');
   await escribir(F.updateDoc(refSolicitud(sol.email), { estado: 'rechazada', motivo: motivo.slice(0, 500), resueltaPor: state.email, resueltaEn: F.serverTimestamp() }));
+  registrarGlobal('rechazar-oficina', `Solicitud rechazada: ${sol.oficina} de ${sol.email}`);
 }
 
 // ---------- Oficinas y personal ----------
-export async function crearOficina(nombre) {
+export async function crearOficina(nombre, extra = {}) {
   const ref = F.doc(F.collection(db, 'oficinas'));
-  await escribir(F.setDoc(ref, { nombre, ...firma() }));
+  await escribir(F.setDoc(ref, { nombre, ...extra, ...firma() }));
+  if (!extra.simulacion) registrarGlobal('crear-oficina', `Oficina creada: ${nombre}`, ref.id);
   return ref.id;
 }
 export async function guardarOficina(oid, datos) {
@@ -474,11 +622,23 @@ export async function guardarOficina(oid, datos) {
     await escribir(b.commit());
   }
 }
-export async function borrarOficina(oid) {
-  const gs = Object.values(state.grupos).filter((g) => g.oficinaId === oid);
-  for (const g of gs) await borrarGrupo(g);
-  for (const s of state.staff[oid] || []) await quitarStaff(oid, s.id);
-  await escribir(F.deleteDoc(F.doc(db, 'oficinas', oid)));
+// Borra la oficina ENTERA: bandas (con hojas, finanzas, miembros), equipo, directorio, vehículos, material,
+// rutas y registro. Queda constancia en el registro general (solo lo lee el administrador).
+export async function borrarOficina(oid, alAvanzar) {
+  if (!state.esSuper) throw new Error('Solo el administrador puede borrar oficinas');
+  const nombre = state.oficinas[oid]?.nombre || oid;
+  registrarGlobal('borrar-oficina', `Oficina borrada: ${nombre}`, oid);
+  const gs = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos'));
+  let k = 0;
+  for (const d of gs.docs) { await borrarGrupo({ id: d.id, oficinaId: oid, nombre: d.data().nombre }, { registro: false }); alAvanzar && alAvanzar(++k, gs.size); }
+  const staff = await F.getDocs(F.collection(db, 'oficinas', oid, 'staff'));
+  const refs = staff.docs.flatMap((d) => [d.ref, F.doc(db, 'staffIdx', `${d.id}__${oid}`)]);
+  for (const sub of ['directorio', 'vehiculos', 'material', 'rutas', 'registro']) {
+    const qs = await F.getDocs(F.collection(db, 'oficinas', oid, sub)).catch(() => ({ docs: [] }));
+    refs.push(...qs.docs.map((d) => d.ref));
+  }
+  refs.push(F.doc(db, 'oficinas', oid));
+  await borrarRefs(refs);
 }
 export async function añadirStaff(oid, email, nombre, rol = 'editor') {
   email = email.toLowerCase();
@@ -486,18 +646,21 @@ export async function añadirStaff(oid, email, nombre, rol = 'editor') {
     F.setDoc(F.doc(db, 'oficinas', oid, 'staff', email), { email, nombre, rol, ...firma() }),
     F.setDoc(F.doc(db, 'staffIdx', `${email}__${oid}`), { email, oficina: oid, rol, ...firma() })
   ]));
+  registrar(oid, 'añadir-persona', `${email} añadido como ${ROLES_OFICINA[rol] || rol}`);
 }
 export async function cambiarRolStaff(oid, email, rol) {
   await escribir(Promise.all([
     F.updateDoc(F.doc(db, 'oficinas', oid, 'staff', email), { email, rol, ...firma() }),
     F.setDoc(F.doc(db, 'staffIdx', `${email}__${oid}`), { email, oficina: oid, rol, ...firma() })
   ]));
+  registrar(oid, 'cambiar-rol', `${email} pasa a ${ROLES_OFICINA[rol] || rol}`);
 }
 export async function quitarStaff(oid, email) {
   await escribir(Promise.all([
     F.deleteDoc(F.doc(db, 'oficinas', oid, 'staff', email)),
     F.deleteDoc(F.doc(db, 'staffIdx', `${email}__${oid}`))
   ]));
+  registrar(oid, 'quitar-persona', `${email} ya no está en la oficina`);
 }
 // Vista general para el administrador: todas las personas con sus oficinas y bandas
 export async function todosLosUsuarios() {
@@ -528,7 +691,10 @@ export async function notaDir(ficha, texto) {
 export async function borrarNotaDir(ficha, idNota) {
   await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id), { notasLog: (ficha.notasLog || []).filter((n) => n.id !== idNota), ...firma() }));
 }
-export const borrarFichaDir = (ficha) => escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id)));
+export async function borrarFichaDir(ficha) {
+  await escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id)));
+  registrar(ficha.oficinaId, 'borrar-directorio', `Ficha del directorio borrada: ${ficha.nombre}`);
+}
 export async function importarDirectorio(oid, fichas, alAvanzar) {
   let hechas = 0;
   for (let i = 0; i < fichas.length; i += 50) {
@@ -550,7 +716,11 @@ export async function guardarRecurso(oid, tipo, id, datos) {
   await escribir(F.setDoc(ref, { ...datos, ...extra, ...firma() }));
   return ref.id;
 }
-export const borrarRecurso = (oid, tipo, id) => escribir(F.deleteDoc(F.doc(db, 'oficinas', oid, tipo, id)));
+export async function borrarRecurso(oid, tipo, id) {
+  const f = (state[tipo]?.[oid] || []).find((x) => x.id === id);
+  await escribir(F.deleteDoc(F.doc(db, 'oficinas', oid, tipo, id)));
+  registrar(oid, 'borrar-' + tipo, `${tipo === 'vehiculos' ? 'Vehículo' : 'Material'} borrado: ${f?.nombre || id}`);
+}
 
 // ---------- Rutas guardadas (por oficina) ----------
 export async function guardarRuta(datos) {
