@@ -118,3 +118,8 @@ Ya está configurado:
 - El proceso `.github/workflows/avisos.yml` se ejecuta cada 15 minutos y entra en Google Cloud **sin claves**. Usa Workload Identity Federation: el grupo `github` con el proveedor `stage-pilot`, limitado a este repositorio, que suplanta a `firebase-adminsdk-fbsvc`. No hay ningún secreto guardado.
 - Para probarlo a mano: GitHub → Actions → «Avisos push» → Run workflow. Con `prueba = 1` solo calcula, sin enviar.
 - Alternativa con clave: el secreto `FIREBASE_SERVICE_ACCOUNT`, con el JSON de la cuenta de servicio.
+
+## Pruebas
+- `scripts/build-demo.sh` crea la vista previa (modo demo, sin Firebase) en `.demo/`.
+- `scripts/test.sh` lanza las 14 baterías de pruebas de extremo a extremo (Playwright + Chrome) contra la demo. Deben terminar en «TODO EN VERDE».
+- `CLAUDE.md` resume la arquitectura, las reglas de trabajo y cómo publicar, para que cualquier sesión de Claude empiece con todo el contexto.

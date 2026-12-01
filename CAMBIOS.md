@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## Mantenimiento — 01/12/2026 — Pruebas y contexto dentro del repositorio
+- Las pruebas automáticas (14 archivos, más de 200 comprobaciones) pasan a `tests/e2e/`, con `scripts/test.sh` para lanzarlas y `scripts/build-demo.sh` para la demo. Antes vivían fuera del repositorio y se podían perder.
+- Nuevo `CLAUDE.md` con la arquitectura, las reglas de trabajo de Guille, los comandos y la lista para publicar una versión.
+
 ## v3.4.2 — 01/12/2026 — PDFs sin cortes, nuevo eslogan y aviso de versión nueva
 - **PDF e impresión sin cortes** (hojas de ruta, tour book y riders):
   - Ningún bloque, párrafo, tabla ni fila se parte entre dos páginas: si no cabe, pasa entero a la siguiente.
