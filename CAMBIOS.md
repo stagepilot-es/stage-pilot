@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.3.1 — 01/12/2026 — Clave de push
+- Creada la clave pública de notificaciones push en Firebase y añadida a la app: al activar las notificaciones, el dispositivo queda registrado para recibirlas con la app cerrada.
+- El proceso de avisos admite también la entrada en Google Cloud sin claves (Workload Identity Federation) además del secreto `FIREBASE_SERVICE_ACCOUNT`.
+
 ## v3.3.0 — 01/12/2026 — Notificaciones en el móvil y el ordenador
 - **Ajustes → Notificaciones:** se activan en cada dispositivo (móvil, tablet u ordenador) y cada persona elige qué recibe:
   - hojas nuevas o cambiadas por otra persona;

@@ -22,10 +22,10 @@ export const ADMIN_EMAILS = [
 
 // Clave pública de notificaciones push (Firebase → Configuración del proyecto → Cloud Messaging →
 // Certificados push web). Es pública: puede ir aquí. Vacía = solo avisos con la app abierta.
-export const VAPID_KEY = "";
+export const VAPID_KEY = "BJf9ju06AmUzaa7kjdnXvKuEUpSTOR3oM6PFeooYiRvQ_B2YTkp2ou6HPP3fFsLaqoH49wBfymr4fFZwITb2G0E";
 
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.3.0";
+export const APP_VERSION = "3.3.1";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

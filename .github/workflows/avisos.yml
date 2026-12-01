@@ -15,14 +15,26 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+  id-token: write   # para entrar en Google Cloud sin claves (Workload Identity Federation)
 jobs:
   avisos:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      HAY_SECRETO: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts
+      # Opción sin claves: si existe el proveedor de identidades «github/stage-pilot» en Google Cloud
+      - name: Entrar en Google Cloud sin claves
+        id: gcp
+        continue-on-error: true
+        if: ${{ env.HAY_SECRETO != '1' }}
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/654875368792/locations/global/workloadIdentityPools/github/providers/stage-pilot
+          service_account: firebase-adminsdk-fbsvc@stage-pilot-91387.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -34,4 +46,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           AVISOS_PRUEBA: ${{ github.event.inputs.prueba || '0' }}
+          GCP_SIN_CLAVES: ${{ steps.gcp.outcome == 'success' && '1' || '' }}
         run: node avisos.mjs

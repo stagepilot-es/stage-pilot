@@ -13,8 +13,9 @@ const ZONA = 'Europe/Madrid';
 const PRUEBA = process.env.AVISOS_PRUEBA === '1'; // solo calcula, no envía
 
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
-if (!sa.project_id) { console.log('Falta el secreto FIREBASE_SERVICE_ACCOUNT: no se envía nada.'); process.exit(0); }
-admin.initializeApp({ credential: admin.credential.cert(sa) });
+if (sa.project_id) admin.initializeApp({ credential: admin.credential.cert(sa) });
+else if (process.env.GCP_SIN_CLAVES === '1') admin.initializeApp({ credential: admin.credential.applicationDefault(), projectId: 'stage-pilot-91387' });
+else { console.log('Sin credenciales (ni secreto FIREBASE_SERVICE_ACCOUNT ni acceso sin claves): no se envía nada.'); process.exit(0); }
 const db = admin.firestore();
 
 const partes = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]));
