@@ -6,7 +6,7 @@ import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { leerRiders } from './riders.js';
 import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
-import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from '../catalogos.js';
+import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
@@ -398,7 +398,8 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Trayecto hotel ↔ recinto', 'hotel.trayecto', ho.trayecto, { ph: 'p. ej. 2 km · 6 min en furgo · 22 min a pie', full: true })}
       </div><input type="hidden" name="hotel.dirId" value="${ho.dirId || ''}">
       ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="hotel">${ico('directorio')} Elegir hotel del directorio</button>` : ''}
-      <h3 class="sub3">Habitaciones (rooming list)</h3>${listaEd('habitaciones', ev.habitaciones || [], '+ Añadir habitación')}</fieldset>
+      <h3 class="sub3">Habitaciones (rooming list)</h3>${listaEd('habitaciones', ev.habitaciones || [], '+ Añadir habitación')}
+      <button type="button" class="btn ghost sm" id="b-rooming">Copiar rooming de la banda</button></fieldset>
 
       <fieldset><legend>Entradas y acreditaciones</legend><div class="campos">
         ${campo('Precio anticipada', 'entradas.anticipada', ev.entradas?.anticipada, { ph: 'p. ej. 15 €' })}${campo('Precio taquilla', 'entradas.taquilla', ev.entradas?.taquilla, { ph: 'p. ej. 18 €' })}
@@ -482,6 +483,13 @@ export async function editar(id, params = {}, main = $('#vista')) {
   });
 
   $('#b-plantilla').onclick = () => añadirFilas(form, 'horario', PLANTILLA_HORARIO.map(([hora, actividad]) => ({ hora, actividad })));
+  $('#b-rooming').onclick = () => {
+    const gr = state.grupos[form.querySelector('[name="grupoId"]')?.value];
+    if (!gr) return toast('Elige primero la banda', 'error');
+    if (!gr.rooming?.length) return toast(`${gr.nombre} no tiene rooming. Añádelo en «Editar banda».`, 'error');
+    añadirFilas(form, 'habitaciones', gr.rooming.map((r) => ({ tipo: TIPOS_HAB[r.tipo] || 'Habitación', nombre: [r.ocupantes, r.notas].filter(Boolean).join(' · ') })));
+    toast(`Copiadas ${gr.rooming.length} habitaciones`);
+  };
 
   $('#b-localizar').onclick = async () => {
     const q = [form.elements['venue.nombre'].value, form.elements['venue.direccion'].value, form.elements.ciudad.value].filter(Boolean).join(', ');

@@ -23,7 +23,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.8.0)
+## Qué incluye (v3.9.0)
+- **Rooming de la banda** (se copia al hotel de cada hoja de ruta) y **merchandising** por banda: productos, foto, precio, stock por talla, aviso de stock bajo, valor del stock y CSV. El coste y el margen solo los ven la oficina y los editores.
 - **DNI de los miembros** (número, caducidad y foto de las dos caras): solo lo ven la oficina y quien edita la banda.
 - **Guía interactiva de toda la app** (botón «?»): 12 capítulos, más de 100 pasos, adaptada a cada rol.
 - **Hoja de ruta más completa**: técnica del recinto (corriente, límite de sonido, FOH, equipo del local, efectos), show y setlist, prensa, seguridad y emergencias (112 y urgencias cercanas), merch (quién vende, comisión, puesto), tipos de pase en invitados y contacto de emergencia de cada componente.

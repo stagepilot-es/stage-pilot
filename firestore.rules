@@ -195,6 +195,21 @@ service cloud.firestore {
           allow delete: if editaOf(oid) || (dentro() && correo() == mail);
         }
 
+        // ---------- Merchandising de la banda: lo ve la banda; lo cambia quien edita la banda. El coste, solo oficina y editores ----------
+        match /merch/{mid} {
+          allow read: if veOficina(oid) || enBanda(oid, gid);
+          allow create, update: if editaBanda(oid, gid) && firmado()
+            && nuevo().keys().hasOnly(['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'])
+            && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
+            && (!('variantes' in nuevo()) || (nuevo().variantes is list && nuevo().variantes.size() <= 40))
+            && imagenOk('foto', 250000);
+          allow delete: if editaBanda(oid, gid);
+          match /privado/{doc} {
+            allow read: if veOficina(oid) || editaBanda(oid, gid);
+            allow write: if editaBanda(oid, gid) && doc == 'coste';
+          }
+        }
+
         // ---------- DNI de los miembros: solo la oficina (verlo) y quien edita la banda (verlo y cambiarlo) ----------
         match /dni/{mid} {
           allow read: if veOficina(oid) || editaBanda(oid, gid);

@@ -87,6 +87,14 @@ function puede(op, path, data) {
       if (sup) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'merch') {
+      if (p.length <= 6) {
+        if (lee) return veOf(o) || enBanda(o, g);
+        if (op === 'delete') return editaBanda(o, g);
+        return editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 120 && Object.keys(data).every((k) => ['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'].includes(k)) && (!data.variantes || data.variantes.length <= 40) && (!data.foto || data.foto.length <= 250000);
+      }
+      return lee ? (veOf(o) || editaBanda(o, g)) : editaBanda(o, g) && p[7] === 'coste';
+    }
     if (p[4] === 'dni') {
       if (lee) return veOf(o) || editaBanda(o, g);
       if (op === 'delete') return editaBanda(o, g);

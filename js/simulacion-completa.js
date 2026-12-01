@@ -203,6 +203,7 @@ export async function crearBandaCompleta(alAvanzar = () => {}) {
     nombre: 'Los Faros del Sur', estilo: 'Indie rock con electrónica', color: COLOR, oficinaId: oid, oficinaNombre: 'SIM · Faro Producciones (banda completa)', oficinaContacto: contactoOf, oficinaLogo: logoOf, oficinaMarca: marcaOf,
     logo: logoFaro(COLOR), portada: portadaFaro(COLOR), marca: { estetica: 'gira', acento: COLOR, titulos: 'cartel' },
     contacto: 'Tour manager: Elena Bravo · 600 210 008 · elena.bravo' + DOM, miembros: MIEMBROS,
+    rooming: [{ tipo: 'individual', ocupantes: 'Berta Llorente', notas: 'Lejos del ascensor' }, { tipo: 'twin', ocupantes: 'Pol Arnau y Climent Ros', notas: '' }, { tipo: 'doble', ocupantes: 'Elena Bravo', notas: 'Tour manager' }],
     rider: '32 canales con rack de monitores propio, 2 IEM en rango G, técnico de luces propio. Ver el rider completo en «Riders».',
     hospitality: '8 personas. Camerino con espejo y sofá, catering sólido y líquido, 1 vegetariano, 1 vegano, 1 sin gluten, alergia a frutos secos.',
     enlaces: [{ titulo: 'Dossier de prensa (ficticio)', url: 'https://example.com/dossier' }, { titulo: 'Input list (ficticia)', url: 'https://example.com/input' }, { titulo: 'Fotos promo', url: 'https://example.com/fotos' }],

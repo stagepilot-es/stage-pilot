@@ -73,7 +73,7 @@ function capitulos() {
     p('/evento/nuevo', '#f-ev fieldset:has([name="show.duracion"])', 'Show y setlist', 'Duración del set, intro, bases o click, y el setlist (una canción por línea). En la ficha y en el PDF sale numerado.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="cartelNotas"])', 'Cartel, técnicos y backline', 'Una fila por banda del cartel: citación, prueba, concierto, quién lleva cada mesa (banda o local), backline compartido y tarimas.');
     p('/evento/nuevo', '#f-ev fieldset:has([data-lista="viajes"])', 'Viajes', 'Cada tramo: furgoneta, avión, tren, bus… con horas, número de vuelo, localizador, pasajeros y kilómetros. Se pueden añadir desde «Viajes» o desde Gmail.');
-    p('/evento/nuevo', '[data-dir="hotel"]', 'Hotel y habitaciones', 'Elige el hotel del directorio y apunta localizador, check-in, check-out, desayuno, parking, trayecto al recinto y la lista de habitaciones.');
+    p('/evento/nuevo', '[data-dir="hotel"]', 'Hotel y habitaciones', 'Elige el hotel del directorio y apunta localizador, check-in, check-out, desayuno, parking y trayecto al recinto. «Copiar rooming de la banda» rellena las habitaciones con el rooming fijo de la banda.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="entradas.anticipada"])', 'Entradas y acreditaciones', 'Precios, puntos de venta, reporte de venta e instrucciones de invitaciones y acreditaciones. Lo ve la banda.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="hosp.camerino"])', 'Hospitality', 'Camerino, cena, bebida, duchas y toallas, y dietas si no hay cena.');
     p('/evento/nuevo', '#f-rider', 'Producción y merch', 'El rider de la banda para esta fecha, catering, backline y merchandising: quién vende, comisión de la sala y cómo es el puesto.');
@@ -108,6 +108,9 @@ function capitulos() {
       pG(`/grupo/${g?.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
       pG(`/grupo/${g?.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
     }
+    pG(`/grupo/${g?.id}`, '#merch-banda', 'Merchandising', 'El resumen del merch de la banda: productos, unidades en stock y avisos de stock bajo. «Abrir merchandising» lleva al inventario completo.');
+    pG(`/grupo/${g?.id}/merch`, '.titulo-fila', 'El inventario de merch', 'Cada producto con su foto, precio y stock por talla o variante, por categorías (camisetas, sudaderas, vinilos, CD…). Las tallas con poco stock se marcan en amarillo. Arriba, las unidades y el valor del stock' + (oficina ? ' y, solo para la oficina y los editores, el coste y el margen' : '') + '. «⋯» lo exporta a CSV.');
+    if (g ? puedeEditar(g) : edita) pG(`/grupo/${g?.id}/editar`, '#f-gr fieldset:has([data-lista="rooming"])', 'Rooming de la banda', 'Quién duerme con quién normalmente: individual, doble, twin o triple, con notas. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel con un toque.');
     if (oficina || (g && puedeEditar(g))) pG(`/grupo/${g?.id}`, '#dni-banda', 'DNI de los miembros', 'Número, caducidad y foto de las dos caras del DNI, NIE o pasaporte de cada persona. Solo lo ven la oficina y quien edita la banda; los miembros de la banda no. Toca una miniatura para verla en grande.');
     if (g ? puedeEditar(g) : edita) pG(`/grupo/${g?.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
   }

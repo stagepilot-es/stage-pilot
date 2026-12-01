@@ -1,5 +1,17 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.9.0 — 01/12/2026 — Rooming de la banda y base de datos de merchandising
+- **Rooming de la banda:** en «Editar banda» se apunta quién duerme con quién normalmente (individual, doble, twin, triple) con notas. Sale en la ficha de la banda. En cada hoja de ruta, el botón **«Copiar rooming de la banda»** rellena las habitaciones del hotel, y luego se pueden ajustar.
+- **Merchandising de cada banda** (ficha de la banda → «Abrir merchandising»):
+  - Productos por categoría (camisetas, sudaderas, vinilos, CD, gorras, bolsas, parches, pósters…), con foto, precio de venta, notas y **stock por talla o variante**. Hay un botón para poner de golpe las tallas S, M, L, XL y XXL.
+  - **Aviso de stock bajo** (por defecto con 3 o menos; se puede cambiar en cada producto): la talla se marca en amarillo y se avisa en la ficha de la banda.
+  - Resumen con productos, unidades y valor del stock a precio de venta. **Coste del stock y margen** solo para la oficina y los editores.
+  - Buscador, filtros por categoría y **exportar el inventario a CSV**.
+  - **Permisos:** la banda ve los productos, los precios y el stock. Los cambia quien edita la banda. El coste, el proveedor y las notas privadas solo los ven la oficina y los editores (se guardan aparte y las reglas de la base de datos lo protegen).
+- Al borrar una banda se borra también su merch. Pasos nuevos en la guía (merch, inventario y rooming).
+- Los bloques sin nada que rellenar (como «Foto») ya no llevan tick.
+- **Reglas de Firestore actualizadas** (colección `merch`).
+
 ## v3.8.0 — 01/12/2026 — DNI de los miembros de la banda
 - **Bloque «🔒 DNI de los miembros»** en la ficha de la banda y en «Editar banda». De cada persona se guardan el número (DNI, NIE o pasaporte), la fecha de caducidad y la **foto de las dos caras**.
 - **Solo lo ven la oficina y quien edita la banda.** Pueden cambiarlo el administrador, la oficina (responsable o editor) y el editor de banda. La consulta de la oficina lo ve sin poder cambiarlo. Los miembros de la banda no lo ven, y las reglas de la base de datos tampoco les dejan leerlo.

@@ -11,6 +11,8 @@ import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
 import { leerRiders, puedeRiders } from './riders.js';
 import { editorMarca, activarEditor, estiloInline, imgSrc } from '../marca.js';
 import { bloqueDni, montarDni, limpiarDnis } from '../dni.js';
+import { bloqueMerch, montarResumenMerch } from './merch.js';
+import { TIPOS_HAB } from '../catalogos.js';
 
 // Estética propia de la banda (o la de su oficina para quien no ve la oficina)
 export const estiloBanda = (g) => (g.marca?.estetica ? estiloInline(g.marca) : '');
@@ -91,6 +93,9 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${g.miembros?.length ? h`<section class="caja"><h2>Componentes y equipo</h2><ul class="contactos">${g.miembros.map((m) => h`<li><strong>${m.nombre}</strong> <span class="muted">${m.funcion}</span>
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
+      ${g.rooming?.length ? h`<section class="caja" id="rooming-banda"><h2>Rooming</h2><ul class="simple">${g.rooming.map((r) => h`<li><strong>${TIPOS_HAB[r.tipo] || 'Habitación'}</strong> ${r.ocupantes}${r.notas ? h` <span class="muted mini">· ${r.notas}</span>` : ''}</li>`)}</ul>
+        <p class="muted mini">${g.rooming.length} habitaci${g.rooming.length === 1 ? 'ón' : 'ones'}. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel.</p></section>` : ''}
+      ${bloqueMerch(g)}
       ${bloqueDni(g)}
       ${g.rider ? h`<section class="caja"><h2>Rider técnico</h2><p class="pre">${g.rider}</p></section>` : ''}
       ${g.hospitality ? h`<section class="caja"><h2>Hospitality</h2><p class="pre">${g.hospitality}</p></section>` : ''}
@@ -104,6 +109,7 @@ export async function detalle(id, _p, main = $('#vista')) {
 
   $('#b-tourbook')?.addEventListener('click', () => imprimirVarias(prox, `${g.nombre} — Tour book`));
   montarDni($('#dni-banda'), g);
+  montarResumenMerch($('#merch-banda'), g);
   $('#b-icsgira')?.addEventListener('click', () => compartirArchivo(`${normaliza(g.nombre).replace(/[^a-z0-9]+/g, '-')}-fechas.ics`, icsVarios(prox), 'text/calendar'));
   if ($('#b-salir')) {
     $('#b-salir').onclick = async () => {
@@ -200,6 +206,8 @@ export function editar(id, _p, main = $('#vista')) {
       <fieldset><legend>Componentes y equipo técnico</legend>${listaEd('miembros', g.miembros || [], '+ Añadir persona')}
         ${id ? '' : h`<p class="muted mini">Cuando guardes la banda podrás subir el DNI de cada persona (solo lo ven la oficina y quien edita la banda).</p>`}
         <p class="muted mini">Privacidad: las alergias o dietas por motivos de salud son datos especialmente protegidos (RGPD, art. 9). Apúntalas solo con el permiso de cada persona; solo las ven su banda y su oficina.</p></fieldset>
+      <fieldset><legend>Rooming de la banda</legend>${listaEd('rooming', g.rooming || [], '+ Añadir habitación')}
+        <p class="muted mini">Quién duerme con quién normalmente. En cada hoja de ruta se copia al hotel con un toque y se ajusta si hace falta.</p></fieldset>
       ${id ? bloqueDni(g, 'dni-form') : ''}
       <fieldset><legend>Técnico y hospitality</legend><div class="campos">
         ${campo('Rider técnico (resumen)', 'rider', g.rider, { type: 'textarea', full: true, rows: 4 })}

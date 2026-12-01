@@ -19,6 +19,7 @@ import { modal, store, avisarTrasGuardar } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
 import * as Riders from './views/riders.js';
+import * as Merch from './views/merch.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
@@ -51,6 +52,9 @@ const RUTAS = [
   { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
   { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
+  { re: /^\/grupo\/([^/]+)\/merch$/, v: (p, m, main) => Merch.lista(m[1], main), nav: 'grupos' },
+  { re: /^\/grupo\/([^/]+)\/merch\/nuevo$/, v: (p, m, main) => Merch.editar(m[1], null, main), nav: 'grupos' },
+  { re: /^\/grupo\/([^/]+)\/merch\/([^/]+)$/, v: (p, m, main) => Merch.editar(m[1], m[2], main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
   { re: /^\/riders$/, v: Riders.repositorio, nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m, main) => Riders.editar(p, [m[0], m[1], 'nuevo'], main), nav: 'mas' },
@@ -75,7 +79,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders)$|^\/rider\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders)$|^\/rider\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -346,6 +350,7 @@ function camposDe(bl) {
 }
 // null = el bloque no tiene nada que rellenar (no lleva tick)
 function estadoBloque(bl) {
+  if (bl.hasAttribute('data-sin-estado')) return null;
   const campos = camposDe(bl);
   if (campos.length) return campos.every((el) => !vacio(el));
   const marcas = bl.querySelectorAll('input[type=checkbox], input[type=radio]');

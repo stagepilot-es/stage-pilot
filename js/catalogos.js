@@ -82,6 +82,11 @@ export const LISTAS = {
     { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' },
     { k: 'email', label: 'Email', type: 'email', w: 'md' }, { k: 'emergencia', label: 'Contacto de emergencia (nombre y teléfono)', w: 'md' }
   ],
+  rooming: [
+    { k: 'tipo', label: 'Habitación', type: 'select', opts: { '': '—', individual: 'Individual', doble: 'Doble (cama grande)', twin: 'Twin (dos camas)', triple: 'Triple', otra: 'Otra' }, w: 'sm' },
+    { k: 'ocupantes', label: 'Ocupantes', w: 'lg' }, { k: 'notas', label: 'Notas (planta baja, cuna, alergias…)', w: 'md' }
+  ],
+  variantesMerch: [{ k: 'talla', label: 'Talla / variante', w: 'sm' }, { k: 'stock', label: 'Stock', type: 'number', w: 'xs' }],
   enlaces: [{ k: 'titulo', label: 'Título (rider, input list…)', w: 'md' }, { k: 'url', label: 'Enlace', type: 'url', w: 'lg' }],
   documentos: [{ k: 'titulo', label: 'Documento (contrato, setlist, plano…)', w: 'md' }, { k: 'url', label: 'Enlace (Drive, Dropbox…)', type: 'url', w: 'lg' }]
 };
@@ -89,3 +94,7 @@ export const LISTAS = {
 // Quién vende el merchandising en la fecha
 export const VENDE_MERCH = { '': '—', banda: 'La banda', sala: 'La sala / promotor', otro: 'Otra persona' };
 export const PASES = { invitacion: 'Invitación', acreditacion: 'Acreditación', backstage: 'Backstage / AAA', prensa: 'Prensa', foto: 'Foto', guest: 'Guest +1' };
+export const TIPOS_HAB = { individual: 'Individual', doble: 'Doble', twin: 'Twin', triple: 'Triple', otra: 'Habitación' };
+// Merchandising de la banda
+export const CAT_MERCH = { camiseta: 'Camisetas', sudadera: 'Sudaderas', vinilo: 'Vinilos', cd: 'CD', gorra: 'Gorras', bolsa: 'Bolsas', parche: 'Parches y pegatinas', poster: 'Pósters', otro: 'Otros' };
+export const TALLAS_CAMISETA = ['S', 'M', 'L', 'XL', 'XXL'];
