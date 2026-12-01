@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.0.2 — 01/12/2026 — Corrección
+- Corregido: «Nuevo rider» daba el error «Cannot set properties of undefined». Añadida una prueba que crea un rider desde cero.
+
 ## v3.0.1 — 01/12/2026 — Simulación «banda completa»
 - Nuevo botón en *Más → Oficinas y personal → Simulación → Crear banda completa* (solo administrador).
 - Crea la oficina ficticia «SIM · Faro Producciones» con la banda «Los Faros del Sur», que tiene **todos los campos de la app rellenos**:

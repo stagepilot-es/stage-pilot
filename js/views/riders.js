@@ -185,7 +185,7 @@ function editorPlot(box, plot, alCambiar) {
 // ---------- Vistas ----------
 const bandasRider = () => [...gruposVisibles()].sort((a, b) => (a.nombre || '').localeCompare(b.nombre || ''));
 
-export async function repositorio(params, _, main) {
+export async function repositorio(params, _, main = $('#vista')) {
   const bandas = params.grupo ? bandasRider().filter((g) => g.id === params.grupo) : bandasRider();
   setHTML(main, h`<div class="pagina"><h1 class="titulo">Riders</h1>
     <p class="muted">Rider técnico y de hospitality de cada banda: secciones a tu medida, lista de canales, stage plot y el PDF original. Puedes vincular un rider a cada hoja de ruta.</p>
@@ -204,7 +204,7 @@ export async function repositorio(params, _, main) {
   }
 }
 
-export async function detalle(_, m, main) {
+export async function detalle(_, m, main = $('#vista')) {
   const g = state.grupos[m[1]]; if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'Banda no encontrada.' : 'Cargando…'}</div>`); return; }
   setHTML(main, h`<div class="vacio">Cargando rider…</div>`);
   const r = await leerRider(g, m[2]).catch(() => null);
@@ -270,7 +270,7 @@ const bloqueSeccion = (s) => h`<div class="r-seccion" data-sec="${s.id}">
     <button type="button" class="ico-btn danger" data-del-sec aria-label="Quitar sección">✕</button></div>
   <textarea data-s="texto" rows="4" placeholder="${s.ayuda || 'Escribe lo que necesitas…'}">${s.texto || ''}</textarea></div>`;
 
-export async function editar(_, m, main) {
+export async function editar(_, m, main = $('#vista')) {
   const g = state.grupos[m[1]]; if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'Banda no encontrada.' : 'Cargando…'}</div>`); return; }
   if (!puedeRiders(g)) { ir('/riders?grupo=' + g.id); return; }
   const rid = m[2] && m[2] !== 'nuevo' ? m[2] : null;

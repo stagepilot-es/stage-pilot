@@ -52,7 +52,7 @@ const RUTAS = [
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
   { re: /^\/riders$/, v: Riders.repositorio, nav: 'mas' },
-  { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m) => Riders.editar(p, [m[0], m[1], 'nuevo']), nav: 'mas' },
+  { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m, main) => Riders.editar(p, [m[0], m[1], 'nuevo'], main), nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)\/editar$/, v: Riders.editar, nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)$/, v: Riders.detalle, nav: 'mas' },
   { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: esStaff },
