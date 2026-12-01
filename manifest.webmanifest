@@ -1,7 +1,7 @@
 {
   "name": "Stage Pilot",
   "short_name": "Stage Pilot",
-  "description": "Producción de eventos y hojas de ruta — uso privado",
+  "description": "Toda la gira, en un solo pase. Hojas de ruta, bandas, viajes y producción de eventos.",
   "lang": "es",
   "start_url": "./#/eventos",
   "scope": "./",

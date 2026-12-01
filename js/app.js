@@ -14,9 +14,10 @@ import * as Usuarios from './views/usuarios.js';
 import * as Directorio from './views/directorio.js';
 import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
+import * as Recursos from './views/recursos.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
-import { aplicarGlobal, imgSrc } from './marca.js';
+import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
 import { gruposVisibles } from './db.js';
 
@@ -52,6 +53,10 @@ const RUTAS = [
   { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
   { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
+  { re: /^\/recursos$/, v: Recursos.lista, nav: 'mas', permiso: esStaff },
+  { re: /^\/recurso\/(vehiculos|material)\/nuevo$/, v: (p, m) => Recursos.editar(m[1], null), nav: 'mas', permiso: esStaff },
+  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)\/editar$/, v: (p, m) => Recursos.editar(m[1], m[2]), nav: 'mas', permiso: esStaff },
+  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)$/, v: (p, m) => Recursos.detalle(m[1], m[2]), nav: 'mas', permiso: esStaff },
   { re: /^\/viajes$/, v: Viajes.vista, nav: 'viajes' },
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
@@ -137,7 +142,7 @@ function aplicarMarcaActiva() {
   if (l) {
     const src = imgSrc(logo);
     if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
-    else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`<span>SP</span>`); }
+    else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`${SIMBOLO}`); }
   }
 }
 function montarShell() {
@@ -146,7 +151,7 @@ function montarShell() {
     : [['eventos', '/eventos', 'Hojas de ruta'], ['grupos', '/grupos', 'Mi banda'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
   setHTML($('#app'), h`
     <header class="cab">
-      <a href="#/eventos" class="logo" aria-label="Inicio"><span>SP</span></a>
+      <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
       <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
       <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
@@ -161,6 +166,7 @@ function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    esStaff() && ['material', '/recursos', 'Vehículos y material', 'Flota, inventario, ITV y seguros, lista de carga por fecha'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
@@ -179,7 +185,7 @@ function vistaMas(_, __, main) {
 function pantalla(contenido) {
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
     <div class="laminado" role="group" aria-label="${APP_NAME}">
-      <div class="laminado-cab"><span class="marca">${APP_NAME}</span><small>Producción de eventos y hojas de ruta</small></div>
+      <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
       <div class="laminado-cuerpo">${contenido}</div>
     </div>
     <p class="ver">v${APP_VERSION} · uso privado</p>
@@ -205,6 +211,7 @@ function avisarSolicitudes() {
 }
 
 function onAuth(estado, extra) {
+  window.__spIntroFin?.();
   $('#app').classList.remove('cargando');
   dentro = false;
   if (estado !== 'dentro') liberar();

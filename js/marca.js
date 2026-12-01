@@ -1,7 +1,15 @@
 // Personalización: estética, color de acento, tipografía de títulos, logo y portada
 // de cada oficina y de cada banda. Las imágenes se reducen en el dispositivo y se
 // guardan dentro de la propia ficha (sin servicios de pago).
-import { h, tintaSobre } from './util.js';
+import { h, raw, tintaSobre } from './util.js';
+
+// ---------- Identidad de Stage Pilot ----------
+// Símbolo: la ruta de la gira en forma de «S» que sale de un punto de origen y acaba en la flecha del piloto.
+export const ESLOGAN = 'Toda la gira, en un solo pase.';
+export const SIMBOLO = raw(`<svg class="simbolo" viewBox="60 50 400 400" aria-hidden="true" focusable="false">
+  <path class="s-ruta" d="M132 384H292a64 64 0 0 0 0-128H220a64 64 0 0 1 0-128H330" fill="none" stroke="currentColor" stroke-width="58" stroke-linejoin="round"/>
+  <path class="s-flecha" d="M322 70 L420 128 L322 186 Z" fill="currentColor" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>
+  <circle class="s-origen" cx="132" cy="384" r="40" fill="#fff"/><circle class="s-origen" cx="132" cy="384" r="16" fill="var(--asfalto, #24282D)"/></svg>`);
 
 // Estéticas listas para usar: cabecera (oscura) + acento
 export const ESTETICAS = {
@@ -117,7 +125,7 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     if (cambio) raiz.dataset.cambiado = '1';
     raiz.querySelector('.marca-vista').setAttribute('style', estiloInline(v.marca));
     const ml = raiz.querySelector('.mv-logo');
-    ml.innerHTML = ''; if (v.logo) { const i = document.createElement('img'); i.src = v.logo; i.alt = ''; ml.appendChild(i); } else ml.textContent = 'SP';
+    ml.innerHTML = ''; if (v.logo) { const i = document.createElement('img'); i.src = v.logo; i.alt = ''; ml.appendChild(i); } else ml.innerHTML = String(SIMBOLO.s ?? SIMBOLO);
     raiz.querySelector('.marca-vista').classList.toggle('titulos-sobrios', v.marca.titulos === 'sobria');
   };
   const pintarImg = (tipo) => {

@@ -23,7 +23,9 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v2.7.0)
+## Qué incluye (v2.8.0)
+- **Vehículos y material:** flota con avisos de ITV y seguro, inventario, asignación a cada fecha con aviso de choques y lista de carga para la banda.
+- **Marca:** símbolo propio, eslogan «Toda la gira, en un solo pase.» y animación de entrada.
 - **Guía interactiva** la primera vez que se entra (botón **?** para repetirla) y **personalización**: logo, portada, estética y color de cada oficina y cada banda.
 - **Seguridad:** bloqueo con huella, cara o Windows Hello (*Ajustes → Seguridad*). Al cerrar sesión se borran los datos del dispositivo. Política CSP.
 - **Hojas de ruta** por banda: recinto con mapa, promotor, horario (plantilla de concierto), viajes, hotel y rooming list, catering, backline, merch, invitados, contactos, lugares y notas. Duplicar, mover de banda, PDF, compartir y calendario.

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Stage Pilot</title>
-  <meta name="description" content="Producción de eventos y hojas de ruta — uso privado">
+  <meta name="description" content="Stage Pilot — Toda la gira, en un solo pase. Hojas de ruta, bandas, viajes y producción de eventos.">
   <meta name="robots" content="noindex, nofollow">
   <!-- Seguridad: solo se carga código propio y de Firebase/Google; nada de scripts de terceros -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com https://nominatim.openstreetmap.org https://router.project-osrm.org https://overpass-api.de https://api.open-meteo.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -29,8 +29,10 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <!-- Animación de entrada (una vez por sesión; se salta tocando la pantalla) -->
+  <div id="intro" aria-hidden="true"><div class="intro-c"><svg class="intro-simbolo" viewBox="60 50 400 400" aria-hidden="true"><path class="s-ruta" pathLength="1" d="M132 384H292a64 64 0 0 0 0-128H220a64 64 0 0 1 0-128H330" fill="none" stroke="#F4C430" stroke-width="58" stroke-linejoin="round"/><path class="s-flecha" d="M322 70 L420 128 L322 186 Z" fill="#F4C430" stroke="#F4C430" stroke-width="10" stroke-linejoin="round"/><g class="s-origen"><circle cx="132" cy="384" r="40" fill="#fff"/><circle cx="132" cy="384" r="16" fill="#24282D"/></g></svg><div class="intro-marca">Stage Pilot</div><div class="intro-cinta"></div><p class="intro-eslogan">Toda la gira, en un solo pase.</p></div></div>
   <div id="app" class="cargando">
-    <div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span><small>Cargando…</small></div></div></div></div>
+    <div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span><small>Toda la gira, en un solo pase.</small></div></div></div></div>
   </div>
   <div id="print" aria-hidden="true"></div>
   <div id="toasts" aria-live="polite"></div>

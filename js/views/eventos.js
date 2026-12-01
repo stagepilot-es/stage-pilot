@@ -10,6 +10,7 @@ import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } 
 import { textoHoja, icsEvento, imprimir } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc } from '../marca.js';
+import * as Rec from './recursos.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
 let mesCal = todayISO().slice(0, 7);
@@ -163,6 +164,7 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
       ${ev.merch ? h`<section class="caja"><h2>Merchandising</h2><p class="pre">${ev.merch}</p></section>` : ''}
 
+      ${Rec.seccionDetalle(ev)}
       ${ev.invitados?.length ? h`<section class="caja"><h2>Lista de invitados</h2>
         <ul class="simple">${ev.invitados.map((i) => h`<li>${i.nombre}${i.plazas ? h` <span class="muted">+${i.plazas}</span>` : ''}</li>`)}</ul>
         <p class="muted">Total plazas: ${ev.invitados.reduce((s, i) => s + (Number(i.plazas) || 1), 0)}</p></section>` : ''}
@@ -181,6 +183,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
   </div>`);
 
+  Rec.activarDetalle(ev);
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const acc = b.dataset.acc;
@@ -243,6 +246,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   const verFz = editaOf(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista));
   fz = fz || {};
   const v = ev.venue || {}, p = ev.promotor || {}, ho = ev.hotel || {};
+  const ofRec = orig?.oficinaId || state.grupos[ev.grupoId]?.oficinaId || (enVistaLector() ? '' : state.vista);
 
   setHTML(main, h`<div class="pagina">
     <a href="#${id ? '/evento/' + id : '/eventos'}" class="volver">${ico('atras')} Cancelar</a>
@@ -296,6 +300,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Merchandising', 'merch', ev.merch, { type: 'textarea', full: true, rows: 2 })}
       </div></fieldset>
 
+      ${Rec.seccionForm(ev, ofRec)}
       <fieldset><legend>Lista de invitados</legend>${listaEd('invitados', ev.invitados || [], '+ Añadir invitado')}</fieldset>
       <fieldset><legend>Contactos del día</legend>${listaEd('contactos', ev.contactos || [], '+ Añadir contacto')}</fieldset>
       <fieldset><legend>Lugares guardados</legend>${listaEd('lugares', ev.lugares || [], '+ Añadir lugar')}</fieldset>
@@ -317,6 +322,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
 
   const form = $('#f-ev');
   activarListas(form);
+  Rec.activarForm(form, { ...ev, id: orig && id ? orig.id : undefined }, ofRec);
 
   form.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-dir]'); if (!b) return;
@@ -373,6 +379,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas'];
     const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
     if (id && orig?.avance) limpio.avance = orig.avance; // conservar el resumen del advance
+    Object.assign(limpio, Rec.leerForm(form, ev, ofRec));
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const nuevoId = await guardarEvento(id ? orig : null, d.grupoId, limpio, fzData);

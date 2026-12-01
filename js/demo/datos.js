@@ -62,6 +62,8 @@ export function semilla() {
       contactos: [{ nombre: 'Nacho', funcion: 'Jefe de sala', telefono: '633 222 111', email: '' }, { nombre: 'Pedro', funcion: 'Tour manager', telefono: '622 333 444', email: 'pedro@mt.demo' }],
       lugares: [{ nombre: 'Bar La Sepia', categoria: 'Restaurantes', direccion: 'Calle Jesús 5', url: '' }],
       notas: 'Llevar acreditaciones impresas. Prueba de sonido corta: hay telonero.', avance: { hechos: 7, total: 11 },
+      vehiculos: [{ id: 'v1', nombre: 'Furgoneta grande', matricula: '1234 ABC', plazas: 9 }],
+      material: [{ id: 'm1', nombre: 'Mesa de mezclas digital', cantidad: 1, flightcase: 'Case 1', categoria: 'sonido' }, { id: 'm2', nombre: 'Monitor de escenario', cantidad: 4, flightcase: 'Case 2', categoria: 'sonido' }, { id: 'm3', nombre: 'Micrófono dinámico', cantidad: 6, flightcase: 'Case 3', categoria: 'sonido' }, { id: 'm7', nombre: 'Camisetas gira «Ruido Blanco»', cantidad: 60, flightcase: '', categoria: 'merch' }],
       documentos: [{ titulo: 'Contrato firmado (PDF)', url: 'https://drive.google.com' }, { titulo: 'Setlist', url: 'https://docs.google.com' }], ...firma, createdAt: t, createdBy: 'resp@mt.demo'
     },
     [`oficinas/${MT}/grupos/${A}/eventos/e1/privado/produccion`]: { items: [
@@ -83,6 +85,17 @@ export function semilla() {
       horario: [{ hora: '17:00', actividad: 'Carga' }, { hora: '19:00', actividad: 'Prueba' }, { hora: '21:00', actividad: 'SHOW' }], ...firma
     },
     [`oficinas/${MT}/grupos/${P}/eventos/e4/privado/finanzas`]: { cache: 2200, gastos: [{ concepto: 'Técnico de luces', importe: 250 }], ...firma },
+    // Vehículos y material de MT
+    [`oficinas/${MT}/vehiculos/v1`]: { nombre: 'Furgoneta grande', categoria: 'furgoneta', estado: 'disponible', matricula: '1234 ABC', plazas: 9, cargaKg: 1100, volumen: 6, consumo: 9.8, combustible: 'Gasóleo', propiedad: 'propio', itv: dia(18), seguro: dia(200), revision: dia(90), notas: 'Enganche para remolque. Llave de repuesto en la oficina.', ...firma },
+    [`oficinas/${MT}/vehiculos/v2`]: { nombre: 'Coche de producción', categoria: 'coche', estado: 'disponible', matricula: '5678 DEF', plazas: 5, consumo: 6.2, combustible: 'Híbrido', propiedad: 'propio', itv: dia(300), seguro: dia(-3), ...firma },
+    [`oficinas/${MT}/vehiculos/v3`]: { nombre: 'Camión 7,5 t', categoria: 'camion', estado: 'disponible', plazas: 3, cargaKg: 3500, volumen: 30, consumo: 18, combustible: 'Gasóleo', propiedad: 'alquiler', proveedor: 'Alquileres Duero', telefono: '983 444 555', ...firma },
+    [`oficinas/${MT}/material/m1`]: { nombre: 'Mesa de mezclas digital', categoria: 'sonido', estado: 'ok', marca: 'Behringer', modelo: 'X32 Compact', serie: 'S1803-0042', cantidad: 1, flightcase: 'Case 1', peso: 21, valor: 1900, ubicacion: 'Local La Nave', propiedad: 'propio', ...firma },
+    [`oficinas/${MT}/material/m2`]: { nombre: 'Monitor de escenario', categoria: 'sonido', estado: 'ok', marca: 'RCF', modelo: 'TT 25-CXA', cantidad: 4, flightcase: 'Case 2', peso: 22, valor: 850, ubicacion: 'Local La Nave', propiedad: 'propio', ...firma },
+    [`oficinas/${MT}/material/m3`]: { nombre: 'Micrófono dinámico', categoria: 'sonido', estado: 'ok', marca: 'Shure', modelo: 'SM58', cantidad: 8, flightcase: 'Case 3', valor: 110, propiedad: 'propio', ...firma },
+    [`oficinas/${MT}/material/m4`]: { nombre: 'Foco LED wash', categoria: 'iluminacion', estado: 'revisar', marca: 'Chauvet', modelo: 'Rogue R1 Wash', cantidad: 6, flightcase: 'Case 4', peso: 9, valor: 690, propiedad: 'propio', notas: 'Uno parpadea: revisar fuente.', ...firma },
+    [`oficinas/${MT}/material/m5`]: { nombre: 'Amplificador de bajo', categoria: 'backline', estado: 'ok', marca: 'Ampeg', modelo: 'PF-500', cantidad: 1, propiedad: 'banda', banda: A, valor: 450, ...firma },
+    [`oficinas/${MT}/material/m6`]: { nombre: 'Manguera multipar 16/4', categoria: 'cableado', estado: 'ok', cantidad: 1, flightcase: 'Case 3', peso: 14, valor: 380, propiedad: 'propio', ...firma },
+    [`oficinas/${MT}/material/m7`]: { nombre: 'Camisetas gira «Ruido Blanco»', categoria: 'merch', estado: 'ok', cantidad: 120, ubicacion: 'Oficina', valor: 6, propiedad: 'banda', banda: A, ...firma },
     // Directorio de MT
     [`oficinas/${MT}/directorio/d1`]: { nombre: 'Sala Porta Caeli', categoria: 'sala', ciudad: 'Valladolid', direccion: 'Calle Mayor 12', contacto: 'Nacho (jefe de sala)', telefono: '633 222 111', aforo: '450', valoracion: 5, etiquetas: ['muelle de carga', 'buen técnico'], tecnica: 'PA L-Acoustics, mesa Midas M32. Carga por la calle trasera 16:00–17:00. 2 camerinos.', notas: '', lat: 41.6523, lng: -4.7245,
       notasLog: [{ id: 'n1', fecha: '2026-10-02T10:00:00.000Z', autor: 'Marta', email: 'resp@mt.demo', texto: 'Pagan a 30 días. Pedir factura a nombre de Producciones Duero.' }], ...firma },

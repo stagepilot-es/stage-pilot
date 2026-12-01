@@ -1,5 +1,5 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
-import { imgSrc } from './marca.js';
+import { imgSrc, SIMBOLO } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
 import { TIPOS_DIA, TIPOS_VIAJE } from './catalogos.js';
@@ -30,6 +30,8 @@ export function textoHoja(ev) {
     if (ev.hotel.checkin || ev.hotel.checkout) L.push(`   Check-in ${ev.hotel.checkin || '-'} · Check-out ${ev.hotel.checkout || '-'}`);
     if (ev.hotel.localizador) L.push(`   Localizador: ${ev.hotel.localizador}`);
   }
+  if (ev.vehiculos?.length) L.push('', `🚐 ${ev.vehiculos.map((v) => [v.nombre, v.matricula].filter(Boolean).join(' ')).join(', ')}`);
+  if (ev.material?.length) L.push('', '📦 Carga:', ...ev.material.map((m) => `  · ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' (' + m.flightcase + ')' : ''}`));
   if (ev.catering) L.push('', `🍽️ ${ev.catering}`);
   if (ev.contactos?.length) { L.push('', '📞 CONTACTOS'); ev.contactos.forEach((c) => L.push(`   ${c.nombre || ''}${c.funcion ? ' (' + c.funcion + ')' : ''} ${c.telefono || ''}`)); }
   if (ev.notas) L.push('', `📝 ${ev.notas}`);
@@ -75,7 +77,7 @@ function htmlHoja(ev) {
   return h`<div class="p-hoja">
     <header class="p-head">
       <div>
-        ${aj.logoUrl ? h`<img src="${aj.logoUrl}" alt="" class="p-logo">` : h`<div class="p-mt">SP</div>`}
+        ${aj.logoUrl ? h`<img src="${aj.logoUrl}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}
       </div>
       <div class="p-tit">
         <div class="p-eyebrow">HOJA DE RUTA · ${TIPOS_DIA[ev.tipo] || ''}</div>
@@ -94,6 +96,8 @@ function htmlHoja(ev) {
     ${ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Localizador', ev.hotel.localizador)])}
       ${ev.habitaciones?.length ? h`<table class="p-grid"><tr><th>Habitación</th><th>Ocupantes</th></tr>${ev.habitaciones.map((r) => h`<tr><td>${r.tipo}</td><td>${r.nombre}</td></tr>`)}</table>` : ''}`) : ''}
     <div class="p-cols">
+      ${sec('Vehículos', ev.vehiculos?.length ? h`${ev.vehiculos.map((v) => h`<p>${[v.nombre, v.matricula, v.plazas ? v.plazas + ' plazas' : ''].filter(Boolean).join(' · ')}</p>`)}` : '')}
+      ${sec('Lista de carga', ev.material?.length ? h`<ul>${ev.material.map((m) => h`<li>☐ ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' — ' + m.flightcase : ''}</li>`)}</ul>` : '')}
       ${sec('Catering / dietas', ev.catering ? h`<p>${ev.catering}</p>` : '')}
       ${sec('Backline', ev.backline ? h`<p>${ev.backline}</p>` : '')}
     </div>
@@ -112,7 +116,7 @@ export function imprimir(ev) {
 
 // Tour book: varias hojas de ruta en un solo documento (una por página)
 export function imprimirVarias(evs, titulo) {
-  setHTML($('#print'), h`${titulo ? h`<div class="p-portada"><div class="p-mt">SP</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map(htmlHoja)}`);
+  setHTML($('#print'), h`${titulo ? h`<div class="p-portada"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map(htmlHoja)}`);
   lanzarImpresion();
 }
 

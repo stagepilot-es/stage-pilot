@@ -5,13 +5,16 @@ import { state, enVistaLector, editaOf, puedeEditarAlgo, eventosVisibles, puedeE
 const puedeRutas = () => !enVistaLector() && editaOf(state.vista);
 import { geocodificar, ruta, gmapsRuta } from '../geo.js';
 import { DEFAULTS } from '../config.js';
+import { recursosDe } from './recursos.js';
+const FACTOR_TIPO = { coche: 1, furgoneta: 1.15, remolque: 1.25, camion: 1.35, autobus: 1.35, otro: 1.15 };
 
 const VEHICULOS = { 1: 'Coche (velocidad normal)', 1.15: 'Furgoneta', 1.25: 'Furgoneta cargada / remolque', 1.35: 'Camión ligero / bus' };
 let puntos = [null, null]; // {texto, lat, lng}
 let ultimo = null;
 
-export function vista(_, __, main) {
+export function vista(params = {}, __, main) {
   const cfg = { ...DEFAULTS, ...store.get('vehiculo', {}) };
+  const flota = !enVistaLector() && state.vista ? recursosDe(state.vista, 'vehiculos').filter((v) => v.estado !== 'baja') : [];
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Calculadora de viajes</h1>
     <div class="rejilla dos">
@@ -25,7 +28,8 @@ export function vista(_, __, main) {
       <section class="caja">
         <h2>Vehículo y costes</h2>
         <div class="campos">
-          <label class="campo"><span>Vehículo</span><select id="v-factor">${Object.entries(VEHICULOS).map(([k, v]) => h`<option value="${k}" ${Number(k) === Number(cfg.factorVehiculo) ? 'selected' : ''}>${v}</option>`)}</select></label>
+          ${flota.length ? h`<label class="campo full"><span>Vehículo de la oficina</span><select id="v-flota"><option value="">— Elegir —</option>${flota.map((v) => h`<option value="${v.id}" ${params.vehiculo === v.id ? 'selected' : ''}>${v.nombre}${v.matricula ? ' · ' + v.matricula : ''}${v.consumo ? ` (${v.consumo} l/100 km)` : ''}</option>`)}</select></label>` : ''}
+          <label class="campo"><span>Tipo de vehículo</span><select id="v-factor">${Object.entries(VEHICULOS).map(([k, v]) => h`<option value="${k}" ${Number(k) === Number(cfg.factorVehiculo) ? 'selected' : ''}>${v}</option>`)}</select></label>
           <label class="campo"><span>Consumo (l/100 km)</span><input id="v-consumo" type="number" inputmode="decimal" step="0.1" value="${cfg.consumo}"></label>
           <label class="campo"><span>Precio combustible (€/l)</span><input id="v-precio" type="number" inputmode="decimal" step="0.01" value="${cfg.precioLitro}"></label>
           <label class="campo"><span>Peajes (€)</span><input id="v-peajes" type="number" inputmode="decimal" step="0.01" value="0"></label>
@@ -48,6 +52,18 @@ export function vista(_, __, main) {
   $('#b-calcular').onclick = calcular;
   ['v-factor', 'v-consumo', 'v-precio'].forEach((i) => $('#' + i).addEventListener('change', () =>
     store.set('vehiculo', { factorVehiculo: +$('#v-factor').value, consumo: +$('#v-consumo').value, precioLitro: +$('#v-precio').value })));
+  // Al elegir un vehículo de la oficina se rellenan su consumo, su tipo y sus plazas
+  const flotaSel = $('#v-flota');
+  if (flotaSel) {
+    const aplicar = () => {
+      const v = flota.find((x) => x.id === flotaSel.value); if (!v) return;
+      if (v.consumo) $('#v-consumo').value = v.consumo;
+      const f = FACTOR_TIPO[v.categoria]; if (f) $('#v-factor').value = String(f);
+      if (v.plazas) $('#v-personas').value = v.plazas;
+    };
+    flotaSel.onchange = aplicar;
+    if (params.vehiculo) aplicar();
+  }
   if (ultimo) mostrar(ultimo);
 }
 

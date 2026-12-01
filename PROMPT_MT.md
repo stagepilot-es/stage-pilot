@@ -95,7 +95,11 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
 - Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
 
+### 5.10 Vehículos y material
+Base de datos por oficina de vehículos (matrícula, plazas, carga, consumo, propiedad o alquiler, ITV, seguro y revisión con avisos a 30 días, estado) y de material (categoría, marca, modelo, serie, cantidad, flight case, peso, valor, ubicación, estado). Se asignan a cada hoja de ruta con cantidades; avisa de choques el mismo día. La banda ve el vehículo y una lista de carga por flight case. Se integra con la calculadora de viajes y exporta a CSV.
+
 ## 6. Diseño
+Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la gira, en un solo pase.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
 
 ## 7. Seguridad y privacidad

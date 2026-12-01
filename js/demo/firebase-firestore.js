@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.7';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '2.8';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -14,6 +14,8 @@ function cargar() {
           if (!m.has(k)) m.set(k, v);
           // v2.7: imagen y estética de ejemplo para bandas que ya existían
           else if (/\/grupos\/[^/]+$/.test(k) && v.marca && !m.get(k).marca) m.set(k, { ...m.get(k), logo: v.logo, portada: v.portada, marca: v.marca });
+          // v2.8: vehículos y material de ejemplo en la hoja e1
+          else if (/\/eventos\/e1$/.test(k) && v.vehiculos && !m.get(k).vehiculos) m.set(k, { ...m.get(k), vehiculos: v.vehiculos, material: v.material });
         });
         localStorage.setItem(KEY_VER, VER_DATOS);
         localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(m)));
@@ -64,7 +66,7 @@ function puede(op, path, data) {
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
   if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) : respOf(o) && okRolOf(data.rol) && data.email === p[3];
-  if (p[2] === 'rutas' || p[2] === 'directorio') return lee ? veOf(o) : editaOf(o);
+  if (['rutas', 'directorio', 'vehiculos', 'material'].includes(p[2])) return lee ? veOf(o) : editaOf(o);
   if (p[2] === 'grupos') {
     const g = p[3];
     if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOf(o);

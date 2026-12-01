@@ -1,5 +1,36 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v2.8.0 — 01/12/2026 — Vehículos y material, nueva marca y guía completa
+- **Base de datos de vehículos:**
+  - Datos de cada vehículo: tipo, matrícula, plazas, carga, volumen, consumo, combustible, si es propio, de una banda o de alquiler, y el proveedor.
+  - Fechas de ITV, seguro y revisión, con avisos 30 días antes y cuando ya han caducado.
+  - Estado: disponible, en taller o de baja.
+- **Inventario de material:**
+  - Sonido, luces, backline, vídeo, escenario, cableado, energía y merchandising.
+  - Marca, modelo, número de serie, cantidad, flight case, peso, valor, ubicación y estado.
+  - Valor total del inventario y búsqueda por marca o por número de serie.
+- **Asignación a las hojas de ruta:**
+  - Se eligen los vehículos y el material (con cantidades) de cada fecha.
+  - Avisa de choques: el mismo vehículo en dos fechas del mismo día, o más unidades de las que hay.
+  - La banda ve el vehículo y una **lista de carga** por flight case, que se puede marcar.
+  - Todo sale también en la hoja impresa y en el texto para compartir.
+- **Integración y exportación:**
+  - La calculadora de viajes toma el consumo y las plazas del vehículo elegido.
+  - Exportación a CSV.
+  - Reglas: solo la oficina ve sus recursos; responsable y editor los editan.
+- **Nueva imagen de marca:**
+  - Símbolo propio: la ruta de la gira en forma de «S» que sale de un punto de origen y acaba en la flecha del piloto.
+  - Iconos nuevos para todas las plataformas (iPhone, Android, escritorio).
+- **Eslogan:** «Toda la gira, en un solo pase.»
+- **Animación de entrada:**
+  - La ruta se dibuja, aparece la flecha, la marca se revela con su corte de plantilla y entra la cinta con el eslogan.
+  - Sale una vez por sesión, se salta tocando la pantalla y respeta «reducir movimiento».
+- **Guía interactiva completa por capítulos:**
+  - 10 capítulos: primeros pasos, hojas de ruta, bandas, directorio, vehículos y material, viajes, lugares, Gmail, oficina y equipo, y ajustes y seguridad.
+  - Para una responsable son 57 pasos, adaptados a cada rol.
+  - La primera vez arranca con «Primeros pasos» y ofrece seguir con la completa. El botón «?» abre el índice para elegir capítulo.
+- **Revisión:** 24 pruebas nuevas de vehículos y material, y la guía recorrida entera: todos los pasos resaltan su elemento. Se han repetido las pruebas anteriores y todo está en verde.
+
 ## v2.7.0 — 30/11/2026 — Guía interactiva y personalización
 - **Guía interactiva paso a paso dentro de la app:** aparece sola la primera vez que alguien entra (cada persona en su dispositivo). Va cambiando de pantalla y resalta cada parte con una tarjeta explicativa; tiene Atrás, Siguiente, Salir y teclado (← → Esc). Se adapta al rol: administrador 14 pasos, responsable 13, miembro de banda 8. Se vuelve a abrir con el botón **?** de la cabecera o desde *Más → Guía paso a paso*.
 - **Imagen corporativa de cada banda:** logo y portada subidos desde el móvil u ordenador. Se reducen en el dispositivo (logo ≤ 256 px, portada ≤ 1200 px, en WebP) y se guardan en la propia ficha, sin servicios de pago. La portada encabeza la ficha de la banda, el logo sale en las tarjetas, en cada hoja de ruta y en la hoja impresa.

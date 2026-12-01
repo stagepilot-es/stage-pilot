@@ -92,6 +92,18 @@ service cloud.firestore {
         allow delete: if editaOf(oid);
       }
 
+      // Vehículos e inventario de material de la oficina
+      match /vehiculos/{id} {
+        allow read: if veOficina(oid);
+        allow create, update: if editaOf(oid) && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOf(oid);
+      }
+      match /material/{id} {
+        allow read: if veOficina(oid);
+        allow create, update: if editaOf(oid) && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOf(oid);
+      }
+
       // ---------- Bandas ----------
       match /grupos/{gid} {
         allow read: if veOficina(oid) || enBanda(oid, gid);
