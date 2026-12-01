@@ -165,3 +165,8 @@ input[type=color] { height: var(--campo-h); }
   [data-plegable].plegado > :not(.bloque-tit):not([hidden]) { display: revert !important; }
   .bloque-tit::after, .bloque-tit > .estado, .menu-acc { display: none !important; }
 }
+
+/* ---------- Setlist (v3.6) ---------- */
+ol.setlist, ol.p-setlist { margin: 4px 0 0; padding-left: 1.6em; columns: 2; column-gap: 24px; }
+ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
+@media (max-width: 420px) { ol.setlist { columns: 1; } }

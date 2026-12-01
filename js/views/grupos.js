@@ -88,7 +88,8 @@ export async function detalle(id, _p, main = $('#vista')) {
       </section>
       ${g.contacto ? h`<section class="caja"><h2>Contacto principal</h2><p class="pre">${g.contacto}</p></section>` : ''}
       ${g.miembros?.length ? h`<section class="caja"><h2>Componentes y equipo</h2><ul class="contactos">${g.miembros.map((m) => h`<li><strong>${m.nombre}</strong> <span class="muted">${m.funcion}</span>
-        <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div></li>`)}</ul></section>` : ''}
+        <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
+        ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
       ${g.rider ? h`<section class="caja"><h2>Rider técnico</h2><p class="pre">${g.rider}</p></section>` : ''}
       ${g.hospitality ? h`<section class="caja"><h2>Hospitality</h2><p class="pre">${g.hospitality}</p></section>` : ''}
       ${g.enlaces?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${g.enlaces.map((l) => safeUrl(l.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(l.url)}">${l.titulo || l.url}</a></li>` : '')}</ul></section>` : ''}

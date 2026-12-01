@@ -1,5 +1,17 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.6.0 — 01/12/2026 — Información que faltaba en la hoja de ruta
+Revisión completa comparando con Master Tour, Daysheets y las hojas de «advance» de producción. No se ha quitado nada; solo se ha añadido:
+- **Técnica del recinto** (bloque nuevo): corriente, límite de sonido, posición FOH, equipo de sonido y de luces/vídeo del recinto, efectos permitidos (humo, pirotecnia, confeti…), seguridad y barrera, y enlace a la ficha técnica.
+- **Show** (bloque nuevo): duración del set, intro/bases/click y **setlist**, que sale numerado en la ficha y en el PDF.
+- **Hospitality:** duchas y toallas, y dietas/buyout.
+- **Merchandising:** quién vende, comisión de la sala y puesto (ubicación, mesa, luz, datáfono).
+- **Prensa y promoción** (bloque nuevo): entrevistas, meet & greet, firmas…
+- **Seguridad y emergencias** (bloque nuevo): hospital o urgencias más cercano, responsable de seguridad y plan de evacuación. La ficha muestra siempre el **112** y un botón «Urgencias más cercanas» en Google Maps.
+- **Lista de invitados:** tipo de pase (invitación, acreditación, backstage, prensa, foto, guest +1) y quién lo pide.
+- **Componentes de la banda:** email y **contacto de emergencia** de cada persona.
+- Todo sale también en el PDF y en el texto para compartir. El autorrelleno reconoce estos datos en correos y textos pegados, y la simulación completa los trae rellenos de ejemplo.
+
 ## v3.5.2 — 01/12/2026 — Todos los bloques plegados; los ticks solo informan
 - **Todos los bloques de la app salen plegados**, no solo los de los formularios: fichas de hoja de ruta, banda, rider y directorio, Viajes, Ajustes, Mi oficina… Se abren tocando su título. Los botones que hay dentro de un título siguen funcionando sin plegar el bloque. Quedan abiertos los resultados que acabas de pedir (el cálculo de un viaje o la vista previa de una importación).
 - **Los ticks solo informan.** Se puede guardar o salir aunque haya bloques en amarillo. Al guardar sale un aviso: «Falta información en Recinto, Hotel y 3 más. Lo verás en amarillo.»

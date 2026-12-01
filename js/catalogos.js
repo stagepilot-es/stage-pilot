@@ -68,7 +68,9 @@ export const LISTAS = {
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'funcion', label: 'Función', w: 'sm' },
     { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'email', label: 'Email', type: 'email', w: 'md' }
   ],
-  invitados: [{ k: 'nombre', label: 'Nombre', w: 'lg' }, { k: 'plazas', label: 'Plazas', type: 'number', w: 'xs' }],
+  invitados: [{ k: 'nombre', label: 'Nombre', w: 'lg' }, { k: 'plazas', label: 'Plazas', type: 'number', w: 'xs' },
+    { k: 'pase', label: 'Pase', type: 'select', opts: { '': '—', invitacion: 'Invitación', acreditacion: 'Acreditación', backstage: 'Backstage / AAA', prensa: 'Prensa', foto: 'Foto', guest: 'Guest +1' }, w: 'sm' },
+    { k: 'pide', label: 'Lo pide', w: 'sm' }],
   lugares: [
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'categoria', label: 'Categoría', w: 'sm' },
     { k: 'direccion', label: 'Dirección', w: 'md' }, { k: 'url', label: 'Enlace Google Maps', type: 'url', w: 'md' }
@@ -76,8 +78,13 @@ export const LISTAS = {
   gastos: [{ k: 'concepto', label: 'Concepto', w: 'lg' }, { k: 'importe', label: 'Importe €', type: 'number', w: 'sm' }],
   miembros: [
     { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'funcion', label: 'Función / instrumento', w: 'sm' },
-    { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' }
+    { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' },
+    { k: 'email', label: 'Email', type: 'email', w: 'md' }, { k: 'emergencia', label: 'Contacto de emergencia (nombre y teléfono)', w: 'md' }
   ],
   enlaces: [{ k: 'titulo', label: 'Título (rider, input list…)', w: 'md' }, { k: 'url', label: 'Enlace', type: 'url', w: 'lg' }],
   documentos: [{ k: 'titulo', label: 'Documento (contrato, setlist, plano…)', w: 'md' }, { k: 'url', label: 'Enlace (Drive, Dropbox…)', type: 'url', w: 'lg' }]
 };
+
+// Quién vende el merchandising en la fecha
+export const VENDE_MERCH = { '': '—', banda: 'La banda', sala: 'La sala / promotor', otro: 'Otra persona' };
+export const PASES = { invitacion: 'Invitación', acreditacion: 'Acreditación', backstage: 'Backstage / AAA', prensa: 'Prensa', foto: 'Foto', guest: 'Guest +1' };

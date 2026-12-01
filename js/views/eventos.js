@@ -6,7 +6,7 @@ import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { leerRiders } from './riders.js';
 import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
-import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL } from '../catalogos.js';
+import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from '../catalogos.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
@@ -160,6 +160,15 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
       </section>` : ''}
 
+      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) ? h`<section class="caja"><h2>Técnica del recinto</h2>
+        ${dato('Corriente', v.corriente)}${dato('Límite de sonido', v.limiteDb)}${dato('Posición FOH', v.foh)}
+        ${dato('Sonido del recinto', v.sonido ? h`<span class="pre">${v.sonido}</span>` : '')}${dato('Luces y vídeo', v.luces ? h`<span class="pre">${v.luces}</span>` : '')}
+        ${dato('Efectos permitidos', v.efectos)}${dato('Seguridad', v.seguridad)}
+        ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}</section>` : ''}
+      ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? h`<section class="caja"><h2>Show</h2>
+        ${dato('Duración del set', ev.show.duracion)}${dato('Intro / bases', ev.show.bases)}
+        ${ev.show.setlist ? h`<h3>Setlist</h3><ol class="setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}</section>` : ''}
+
       ${p.nombre || p.telefono || p.email ? h`<section class="caja"><h2>Promotor / organización</h2>${dato('Nombre', p.nombre)}${dato('Teléfono', tel(p.telefono))}${dato('Email', mail(p.email))}</section>` : ''}
 
       ${ev.viajes?.length ? h`<section class="caja ancha"><h2>Viajes</h2>
@@ -187,15 +196,16 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dato('Reporte de venta', ev.entradas.vendidas !== '' && ev.entradas.vendidas != null ? `${ev.entradas.vendidas} entradas${ev.entradas.fechaReporte ? ' · ' + fmtFecha(ev.entradas.fechaReporte, { day: 'numeric', month: 'long' }) : ''}` : '')}
         ${dato('Invitaciones', ev.entradas.invitaciones)}${dato('Acreditaciones', ev.entradas.acreditaciones)}</section>` : ''}
       ${Object.values(ev.hosp || {}).some(Boolean) ? h`<section class="caja"><h2>Hospitality</h2>
-        ${dato('Camerino', ev.hosp.camerino)}${dato('Cena', ev.hosp.cena)}${dato('Bebida', ev.hosp.bebida)}${dato('Otros', ev.hosp.otros)}</section>` : ''}
+        ${dato('Camerino', ev.hosp.camerino)}${dato('Cena', ev.hosp.cena)}${dato('Bebida', ev.hosp.bebida)}${dato('Duchas y toallas', ev.hosp.duchas)}${dato('Dietas / buyout', ev.hosp.buyout)}${dato('Otros', ev.hosp.otros)}</section>` : ''}
       ${ev.catering ? h`<section class="caja"><h2>Catering / dietas</h2><p class="pre">${ev.catering}</p></section>` : ''}
       ${ev.riderId ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2><p><a class="btn sm" href="#/rider/${ev.grupoId}/${ev.riderId}">📄 Ver el rider de esta fecha</a></p></section>` : ''}
       ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
-      ${ev.merch ? h`<section class="caja"><h2>Merchandising</h2><p class="pre">${ev.merch}</p></section>` : ''}
+      ${ev.merch || ev.merchDet?.vende || ev.merchDet?.comision || ev.merchDet?.puesto ? h`<section class="caja"><h2>Merchandising</h2>${ev.merch ? h`<p class="pre">${ev.merch}</p>` : ''}
+        ${dato('Vende', ev.merchDet?.vende ? VENDE_MERCH[ev.merchDet.vende] : '')}${dato('Comisión de la sala', ev.merchDet?.comision)}${dato('Puesto', ev.merchDet?.puesto)}</section>` : ''}
 
       ${Rec.seccionDetalle(ev)}
       ${ev.invitados?.length ? h`<section class="caja"><h2>Lista de invitados</h2>
-        <ul class="simple">${ev.invitados.map((i) => h`<li>${i.nombre}${i.plazas ? h` <span class="muted">+${i.plazas}</span>` : ''}</li>`)}</ul>
+        <ul class="simple">${ev.invitados.map((i) => h`<li>${i.nombre}${i.plazas ? h` <span class="muted">+${i.plazas}</span>` : ''}${PASES[i.pase] ? h` <span class="badge">${PASES[i.pase]}</span>` : ''}${i.pide ? h` <span class="muted mini">· lo pide ${i.pide}</span>` : ''}</li>`)}</ul>
         <p class="muted">Total plazas: ${ev.invitados.reduce((s, i) => s + (Number(i.plazas) || 1), 0)}</p></section>` : ''}
 
       ${ev.contactos?.length ? h`<section class="caja"><h2>Contactos del día</h2>
@@ -205,6 +215,11 @@ export async function detalle(id, _p, main = $('#vista')) {
         <ul class="contactos">${ev.lugares.map((l) => h`<li><strong>${l.nombre}</strong> <span class="muted">${l.categoria}</span><div><a target="_blank" rel="noopener" class="link-ico" href="${safeUrl(gmapsLugar(l))}">${ico('mapa')}${l.direccion || 'Ver en Google Maps'}</a></div></li>`)}</ul></section>` : ''}
 
       ${ev.documentos?.length ? h`<section class="caja"><h2>Documentos</h2><ul class="simple">${ev.documentos.map((d) => safeUrl(d.url) ? h`<li><a target="_blank" rel="noopener" href="${safeUrl(d.url)}">📎 ${d.titulo || d.url}</a></li>` : '')}</ul></section>` : ''}
+      ${ev.prensa ? h`<section class="caja"><h2>Prensa y promoción</h2><p class="pre">${ev.prensa}</p></section>` : ''}
+      ${Object.values(ev.emergencias || {}).some(Boolean) || dirVenue ? h`<section class="caja"><h2>Seguridad y emergencias</h2>
+        ${dato('Emergencias', h`<a href="tel:112" class="link-ico">${ico('tel')}112</a>`)}
+        ${dato('Hospital / urgencias', ev.emergencias?.hospital)}${dato('Responsable de seguridad', ev.emergencias?.responsable)}${dato('Evacuación', ev.emergencias?.notas)}
+        ${dirVenue ? h`<div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar('urgencias hospital cerca de ' + dirVenue)}">${ico('mapa')} Urgencias más cercanas</a></div>` : ''}</section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
       ${!gestiona(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
       ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
@@ -336,6 +351,17 @@ export async function editar(id, params = {}, main = $('#vista')) {
       ${dirDisponible() ? h`<button type="button" class="btn sm" data-dir="venue">${ico('directorio')} Elegir del directorio</button> ` : ''}<button type="button" class="btn sm" id="b-localizar">${ico('ubicacion')} Localizar en el mapa</button> <small class="muted" id="loc-txt">${v.lat ? 'Ubicación guardada ✓' : 'Sirve para buscar lugares cerca y calcular la gira'}</small>
       </fieldset>
 
+      <fieldset><legend>Técnica del recinto</legend><div class="campos">
+        ${campo('Corriente', 'venue.corriente', v.corriente, { ph: 'p. ej. Trifásica 32 A CEE en escenario izq.', full: true })}
+        ${campo('Límite de sonido', 'venue.limiteDb', v.limiteDb, { ph: 'p. ej. 98 dB(A) en FOH' })}
+        ${campo('Posición FOH', 'venue.foh', v.foh, { ph: 'p. ej. Centro de pista, 18 m' })}
+        ${campo('Equipo de sonido del recinto', 'venue.sonido', v.sonido, { type: 'textarea', full: true, rows: 2, ph: 'P.A., mesas, monitores, micros…' })}
+        ${campo('Equipo de luces y vídeo del recinto', 'venue.luces', v.luces, { type: 'textarea', full: true, rows: 2, ph: 'Mesa, focos, pantallas, puntos de cuelgue…' })}
+        ${campo('Efectos permitidos', 'venue.efectos', v.efectos, { ph: 'Humo/haze, pirotecnia, confeti, CO₂…', full: true })}
+        ${campo('Seguridad y barrera', 'venue.seguridad', v.seguridad, { ph: 'p. ej. Foso con vallas, 6 vigilantes' })}
+        ${campo('Ficha técnica del recinto (enlace)', 'venue.fichaTecnica', v.fichaTecnica, { type: 'url' })}
+      </div></fieldset>
+
       <fieldset><legend>Promotor / organización</legend><div class="campos">
         ${campo('Nombre', 'promotor.nombre', p.nombre)}${campo('Teléfono', 'promotor.telefono', p.telefono, { type: 'tel' })}${campo('Email', 'promotor.email', p.email, { type: 'email' })}
       </div></fieldset>
@@ -345,6 +371,12 @@ export async function editar(id, params = {}, main = $('#vista')) {
         <button type="button" class="btn ghost sm" id="b-plantilla">Usar plantilla de concierto</button>
         <p class="muted mini">Pon la hora de fin y se calcula la duración (p. ej. Montaje 18:20 → 19:00, 40 min).</p>
       </fieldset>
+
+      <fieldset><legend>Show</legend><div class="campos">
+        ${campo('Duración del set', 'show.duracion', ev.show?.duracion, { ph: 'p. ej. 75 min + 2 bises' })}
+        ${campo('Intro, bases o click', 'show.bases', ev.show?.bases, { ph: 'p. ej. Intro por QLab, click al batería' })}
+        ${campo('Setlist', 'show.setlist', ev.show?.setlist, { type: 'textarea', full: true, rows: 5, ph: 'Una canción por línea' })}
+      </div></fieldset>
 
       <fieldset><legend>Cartel, técnicos y backline</legend>
         <p class="muted mini">Una fila por banda del cartel (también la tuya): citación, prueba, concierto, quién lleva cada mesa (banda o local), backline y tarimas.</p>
@@ -378,6 +410,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
       <fieldset><legend>Hospitality</legend><div class="campos">
         ${campo('Camerino', 'hosp.camerino', ev.hosp?.camerino, { full: true, ph: 'p. ej. Dentro del escenario, sin WC, con acceso directo' })}
         ${campo('Cena', 'hosp.cena', ev.hosp?.cena, { ph: 'Sí / No / restaurante…' })}${campo('Bebida', 'hosp.bebida', ev.hosp?.bebida, { ph: 'p. ej. 2 tickets por persona' })}
+        ${campo('Duchas y toallas', 'hosp.duchas', ev.hosp?.duchas, { ph: 'p. ej. 2 duchas, 10 toallas' })}${campo('Dietas / buyout', 'hosp.buyout', ev.hosp?.buyout, { ph: 'p. ej. 20 € por persona si no hay cena' })}
         ${campo('Otros', 'hosp.otros', ev.hosp?.otros, { full: true })}
       </div></fieldset>
 
@@ -386,6 +419,9 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Catering / dietas', 'catering', ev.catering, { type: 'textarea', full: true })}
         ${campo('Backline', 'backline', ev.backline, { type: 'textarea', full: true })}
         ${campo('Merchandising', 'merch', ev.merch, { type: 'textarea', full: true, rows: 2 })}
+        ${campo('Quién vende el merch', 'merchDet.vende', ev.merchDet?.vende || '', { type: 'select', opts: VENDE_MERCH })}
+        ${campo('Comisión de la sala por merch', 'merchDet.comision', ev.merchDet?.comision, { ph: 'p. ej. 20 % o 0 %' })}
+        ${campo('Puesto de merch', 'merchDet.puesto', ev.merchDet?.puesto, { ph: 'Ubicación, mesa, luz, enchufe, datáfono…', full: true })}
       </div></fieldset>
 
       ${Rec.seccionForm(ev, ofRec)}
@@ -393,6 +429,12 @@ export async function editar(id, params = {}, main = $('#vista')) {
       <fieldset><legend>Contactos del día</legend>${listaEd('contactos', ev.contactos || [], '+ Añadir contacto')}</fieldset>
       <fieldset><legend>Lugares guardados</legend>${listaEd('lugares', ev.lugares || [], '+ Añadir lugar')}</fieldset>
       <fieldset><legend>Documentos</legend>${listaEd('documentos', ev.documentos || [], '+ Añadir documento')}<p class="muted mini">Enlaces a Drive, Dropbox… (contrato, setlist, plano, acreditaciones). Los ve la banda.</p></fieldset>
+      <fieldset><legend>Prensa y promoción</legend>${campo('Entrevistas, meet & greet, firmas, fotos…', 'prensa', ev.prensa, { type: 'textarea', full: true, rows: 3, ph: 'p. ej. 18:00 entrevista Radio 3 en camerino (15 min)' })}</fieldset>
+      <fieldset><legend>Seguridad y emergencias</legend><div class="campos">
+        ${campo('Hospital o urgencias más cercano', 'emergencias.hospital', ev.emergencias?.hospital, { full: true, ph: 'Nombre y dirección' })}
+        ${campo('Responsable de seguridad del recinto', 'emergencias.responsable', ev.emergencias?.responsable, { ph: 'Nombre y teléfono' })}
+        ${campo('Plan de evacuación / punto de encuentro', 'emergencias.notas', ev.emergencias?.notas, { full: true, ph: 'Salidas, extintores, punto de encuentro…' })}
+      </div><p class="muted mini">En caso de emergencia, llama al 112.</p></fieldset>
       <fieldset><legend>Notas</legend>${campo('Notas generales', 'notas', ev.notas, { type: 'textarea', full: true, rows: 4 })}</fieldset>
 
       ${verFz ? h`<fieldset class="privado"><legend>🔒 Finanzas — solo producción (los grupos no lo ven)</legend><div class="campos">
@@ -474,7 +516,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId'];
+    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet'];
     if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
     if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });

@@ -2,7 +2,7 @@
 import { imgSrc, SIMBOLO } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
-import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL } from './catalogos.js';
+import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from './catalogos.js';
 const dur = (a, b) => { const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const i = m(a), f = m(b); return i === null || f === null ? 0 : (f - i + 1440) % 1440; };
 const tramoT = (a, b) => (a ? `${a}${b ? '–' + b : ''}${dur(a, b) ? ` (${dur(a, b)} min)` : ''}` : '');
 const blT = (v) => (v === 'banda' ? 'Banda' : v === 'local' ? 'Local' : '—');
@@ -40,6 +40,9 @@ export function textoHoja(ev) {
   }
   if (ev.entradas?.anticipada || ev.entradas?.taquilla) L.push('', `🎟️ Anticipada ${ev.entradas.anticipada || '-'} · Taquilla ${ev.entradas.taquilla || '-'}${ev.entradas.vendidas ? ` · vendidas ${ev.entradas.vendidas}` : ''}`);
   if (ev.hosp?.camerino || ev.hosp?.cena || ev.hosp?.bebida) L.push('', `🛋️ ${[ev.hosp.camerino && 'Camerino: ' + ev.hosp.camerino, ev.hosp.cena && 'Cena: ' + ev.hosp.cena, ev.hosp.bebida && 'Bebida: ' + ev.hosp.bebida].filter(Boolean).join(' · ')}`);
+  if (ev.show?.duracion) L.push('', `🎸 Set: ${ev.show.duracion}`);
+  if (ev.venue?.limiteDb || ev.venue?.corriente) L.push('', `🔌 ${[ev.venue.corriente && 'Corriente: ' + ev.venue.corriente, ev.venue.limiteDb && 'Límite: ' + ev.venue.limiteDb].filter(Boolean).join(' · ')}`);
+  if (ev.emergencias?.hospital) L.push('', `🏥 Urgencias: ${ev.emergencias.hospital} · Emergencias 112`);
   if (ev.vehiculos?.length) L.push('', `🚐 ${ev.vehiculos.map((v) => [v.nombre, v.matricula].filter(Boolean).join(' ')).join(', ')}`);
   if (ev.material?.length) L.push('', '📦 Carga:', ...ev.material.map((m) => `  · ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' (' + m.flightcase + ')' : ''}`));
   if (ev.catering) L.push('', `🍽️ ${ev.catering}`);
@@ -100,8 +103,10 @@ function htmlHoja(ev) {
       ${sec('Recinto', tabla([fila('Nombre', ev.venue?.nombre), fila('Dirección', ev.venue?.direccion), fila('Descarga', ev.venue?.descarga), fila('Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''), fila('Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''), fila('Personal de carga', ev.venue?.personalCarga),
         fila('Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')), fila('Telón', ev.venue?.telon), fila('Control de accesos', ev.venue?.controlAccesos), fila('Aforo', ev.venue?.aforo), fila('Carga', ev.venue?.carga), fila('Parking', ev.venue?.parking), fila('Wifi', ev.venue?.wifi), fila('Contacto', ev.venue?.contacto)]))}
       ${sec('Promotor', tabla([fila('Nombre', ev.promotor?.nombre), fila('Teléfono', ev.promotor?.telefono), fila('Email', ev.promotor?.email)]))}
+      ${sec('Técnica del recinto', tabla([fila('Corriente', ev.venue?.corriente), fila('Límite de sonido', ev.venue?.limiteDb), fila('Posición FOH', ev.venue?.foh), fila('Sonido', ev.venue?.sonido), fila('Luces y vídeo', ev.venue?.luces), fila('Efectos', ev.venue?.efectos), fila('Seguridad', ev.venue?.seguridad), fila('Ficha técnica', ev.venue?.fichaTecnica)]))}
     </div>
     ${ev.horario?.length ? sec('Horario', h`<table class="p-horario">${ev.horario.map((x) => h`<tr><th>${x.hora}</th><td>${x.actividad}${x.fin ? ` → ${x.fin}${dur(x.hora, x.fin) ? ` (${dur(x.hora, x.fin)} min)` : ''}` : ''}</td></tr>`)}</table>`) : ''}
+    ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? sec('Show', h`${tabla([fila('Duración del set', ev.show.duracion), fila('Intro / bases', ev.show.bases)])}${ev.show.setlist ? h`<ol class="p-setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}`) : ''}
     ${ev.cartel?.length ? sec('Cartel, técnicos y backline', h`<table class="p-grid"><tr><th>Banda</th><th>Citación</th><th>Prueba</th><th>Concierto</th><th>P.A. téc/mesa</th><th>Monit. téc/mesa</th><th>Luces téc/mesa</th><th>Backline</th><th>Tarimas</th></tr>
       ${ev.cartel.map((c) => h`<tr><td>${c.banda}</td><td>${c.citacion}</td><td>${tramoT(c.prueba, c.finPrueba)}</td><td>${tramoT(c.show, c.finShow)}</td><td>${blT(c.paTec)}/${blT(c.paMesa)}</td><td>${blT(c.monTec)}/${blT(c.monMesa)}</td><td>${blT(c.lucTec)}/${blT(c.lucMesa)}</td><td>${c.backline}</td><td>${c.tarimas}</td></tr>`)}</table>${ev.cartelNotas ? h`<p>${ev.cartelNotas}</p>` : ''}`) : ''}
     ${ev.viajes?.length ? sec('Viajes', h`<table class="p-grid"><tr><th>Tipo</th><th>Trayecto</th><th>Salida</th><th>Llegada</th><th>Nº / Loc.</th></tr>
@@ -112,13 +117,16 @@ function htmlHoja(ev) {
       ${sec('Vehículos', ev.vehiculos?.length ? h`${ev.vehiculos.map((v) => h`<p>${[v.nombre, v.matricula, v.plazas ? v.plazas + ' plazas' : ''].filter(Boolean).join(' · ')}</p>`)}` : '')}
       ${sec('Lista de carga', ev.material?.length ? h`<ul>${ev.material.map((m) => h`<li>☐ ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' — ' + m.flightcase : ''}</li>`)}</ul>` : '')}
       ${sec('Entradas y acreditaciones', Object.values(ev.entradas || {}).some(Boolean) ? tabla([fila('Anticipada', ev.entradas.anticipada), fila('Taquilla', ev.entradas.taquilla), fila('Puntos de venta', ev.entradas.puntosVenta), fila('Reporte de venta', ev.entradas.vendidas ? `${ev.entradas.vendidas}${ev.entradas.fechaReporte ? ' (' + fmtFecha(ev.entradas.fechaReporte, { day: 'numeric', month: 'short' }) + ')' : ''}` : ''), fila('Invitaciones', ev.entradas.invitaciones), fila('Acreditaciones', ev.entradas.acreditaciones)]) : '')}
-      ${sec('Hospitality', Object.values(ev.hosp || {}).some(Boolean) ? tabla([fila('Camerino', ev.hosp.camerino), fila('Cena', ev.hosp.cena), fila('Bebida', ev.hosp.bebida), fila('Otros', ev.hosp.otros)]) : '')}
+      ${sec('Hospitality', Object.values(ev.hosp || {}).some(Boolean) ? tabla([fila('Camerino', ev.hosp.camerino), fila('Cena', ev.hosp.cena), fila('Bebida', ev.hosp.bebida), fila('Duchas y toallas', ev.hosp.duchas), fila('Dietas / buyout', ev.hosp.buyout), fila('Otros', ev.hosp.otros)]) : '')}
+      ${sec('Merchandising', ev.merch || Object.values(ev.merchDet || {}).some(Boolean) ? h`${ev.merch ? h`<p>${ev.merch}</p>` : ''}${tabla([fila('Vende', ev.merchDet?.vende ? VENDE_MERCH[ev.merchDet.vende] : ''), fila('Comisión de la sala', ev.merchDet?.comision), fila('Puesto', ev.merchDet?.puesto)])}` : '')}
       ${sec('Catering / dietas', ev.catering ? h`<p>${ev.catering}</p>` : '')}
       ${sec('Backline', ev.backline ? h`<p>${ev.backline}</p>` : '')}
     </div>
-    ${ev.invitados?.length ? sec('Lista de invitados', h`<table class="p-grid">${ev.invitados.map((i) => h`<tr><td>${i.nombre}</td><td>${i.plazas}</td></tr>`)}</table>`) : ''}
+    ${ev.invitados?.length ? sec('Lista de invitados', h`<table class="p-grid"><tr><th>Nombre</th><th>Plazas</th><th>Pase</th><th>Lo pide</th></tr>${ev.invitados.map((i) => h`<tr><td>${i.nombre}</td><td>${i.plazas}</td><td>${PASES[i.pase] || ''}</td><td>${i.pide || ''}</td></tr>`)}</table>`) : ''}
     ${ev.contactos?.length ? sec('Contactos', h`<table class="p-grid">${ev.contactos.map((c) => h`<tr><td>${c.nombre}</td><td>${c.funcion}</td><td>${c.telefono}</td><td>${c.email}</td></tr>`)}</table>`) : ''}
     ${ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${l.direccion}</td></tr>`)}</table>`) : ''}
+    ${ev.prensa ? sec('Prensa y promoción', h`<p class="pre">${ev.prensa}</p>`) : ''}
+    ${Object.values(ev.emergencias || {}).some(Boolean) ? sec('Seguridad y emergencias', tabla([fila('Emergencias', '112'), fila('Hospital / urgencias', ev.emergencias.hospital), fila('Responsable de seguridad', ev.emergencias.responsable), fila('Evacuación', ev.emergencias.notas)])) : ''}
     ${ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : ''}
     <footer class="p-foot">${aj.nombre}${aj.contacto ? ' · ' + aj.contacto : ''} · Hoja generada con Stage Pilot</footer>
   </div>`;

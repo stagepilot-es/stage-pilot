@@ -23,7 +23,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 
-## Qué incluye (v3.5.2)
+## Qué incluye (v3.6.0)
+- **Hoja de ruta más completa**: técnica del recinto (corriente, límite de sonido, FOH, equipo del local, efectos), show y setlist, prensa, seguridad y emergencias (112 y urgencias cercanas), merch (quién vende, comisión, puesto), tipos de pase en invitados y contacto de emergencia de cada componente.
 - **Todos los bloques plegados de serie**; en los formularios, tick informativo verde (completo) o amarillo (falta algo). Se puede guardar igualmente: solo avisa de lo que falta. **Viajes** comprueba que cada ciudad o dirección existe y la confirma.
 - **Diseño más limpio y ordenado**: cabecera baja, títulos más contenidos, secciones plegables en los formularios, filtros en una fila deslizable y opciones secundarias en el menú «⋯».
 - **Stage plot profesional** a pantalla completa (117 elementos, etiquetas, colores, leyenda, plantillas, PNG/SVG) y **plano de iluminación** adjunto al rider.

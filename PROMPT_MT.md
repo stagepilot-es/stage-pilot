@@ -70,6 +70,7 @@ Campos:
 - **Notas** generales.
 - **Finanzas (privado)**: caché, condiciones, gastos, notas — solo admin/editor.
 
+Bloques añadidos en v3.6: técnica del recinto (corriente, límite de sonido, posición FOH, equipo de sonido y luces/vídeo del recinto, efectos permitidos, seguridad y barrera, enlace a la ficha técnica); show (duración del set, intro/bases/click, setlist numerado); hospitality con duchas/toallas y dietas/buyout; merch con quién vende, comisión de la sala y puesto; prensa y promoción; seguridad y emergencias (hospital, responsable de seguridad, evacuación, 112 y botón de urgencias cercanas); invitados con tipo de pase y quién lo pide; componentes de banda con email y contacto de emergencia.
 Acciones: duplicar evento, imprimir/guardar PDF con diseño de hoja de ruta, compartir como texto (WhatsApp, correo…), añadir al calendario (.ics), abrir la ruta en Google Maps.
 
 ### 5.3 Calendario / listado
