@@ -6,17 +6,33 @@
 //   · preproduccion  → 9:00: tareas sin hacer que vencen hoy o mañana (oficina: responsable y editor)
 //   · vehiculos      → 9:00: ITV, seguro y revisión a 30, 7, 1 y 0 días (oficina: responsable y editor)
 //   · solicitudes    → solicitudes de oficina nuevas (administrador)
-import admin from 'firebase-admin';
+import { Firestore, Timestamp } from '@google-cloud/firestore';
+import { GoogleAuth } from 'google-auth-library';
 
 const ADMINS = ['martinezmartinguillermo@gmail.com'];
 const ZONA = 'Europe/Madrid';
+const PROYECTO = 'stage-pilot-91387';
 const PRUEBA = process.env.AVISOS_PRUEBA === '1'; // solo calcula, no envía
 
+// Credenciales: secreto con la cuenta de servicio, o acceso sin claves (Workload Identity Federation,
+// GOOGLE_APPLICATION_CREDENTIALS lo deja preparado google-github-actions/auth)
 const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
-if (sa.project_id) admin.initializeApp({ credential: admin.credential.cert(sa) });
-else if (process.env.GCP_SIN_CLAVES === '1') admin.initializeApp({ credential: admin.credential.applicationDefault(), projectId: 'stage-pilot-91387' });
-else { console.log('Sin credenciales (ni secreto FIREBASE_SERVICE_ACCOUNT ni acceso sin claves): no se envía nada.'); process.exit(0); }
-const db = admin.firestore();
+const opciones = sa.client_email ? { projectId: PROYECTO, credentials: { client_email: sa.client_email, private_key: sa.private_key } } : { projectId: PROYECTO };
+if (!sa.client_email && !process.env.GOOGLE_APPLICATION_CREDENTIALS) { console.log('Sin credenciales (ni secreto ni acceso sin claves): no se envía nada.'); process.exit(0); }
+const db = new Firestore(opciones);
+const auth = new GoogleAuth({ ...opciones, scopes: ['https://www.googleapis.com/auth/firebase.messaging', 'https://www.googleapis.com/auth/cloud-platform'] });
+async function enviarFCM(token, data) {
+  const at = await auth.getAccessToken();
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROYECTO}/messages:send`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: { token, data, webpush: { headers: { Urgency: 'high', TTL: '86400' } } } })
+  });
+  if (r.ok) return 'ok';
+  const j = await r.json().catch(() => ({}));
+  const codigo = j.error?.details?.find((d) => d.errorCode)?.errorCode || j.error?.status || String(r.status);
+  if (['UNREGISTERED', 'INVALID_ARGUMENT', 'NOT_FOUND'].includes(codigo) || r.status === 404) return 'caducado';
+  throw new Error(`FCM ${r.status} ${codigo}: ${j.error?.message || ''}`);
+}
 
 const partes = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]));
 const ahora = new Date(); const P = partes(ahora);
@@ -37,7 +53,7 @@ const tokens = (await db.collection('avisos_tokens').get()).docs.map((d) => ({ i
 const porEmail = new Map();
 for (const t of tokens) { if (!porEmail.has(t.email)) porEmail.set(t.email, []); porEmail.get(t.email).push(t); }
 console.log(`${tokens.length} dispositivo(s) de ${porEmail.size} persona(s). Hora Madrid ${P.hour}:${P.minute}. Cambios desde ${desde.toISOString()}`);
-if (!tokens.length) { await refEstado.set({ ultima: admin.firestore.Timestamp.fromDate(ahora), hechos: [...yaHecho].filter((k) => k.startsWith(hoy)) }); process.exit(0); }
+if (!tokens.length) { await refEstado.set({ ultima: Timestamp.fromDate(ahora), hechos: [...yaHecho].filter((k) => k.startsWith(hoy)) }); process.exit(0); }
 
 const cola = []; // { email, tipo, titulo, cuerpo, url, tag }
 const avisar = (emails, tipo, msg) => { for (const e of new Set(emails)) if (porEmail.has(e)) cola.push({ email: e, tipo, ...msg }); };
@@ -69,7 +85,7 @@ for (const of of oficinas) {
     const gid = g.id, banda = g.data().nombre || '';
     const evs = db.collection(`oficinas/${oid}/grupos/${gid}/eventos`);
     // Cambios
-    const cambiados = await evs.where('updatedAt', '>', admin.firestore.Timestamp.fromDate(desde)).get();
+    const cambiados = await evs.where('updatedAt', '>', Timestamp.fromDate(desde)).get();
     for (const d of cambiados.docs) {
       const e = d.data(); if (e.fecha < hoy) continue;
       const nuevo = e.createdAt && Math.abs((e.createdAt.toMillis?.() || 0) - (e.updatedAt.toMillis?.() || 0)) < 5000;
@@ -122,16 +138,13 @@ for (const m of cola) {
     if (t.prefs && t.prefs[m.tipo] === false) continue;
     if (PRUEBA) { console.log('[prueba]', m.email, t.plataforma, m.titulo, '—', m.cuerpo); continue; }
     try {
-      await admin.messaging().send({ token: t.token, data: { titulo: m.titulo, cuerpo: m.cuerpo.slice(0, 300), url: m.url, tag: m.tag || '' }, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
-      enviados++;
-    } catch (e) {
-      const c = e.errorInfo?.code || e.code || '';
-      if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(c)) malos.add(t.id); else console.warn('Error enviando', c, e.message);
-    }
+      const r = await enviarFCM(t.token, { titulo: m.titulo, cuerpo: m.cuerpo.slice(0, 300), url: m.url, tag: m.tag || '' });
+      if (r === 'ok') enviados++; else malos.add(t.id);
+    } catch (e) { console.warn('Error enviando', e.message); }
   }
 }
 for (const id of malos) await db.doc(`avisos_tokens/${id}`).delete().catch(() => {});
 const hechos = [...yaHecho].filter((k) => k.startsWith(hoy)); if (diario9) hechos.push(hoy + ':9'); if (diario20) hechos.push(hoy + ':20');
-await refEstado.set({ ultima: admin.firestore.Timestamp.fromDate(ahora), hechos, ultimoEnvio: enviados });
+await refEstado.set({ ultima: Timestamp.fromDate(ahora), hechos, ultimoEnvio: enviados });
 console.log(`${cola.length} aviso(s) en cola, ${enviados} enviado(s), ${malos.size} dispositivo(s) caducado(s) borrados.`);
 process.exit(0);

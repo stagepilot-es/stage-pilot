@@ -37,10 +37,10 @@ jobs:
           service_account: firebase-adminsdk-fbsvc@stage-pilot-91387.iam.gserviceaccount.com
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-      - name: Instalar firebase-admin
+          node-version: '22'
+      - name: Instalar librerías de Google
         working-directory: scripts
-        run: npm install --no-save --no-audit --no-fund firebase-admin@12
+        run: npm install --no-save --no-audit --no-fund @google-cloud/firestore@7 google-auth-library@9
       - name: Enviar avisos
         working-directory: scripts
         env:
