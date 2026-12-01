@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.7.0 — 01/12/2026 — Guía interactiva de toda la app
+- **La guía explica ahora absolutamente todo**: 12 capítulos y más de 100 pasos para la oficina, adaptados a cada rol (la banda ve los suyos, sin las partes de la oficina).
+- **Capítulos nuevos:** «Preproducción» (fases, plantilla, tareas, avance) y «Riders y stage plot» (secciones, lista de canales, stage plot a pantalla completa, plano de luces y adjuntos, PDF).
+- **Hoja de ruta, bloque a bloque:** bloques plegables y ticks, pegar texto y autorrellenar, general, recinto, técnica del recinto, promotor, horario, show y setlist, cartel, viajes, hotel, entradas, hospitality, producción y merch, vehículos y material, invitados, contactos, prensa, seguridad y emergencias, finanzas y guardar. También editar, duplicar y borrar.
+- **Más pasos:** bloques plegados y funcionamiento sin cobertura (en Primeros pasos), menú ⋯ y nueva ficha del Directorio, comprobación de ciudades y rutas guardadas en Viajes, Google Maps u OpenStreetMap y parkings según el vehículo en Lugares, autorrelleno de la oficina y simulación, notificaciones, instalar la app y valores de los viajes en Ajustes.
+- Si lo que hay que enseñar está en un bloque plegado, la guía lo abre sola. Ahora espera a que cada pantalla termine de cargarse antes de señalar.
+
 ## v3.6.0 — 01/12/2026 — Información que faltaba en la hoja de ruta
 Revisión completa comparando con Master Tour, Daysheets y las hojas de «advance» de producción. No se ha quitado nada; solo se ha añadido:
 - **Técnica del recinto** (bloque nuevo): corriente, límite de sonido, posición FOH, equipo de sonido y de luces/vídeo del recinto, efectos permitidos (humo, pirotecnia, confeti…), seguridad y barrera, y enlace a la ficha técnica.

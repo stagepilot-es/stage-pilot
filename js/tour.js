@@ -35,6 +35,8 @@ function capitulos() {
   p('/eventos', '.nav', 'El menú', oficina
     ? 'Abajo en el móvil, a la izquierda en el ordenador: bandas, hojas de ruta, viajes, directorio, lugares y «Más».'
     : 'Abajo en el móvil, a la izquierda en el ordenador: tu banda, hojas de ruta, viajes, lugares y «Más».');
+  p('/eventos', null, 'Bloques plegados', 'Todas las pantallas están ordenadas en bloques que salen plegados. Toca el título de un bloque para abrirlo y otra vez para cerrarlo. Así ves solo lo que necesitas.');
+  p('/eventos', null, 'Sin cobertura también funciona', 'Lo que ya has abierto se queda guardado en el dispositivo. Si guardas algo sin señal, se envía solo cuando vuelve la conexión. Cuando hay una versión nueva de la app, sale el aviso «Hay una versión nueva»: tócalo para actualizar.');
   p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto.');
   p('/mas', '.menu-lista', 'Más opciones', oficina
     ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, Gmail, los ajustes, esta guía y el cierre de sesión.'
@@ -49,19 +51,44 @@ function capitulos() {
   if (edita) p('/eventos', '.titulo-fila a[href="#/evento/nuevo"]', 'Crear una hoja de ruta', 'Pulsa «Nuevo» para crear una fecha. Te enseño el formulario en un momento.');
   if (ev) {
     p(`/evento/${ev.id}`, '.ficha-cab', 'La hoja de ruta', 'Arriba están la fecha, el tipo, el estado y la cuenta atrás. Si la fecha es dentro de 15 días o menos, también la previsión del tiempo en la sala.');
-    p(`/evento/${ev.id}`, '.acciones', 'Compartir, imprimir y calendario', '«Compartir» manda la hoja como texto (WhatsApp, correo). «PDF / Imprimir» la deja lista para imprimir. «Calendario» la añade a tu móvil. Con permiso, también puedes editar, duplicar o borrar.');
+    p(`/evento/${ev.id}`, '.acciones:has([data-acc="compartir"])', 'Compartir, imprimir y calendario', '«Compartir» manda la hoja como texto (WhatsApp, correo). «PDF / Imprimir» la deja lista para imprimir. «Calendario» la añade a tu móvil. Con permiso, también puedes editar, duplicar o borrar.');
+    if (puedeEditar(state.grupos[ev.grupoId])) p(`/evento/${ev.id}`, '[data-acc="duplicar"]', 'Editar, duplicar y borrar', '«Editar» abre el formulario. «Duplicar» crea una hoja nueva con los mismos datos para cambiar la fecha o la banda (útil en festivales y giras con días parecidos). «Borrar» la elimina tras pedirte confirmación.');
+    p(`/evento/${ev.id}?tab=hoja`, '#panel-hoja', 'La hoja de ruta, por bloques', 'Recinto, técnica del recinto, show y setlist, horario, cartel, viajes, hotel, entradas, hospitality, merch, invitados, contactos, prensa, seguridad y emergencias, documentos y notas. Toca cada título para abrirlo.');
     if (ev.horario?.length) p(`/evento/${ev.id}?tab=hoja`, '.c-horario', 'El horario del día', 'Como un setlist: horas grandes y el show resaltado con la cinta. Arriba de la lista sale la próxima actividad del día.');
     if (ev.vehiculos?.length || ev.material?.length) p(`/evento/${ev.id}?tab=hoja`, '#rec-hoja', 'Vehículos y lista de carga', 'Qué vehículos van y qué material se carga, agrupado por flight case. Marca lo que ya va en la furgoneta; se recuerda en tu dispositivo.');
     if (oficina) p(`/evento/${ev.id}?tab=pre`, '#preproduccion', 'Preproducción (solo la oficina)', 'La primera pestaña del evento, antes de la hoja de ruta: todo lo que hay que cerrar por fases (contratación, técnica, logística, hospitality, promoción y cierre). Cada tarea tiene responsable, fecha límite (en rojo si se pasa) y notas. Crea el checklist completo con un toque y añade las tuyas. El avance se ve en la lista de hojas.');
     if (oficina && edita) p(`/evento/${ev.id}?tab=hoja`, '#finanzas', 'Finanzas y liquidación (solo la oficina)', 'Caché, entradas, precio, porcentaje de taquilla, merchandising y gastos. La liquidación calcula sola lo que cobra la banda. Los músicos nunca ven esta parte.');
   }
   if (edita) {
-    p('/evento/nuevo', '#f-ev fieldset', 'El formulario: lo general', 'Elige la banda, el título, la fecha, el tipo y el estado. Solo la banda elegida (y su oficina) verá esta hoja.');
-    p('/evento/nuevo', '[data-dir="venue"]', 'Recinto en un toque', '«Del directorio» copia la sala o el festival guardado: dirección, aforo, contacto y carga. «Localizar» la sitúa en el mapa.');
-    p('/evento/nuevo', '#b-plantilla', 'Horario con plantilla', 'Rellena el horario típico de un concierto (carga, prueba, cena, puertas, show, curfew) y ajusta las horas.');
-    p('/evento/nuevo', '[data-dir="hotel"]', 'Hotel y habitaciones', 'Elige el hotel del directorio y apunta el localizador, el check-in y la rooming list.');
+    p('/evento/nuevo', '#f-ev fieldset', 'El formulario por bloques', 'Cada bloque sale plegado: toca su título para abrirlo. El tick verde dice que el bloque está completo y el amarillo que falta algo. Es solo informativo: puedes guardar igualmente.');
+    p('/evento/nuevo', '#autorrelleno', 'Pegar texto y autorrellenar', 'Pega un correo, un WhatsApp o un PDF copiado de la sala y pulsa «Analizar»: la app reconoce horarios, direcciones, contactos, hotel, corriente, límite de sonido… Elige qué se copia. Aprende las palabras de cada oficina.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="grupoId"])', 'General', 'La banda y la fecha son lo único obligatorio. El título se pone solo si lo dejas vacío. Tipo de día (concierto, festival, viaje, ensayo, día libre…) y estado (confirmado, provisional, cancelado). Solo esa banda y su oficina verán la hoja.');
+    p('/evento/nuevo', '[data-dir="venue"]', 'Recinto en un toque', '«Elegir del directorio» copia la sala o el festival guardado: dirección, aforo, contacto y carga. «Localizar» la sitúa en el mapa. Apunta también descarga, parking, wifi, acceso al escenario y medidas (boca, fondo, altura, clearance).');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="venue.corriente"])', 'Técnica del recinto', 'Corriente disponible, límite de sonido, posición del FOH, equipo de sonido y de luces/vídeo que pone el recinto, efectos permitidos (humo, pirotecnia, confeti), seguridad y enlace a su ficha técnica.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="promotor.nombre"])', 'Promotor', 'Quién organiza: nombre, teléfono y correo. En la ficha se llama o se escribe con un toque.');
+    p('/evento/nuevo', '#b-plantilla', 'Horario con plantilla', 'Rellena el horario típico de un concierto (carga, prueba, cena, puertas, show, curfew) y ajusta las horas. Con la hora de fin se calcula la duración.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="show.duracion"])', 'Show y setlist', 'Duración del set, intro, bases o click, y el setlist (una canción por línea). En la ficha y en el PDF sale numerado.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="cartelNotas"])', 'Cartel, técnicos y backline', 'Una fila por banda del cartel: citación, prueba, concierto, quién lleva cada mesa (banda o local), backline compartido y tarimas.');
+    p('/evento/nuevo', '#f-ev fieldset:has([data-lista="viajes"])', 'Viajes', 'Cada tramo: furgoneta, avión, tren, bus… con horas, número de vuelo, localizador, pasajeros y kilómetros. Se pueden añadir desde «Viajes» o desde Gmail.');
+    p('/evento/nuevo', '[data-dir="hotel"]', 'Hotel y habitaciones', 'Elige el hotel del directorio y apunta localizador, check-in, check-out, desayuno, parking, trayecto al recinto y la lista de habitaciones.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="entradas.anticipada"])', 'Entradas y acreditaciones', 'Precios, puntos de venta, reporte de venta e instrucciones de invitaciones y acreditaciones. Lo ve la banda.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="hosp.camerino"])', 'Hospitality', 'Camerino, cena, bebida, duchas y toallas, y dietas si no hay cena.');
+    p('/evento/nuevo', '#f-rider', 'Producción y merch', 'El rider de la banda para esta fecha, catering, backline y merchandising: quién vende, comisión de la sala y cómo es el puesto.');
     p('/evento/nuevo', '#rec-form', 'Vehículos y material de la fecha', 'Marca qué vehículos van y qué material se lleva, con cantidades. Si algo choca con otra fecha del mismo día, te avisa.');
-    p('/evento/nuevo', '.barra-guardar', 'Guardar', 'Al guardar, los miembros de la banda la ven al momento con la etiqueta «Nueva». Sin cobertura se guarda en el dispositivo y se envía al volver la señal.');
+    p('/evento/nuevo', '#f-ev fieldset:has([data-lista="invitados"])', 'Invitados', 'Nombre, plazas, tipo de pase (invitación, acreditación, backstage, prensa, foto, +1) y quién lo pide.');
+    p('/evento/nuevo', '#f-ev fieldset:has([data-lista="contactos"])', 'Contactos, lugares y documentos', 'Las personas del día con su teléfono, los sitios guardados desde «Lugares» y enlaces a contratos, planos o setlists en Drive o Dropbox.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="prensa"])', 'Prensa y promoción', 'Entrevistas, meet & greet, firmas o sesiones de fotos, con su hora.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="emergencias.hospital"])', 'Seguridad y emergencias', 'Hospital más cercano, responsable de seguridad y plan de evacuación. La ficha enseña siempre el 112 y un botón para buscar urgencias cerca del recinto.');
+    if (oficina) p('/evento/nuevo', '#f-ev fieldset.privado', 'Finanzas (solo la oficina)', 'Caché, condiciones, entradas, porcentaje, merch, gastos y notas privadas. La banda no lo ve salvo lo que el responsable decida compartir.');
+    p('/evento/nuevo', '.barra-guardar', 'Guardar', 'Se guarda aunque falten datos: un aviso te dice qué bloques quedan en amarillo. Los miembros de la banda la ven al momento con la etiqueta «Nueva». Sin cobertura se guarda en el dispositivo y se envía al volver la señal.');
+  }
+
+  if (oficina && ev) {
+    p = cap('pre', 'Preproducción', 'La lista de tareas de cada fecha, por fases (solo la oficina)');
+    p(`/evento/${ev.id}?tab=pre`, '#t-pre', 'La pestaña de preproducción', 'Cada fecha tiene su lista de tareas para cerrarla bien: contratación, técnica, logística y viaje, hospitality, promoción y venta, y día del show y cierre. La banda no la ve.');
+    p(`/evento/${ev.id}?tab=pre`, '#pre-plantilla', 'Empezar con una plantilla', 'Carga las tareas típicas de una fecha y adáptalas. Abajo puedes añadir las tuyas en la fase que quieras.');
+    p(`/evento/${ev.id}?tab=pre`, '.pre-fase', 'Cada tarea', 'Márcala como hecha, ponle responsable, fecha límite y notas. Las vencidas se marcan y, si activas las notificaciones, te avisa de las que vencen hoy o mañana.');
+    p(`/evento/${ev.id}?tab=pre`, '.pre-total', 'El avance', 'El porcentaje de tareas hechas se ve aquí y en la tarjeta de la fecha, en la lista de hojas de ruta.');
   }
 
   // 3. Bandas
@@ -79,12 +106,25 @@ function capitulos() {
     if (puedeEditar(g)) p(`/grupo/${g.id}/editar`, '#em-gr', 'Imagen corporativa de la banda', 'Sube su logo y su portada (por ejemplo, el cartel de la gira) y elige su estética y color. Sus miembros verán la app con esta imagen.');
   }
 
+  // Riders y stage plot
+  p = cap('riders', 'Riders y stage plot', 'El rider técnico y de hospitality de cada banda, con canales, plano de escenario y PDF');
+  p('/riders', '#rep-riders', 'Todos los riders', 'Cada banda puede tener varios riders (gira grande, acústico, festival…). Desde aquí los abres, los imprimes o creas uno nuevo. En cada hoja de ruta eliges el rider de esa fecha.');
+  if (g && (edita || puedeEditar(g))) {
+    p(`/rider/${g.id}/nuevo`, '#r-nombre', 'El formulario del rider', 'Nombre y versión, introducción, y los tiempos de montaje, prueba y show. Todos los bloques salen plegados, como en el resto de la app.');
+    p(`/rider/${g.id}/nuevo`, '#r-secciones', 'Secciones del rider', 'Sonido, luces, escenario, backline, hospitality, camerino, merch… Cámbiales el título, reordénalas o añade las tuyas.');
+    p(`/rider/${g.id}/nuevo`, '#r-canales', 'Lista de canales', 'Canal, instrumento, micro, posición, soporte y notas. Puedes pegarla desde Excel. Hasta 32 canales caben en una hoja al imprimir.');
+    p(`/rider/${g.id}/nuevo`, '#r-plot-abrir', 'Stage plot a pantalla completa', 'Dibuja el escenario con 117 elementos (batería, amplis, micros, monitores, tarimas, luces, personas…). Gira, cambia el tamaño, colorea y etiqueta cada pieza, usa plantillas y descárgalo en PNG o SVG. Funciona con el dedo y con el ratón.');
+    p(`/rider/${g.id}/nuevo`, '#r-adj', 'Plano de luces y otros adjuntos', 'Sube el plano de iluminación, el plano de escenario, el patch o cualquier documento en imagen o PDF. Salen dentro del rider impreso.');
+    p(`/rider/${g.id}/nuevo`, '#r-pdf', 'Rider en PDF', 'Si ya tienes el rider en PDF, súbelo y quedará junto al de la app.');
+  }
+
   // 4. Directorio
   if (oficina) {
     p = cap('directorio', 'Directorio', 'Hoteles, salas, festivales, locales de ensayo y restaurantes');
     p('/directorio', '.nav a[data-nav="directorio"]', 'Tu agenda de lugares', 'Cada ficha guarda dirección, contacto, aforo, precio, valoración, etiquetas y notas con fecha y autor.');
     p('/directorio', '#d-cats', 'Por categoría', 'Filtra por salas, festivales, hoteles, locales de ensayo o restaurantes. El buscador también mira dentro de las notas.');
-    if (edita) p('/directorio', 'a[href="#/directorio/importar"]', 'Importar de Google Maps', 'Trae tus listas guardadas de Google Maps (Takeout: CSV o GeoJSON), mapas en KML o una lista de enlaces. Detecta los duplicados.');
+    if (edita) p('/directorio', '.titulo-fila a.btn.primary', 'Nueva ficha', 'Crea una ficha con categoría, dirección, contacto, aforo, precio, valoración de 1 a 5 estrellas y etiquetas.');
+    p('/directorio', '.menu-acc', 'Más opciones (⋯)', (edita ? '«Importar de Google Maps» trae tus listas guardadas (Takeout: CSV o GeoJSON), mapas en KML o una lista de enlaces, y detecta duplicados. ' : '') + '«Exportar CSV» descarga el directorio para Excel.');
     if (dir) p(`/directorio/${dir.id}`, '.ficha-cab', 'Una ficha', 'Desde aquí abres el lugar en Google Maps, creas una hoja de ruta con él y añades notas. Las notas guardan quién las escribió y cuándo.');
   }
 
@@ -101,14 +141,18 @@ function capitulos() {
 
   // 6. Viajes
   p = cap('viajes', 'Viajes', 'Kilómetros, tiempo y coste de cada desplazamiento');
-  p('/viajes', '#puntos', 'Origen, paradas y destino', 'Escribe ciudades o direcciones. Puedes añadir paradas, invertir la ruta o usar el recinto de una hoja de ruta.');
+  p('/viajes', '#puntos', 'Origen, paradas y destino', 'Escribe ciudades o direcciones. Al salir del campo, la app comprueba que el sitio existe y lo confirma en verde con su nombre completo; si no lo encuentra, avisa en amarillo. Puedes añadir paradas, invertir la ruta o usar el recinto de una hoja de ruta.');
   p('/viajes', '#v-factor', 'Vehículo y costes', oficina ? 'Elige un vehículo de la oficina y se rellenan su consumo y sus plazas. Añade el precio del combustible, los peajes, las dietas y las personas para ver el coste por persona.' : 'Elige el tipo de vehículo, el consumo, el combustible, los peajes y las personas para ver el coste por persona.');
   p('/viajes', '#b-calcular', 'Calcular', 'Calcula la distancia y el tiempo por carretera (más lento con furgoneta o camión). Puedes abrir la ruta en Google Maps' + (edita ? ', guardarla para repetirla o añadirla como tramo a una hoja de ruta.' : '.'));
+
+  if (edita) p('/viajes', '#rutas-g', 'Rutas guardadas', 'Las rutas que repites (local de ensayo → sala, base → aeropuerto…) quedan aquí para cargarlas con un toque.');
 
   // 7. Lugares
   p = cap('lugares', 'Lugares', 'Qué hay cerca de la sala o del hotel');
   p('/lugares', '#l-ev', 'Cerca de una fecha', 'Elige una hoja de ruta y busca alrededor del recinto o del hotel. También puedes escribir una dirección o usar tu ubicación.');
   p('/lugares', '#l-cats', 'Qué buscar', 'Restaurantes, cafés, farmacias, gasolineras, supermercados, tiendas de música, hospitales… con el radio que quieras.');
+  p('/lugares', '#l-fuente', 'Google Maps u OpenStreetMap', 'Por defecto busca en Google Maps, gratis y sin clave, con valoraciones, horarios y fotos. OpenStreetMap da una lista con distancias.');
+  p('/lugares', '#l-cats', 'Parkings para tu vehículo', 'Al elegir «Parkings», indica las medidas y el peso del vehículo: la app avisa de los que tienen altura, anchura o peso máximo que no os valen.');
   p('/lugares', '#b-buscar', 'Resultados', 'Cada resultado abre Google Maps para ir hasta allí' + (edita ? ' y se puede guardar en la hoja de ruta.' : '.'));
 
   // 8. Gmail
@@ -126,6 +170,8 @@ function capitulos() {
     if (resp) p('/oficina', '#f-staff', 'Añadir un compañero', 'Escribe su correo de Google, su nombre y su rol. Desde ese momento puede entrar y ver la oficina.');
     if (resp) p('/oficina', '#marca-of', 'Imagen de la oficina', 'Logo, estética (Gira, Neón, Festival, Clásico, Bosque, Hielo, Directo o Minimal), color y tipografía. Cambia toda la app y las hojas impresas.');
     if (resp) p('/oficina', '#actividad', 'Actividad reciente', 'Queda apuntado quién cambia roles, permisos o enlaces y quién borra bandas, hojas o fichas. Nadie puede editar ni borrar este registro.');
+    if (edita) p('/oficina', '#autorrelleno-of', 'Autorrelleno de la oficina', 'Lo que la app aprende al pegar correos (cómo llama cada sala a la carga, a la prueba…) se guarda para toda la oficina. Aquí lo revisas o lo olvidas, y eliges qué correos de Gmail se miran.');
+    if (state.esSuper) p('/oficina', '#simulacion', 'Simulación (solo el administrador)', 'Crea oficinas, bandas y fechas ficticias para probar la app sin tocar datos reales. «Banda completa» rellena todos los campos. Se borran con su botón.');
     if (resp) p('/oficina', '#b-copia', 'Copia de seguridad', 'Descarga todos los datos de la oficina en un archivo. Guárdalo en un sitio seguro.');
     if (state.esSuper) p('/usuarios', '#u-lista', 'Usuarios y roles', 'Todas las personas de la app, con sus oficinas y bandas. Como administrador cambias cualquier rol desde aquí.');
     if (edita) p('/finanzas', '#r-calcular', 'Resumen económico', 'Suma las liquidaciones por banda y periodo, con gráfico, y lo exporta a CSV.');
@@ -133,6 +179,9 @@ function capitulos() {
 
   // 10. Ajustes y seguridad
   p = cap('ajustes', 'Ajustes y seguridad', 'Biometría, tema, instalación y cuenta');
+  p('/ajustes', '#notificaciones', 'Notificaciones', 'Actívalas en cada dispositivo y elige qué recibes: hojas nuevas o cambiadas, recordatorio del bolo (la víspera y el mismo día)' + (oficina ? ', tareas de preproducción que vencen, ITV y seguro de los vehículos' : '') + (state.esSuper ? ' y solicitudes de oficina' : '') + '. En iPhone y iPad hay que instalar antes la app en la pantalla de inicio.');
+  p('/ajustes', '.caja:has(#a-instalar)', 'Instalar la app', 'Instálala como una app más: en Android y en el ordenador con el botón «Instalar»; en iPhone y iPad, desde Safari con «Compartir» → «Añadir a pantalla de inicio».');
+  p('/ajustes', '.caja:has(#a-veh)', 'Valores de los viajes', 'El consumo y el precio del combustible que usa la calculadora de viajes por defecto en este dispositivo.');
   p('/ajustes', '#seguridad', 'Bloqueo con huella o cara', 'Actívalo en cada dispositivo: la app pide Face ID, Touch ID, huella o Windows Hello al abrirse y tras unos minutos sin usarla. Tu huella no sale del móvil.');
   p('/ajustes', '#privacidad', 'Privacidad y tus datos', 'Qué se guarda, quién lo ve y tus derechos. Puedes descargar tus datos, darte de baja o marcar el dispositivo como compartido para que no se guarde nada en él.');
   p('/ajustes', '#a-tema', 'Claro u oscuro', 'Elige el tema o deja que siga al de tu móvil.');
@@ -140,7 +189,7 @@ function capitulos() {
   p('/eventos', null, '¡Listo!', 'Ya conoces Stage Pilot. Toda la banda, en una mano. Si dudas en algo, pulsa «?».');
 
   // Mismo orden que el menú: bandas antes que hojas de ruta
-  const orden = ['inicio', 'bandas', 'hojas', 'viajes', 'directorio', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];
+  const orden = ['inicio', 'bandas', 'hojas', 'pre', 'riders', 'viajes', 'directorio', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];
   return C.filter((c) => c.pasos.length).sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id));
 }
 
@@ -152,7 +201,7 @@ function esperar(sel, ms = 2500) {
     if (!sel) return res(null);
     const t0 = Date.now();
     const mirar = () => {
-      const el = document.querySelector(sel);
+      let el = null; try { el = document.querySelector(sel); } catch { return res(null); }
       // Si lo que hay que enseñar está en una sección plegada, se abre
       const fs = el?.closest('.plegado[data-plegable]');
       if (fs && fs !== el) { fs.classList.remove('plegado'); fs.querySelector(':scope > .bloque-tit')?.setAttribute('aria-expanded', 'true'); }
@@ -196,7 +245,7 @@ async function mostrar(i) {
   const L = activo.pasos;
   activo.i = i = Math.max(0, Math.min(i, L.length - 1));
   const paso = L[i];
-  if (paso.ruta && rutaActual() !== paso.ruta) location.hash = '#' + paso.ruta;
+  if (paso.ruta && rutaActual() !== paso.ruta) { location.hash = '#' + paso.ruta; await new Promise((r) => setTimeout(r, 180)); } // deja que la pantalla se pinte
   const el = await esperar(paso.sel);
   if (!activo || activo.i !== i) return;
   if (el) el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.6 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
