@@ -137,7 +137,7 @@ function capitulos() {
   p('/ajustes', '#privacidad', 'Privacidad y tus datos', 'Qué se guarda, quién lo ve y tus derechos. Puedes descargar tus datos, darte de baja o marcar el dispositivo como compartido para que no se guarde nada en él.');
   p('/ajustes', '#a-tema', 'Claro u oscuro', 'Elige el tema o deja que siga al de tu móvil.');
   p('/ajustes', '#a-salir', 'Cerrar sesión', 'Cierra la sesión y borra los datos guardados en el dispositivo. Úsalo en ordenadores compartidos.');
-  p('/eventos', null, '¡Listo!', 'Ya conoces Stage Pilot. Toda la gira, en un solo pase. Si dudas en algo, pulsa «?».');
+  p('/eventos', null, '¡Listo!', 'Ya conoces Stage Pilot. Toda la banda, en una mano. Si dudas en algo, pulsa «?».');
 
   // Mismo orden que el menú: bandas antes que hojas de ruta
   const orden = ['inicio', 'bandas', 'hojas', 'viajes', 'directorio', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];

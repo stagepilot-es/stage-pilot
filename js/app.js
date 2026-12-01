@@ -313,5 +313,19 @@ navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.ir) lo
 
 // ---------- Service worker (offline + instalable) ----------
 if ('serviceWorker' in navigator && !DEMO) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e)));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then((reg) => {
+    // Busca versiones nuevas al volver a la app y cada hora
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
+  }).catch((e) => console.warn('SW', e)));
+  // Versión nueva instalada: aviso para recargar (sin recargar solo, por si hay algo escrito a medias)
+  let habiaControlador = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!habiaControlador) { habiaControlador = true; return; }
+    if (document.getElementById('aviso-version')) return;
+    const a = document.createElement('div'); a.id = 'aviso-version'; a.setAttribute('role', 'status');
+    a.innerHTML = '<span>Hay una versión nueva de Stage Pilot.</span><button type="button" class="btn sm primary">Actualizar</button>';
+    a.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(a);
+  });
 }

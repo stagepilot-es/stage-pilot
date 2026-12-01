@@ -530,3 +530,29 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
   .sp-campos { gap: 6px; } .sp-props h3 { margin: 10px 0 4px; }
 }
 .sp-lienzo { display: flex; } .sp-lienzo-interior { margin: auto; flex: none; max-width: none; }
+
+/* ---------- Impresión y PDF: que nada se corte entre páginas (v3.4.2) ---------- */
+@media print {
+  #print section, #print .caja, #print .dato, #print tr, #print li, #print figure, #print svg, #print img, #print .r-tiempos, #print .p-head, #print .p-foot { break-inside: avoid; page-break-inside: avoid; }
+  #print p { break-inside: avoid; page-break-inside: avoid; orphans: 4; widows: 4; }
+  #print table { break-inside: avoid; page-break-inside: avoid; }
+  #print h1, #print h2, #print h3 { break-after: avoid; page-break-after: avoid; }
+  #print thead { display: table-header-group; } #print tfoot { display: table-footer-group; }
+  /* Dos columnas que no parten los bloques (columnas CSS: funciona igual en Chrome, Safari y Firefox) */
+  #print .p-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
+  #print .p-cols > section { break-inside: avoid; page-break-inside: avoid; min-width: 0; }
+  /* Lista de canales: hasta 32 canales siempre en la misma hoja; con más puede seguir en la siguiente (repitiendo la cabecera) */
+  #print .tabla.canales { font-size: 7.8pt; line-height: 1.18; table-layout: fixed; }
+  #print .tabla.canales td, #print .tabla.canales th { padding: 1.5px 4px; width: auto; }
+  #print .tabla.canales th:nth-child(1), #print .tabla.canales td:nth-child(1) { width: 6%; }
+  #print .tabla.canales th:nth-child(2) { width: 20%; } #print .tabla.canales th:nth-child(3) { width: 22%; }
+  #print .tabla.canales th:nth-child(4) { width: 15%; } #print .tabla.canales th:nth-child(5) { width: 11%; } #print .tabla.canales th:nth-child(6) { width: 26%; }
+  #print .p-rider .caja.ancha:has(.tabla.canales) { padding: 6px 8px; }
+  #print .canales-larga, #print .canales-larga table, #print .canales-larga .tabla-scroll { break-inside: auto; page-break-inside: auto; }
+  #print .tabla-scroll { overflow: visible !important; } #print .tabla.canales { min-width: 0 !important; width: 100%; }
+  /* Si un bloque es más alto que una página entera, el navegador lo parte igualmente (no se pierde nada) */
+}
+@media (orientation: landscape) and (max-height: 540px) { #intro .intro-simbolo { width: min(24vh, 150px); } #intro .intro-marca { margin-top: 12px; font-size: clamp(2rem, 13vh, 3.6rem); } #intro .intro-eslogan { margin-top: 10px; } }
+#aviso-version { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); z-index: 9800; display: flex; gap: 12px; align-items: center;
+  background: #24282D; color: #fff; padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); border-left: 4px solid #F4C430; font-size: .92rem; max-width: 94vw; }
+@media print { .no-print, #print .no-print { display: none !important; } }

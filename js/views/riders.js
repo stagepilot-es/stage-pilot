@@ -188,7 +188,7 @@ export function cuerpoRider(r, g, opc = {}) {
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
     ${tiempos.length || t.notas ? h`<section class="caja"><h2>Montaje, prueba y show</h2><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</section>` : ''}
     ${(r.secciones || []).filter((s) => s.texto).map((s) => h`<section class="caja"><h2>${s.titulo}</h2><p class="pre">${s.texto}</p></section>`)}
-    ${r.canales?.length ? h`<section class="caja ancha"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
+    ${r.canales?.length ? h`<section class="caja ancha ${r.canales.length > 32 ? 'canales-larga' : ''}"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
       <tbody>${r.canales.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div></section>` : ''}
     ${r.plot?.items?.length ? h`<section class="caja ancha sp-vista"><h2>Stage plot</h2>${svgPlot(r.plot, { tema: opc.tema })}</section>` : ''}
     ${(r.adjuntos || []).map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>

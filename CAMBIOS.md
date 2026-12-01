@@ -1,5 +1,18 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.4.2 — 01/12/2026 — PDFs sin cortes, nuevo eslogan y aviso de versión nueva
+- **PDF e impresión sin cortes** (hojas de ruta, tour book y riders):
+  - Ningún bloque, párrafo, tabla ni fila se parte entre dos páginas: si no cabe, pasa entero a la siguiente.
+  - Los títulos nunca se quedan solos al final de una página.
+  - La **lista de canales** de hasta 32 canales va siempre en la misma hoja (letra un poco más compacta). Con más de 32 puede seguir en la siguiente y repite la cabecera.
+  - El stage plot y los planos van enteros.
+  - Las dos columnas de la hoja de ruta tampoco parten sus bloques.
+  - Probado generando los PDF de la hoja de ruta completa y del rider de 32 y de 40 canales.
+- **Nuevo eslogan: «Toda la banda, en una mano.»** Sale en la animación de entrada, en la descripción de la app y en la guía.
+- **Animación de entrada:** el logo y el eslogan se quedan unos 3 segundos a la vista. Tocando se puede saltar. También se ve bien con el móvil en horizontal.
+- **Aviso «Hay una versión nueva»** con un botón para actualizar: la app busca versiones nuevas al volver a ella y cada hora, así no se queda una versión antigua en el móvil.
+- El botón «Ver a tamaño completo» ya no sale en el PDF.
+
 ## v3.4.1 — 01/12/2026 — Stage plot con el móvil en horizontal
 - Con el móvil en horizontal, el escenario queda a la izquierda y la paleta y las propiedades en un panel a la derecha. La barra de herramientas va en una sola línea (se desliza si no cabe) y respeta la muesca de la pantalla.
 - El escenario se ajusta siempre para verse entero (en vertical, en horizontal, en tablet y en ordenador) y se reajusta al girar el móvil. Con zoom se puede desplazar por todo el plano.

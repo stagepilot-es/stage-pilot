@@ -25,7 +25,7 @@ export const ADMIN_EMAILS = [
 export const VAPID_KEY = "BJf9ju06AmUzaa7kjdnXvKuEUpSTOR3oM6PFeooYiRvQ_B2YTkp2ou6HPP3fFsLaqoH49wBfymr4fFZwITb2G0E";
 
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.4.1";
+export const APP_VERSION = "3.4.2";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

@@ -22,7 +22,8 @@
     if (bq && bq.id && (!ult || Date.now() - ult > (bq.minutos || 5) * 60000)) document.documentElement.classList.add('bloqueada');
   } catch (e) { /* sin almacenamiento */ }
 
-  // Animación de entrada: una vez por sesión, mínimo 1,9 s (0,7 s con «reducir movimiento»), se salta tocando
+  // Animación de entrada: una vez por sesión. El logo y el eslogan se quedan ~2,5 s a la vista (4,6 s en total;
+  // 2,8 s con «reducir movimiento»). Se salta tocando
   // (este script va en <head>: el HTML de la animación aún no existe, se engancha al terminar de leer la página)
   var appLista = false;
   window.__spIntroFin = function () { appLista = true; };
@@ -33,7 +34,7 @@
     try { visto = sessionStorage.getItem('sp.intro') === '1'; sessionStorage.setItem('sp.intro', '1'); } catch (e) { /* */ }
     if (visto || window.__spSinIntro) { intro.parentNode.removeChild(intro); window.__spIntroFin = function () {}; return; }
     var reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var t0 = (window.performance && performance.timing && performance.timing.navigationStart) || Date.now(), minimo = reducir ? 700 : 1900, listo = false, fuera = false;
+    var t0 = Date.now(), minimo = reducir ? 2800 : 4600, listo = false, fuera = false;
     function quitar() {
       if (fuera) return; fuera = true;
       intro.classList.add('fuera');
@@ -42,7 +43,7 @@
     window.__spIntroFin = function () { if (listo) return; listo = true; setTimeout(quitar, Math.max(0, minimo - (Date.now() - t0))); };
     if (appLista) window.__spIntroFin();
     intro.addEventListener('click', quitar);
-    setTimeout(quitar, 9000); // por si la app tarda mucho en cargar
+    setTimeout(quitar, 11000); // por si la app tarda mucho en cargar
   });
 
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__mtInstall = e; });
@@ -51,7 +52,7 @@
     var app = document.getElementById('app');
     if (app && app.classList.contains('cargando')) {
       var i = document.getElementById('intro'); if (i) i.parentNode.removeChild(i);
-      app.innerHTML = '<div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span><small>Toda la gira, en un solo pase.</small></div><div class="laminado-cuerpo">' +
+      app.innerHTML = '<div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span><small>Toda la banda, en una mano.</small></div><div class="laminado-cuerpo">' +
         '<p>No se pudo cargar la app. Comprueba la conexión (la primera vez necesita internet) y vuelve a intentarlo.</p>' +
         '<button class="btn primary" id="recargar" type="button">Reintentar</button></div></div></div></div>';
       document.getElementById('recargar').onclick = function () { location.reload(); };

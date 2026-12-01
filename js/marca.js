@@ -5,7 +5,7 @@ import { h, raw, tintaSobre } from './util.js';
 
 // ---------- Identidad de Stage Pilot ----------
 // Símbolo: la ruta de la gira en forma de «S» que sale de un punto de origen y acaba en la flecha del piloto.
-export const ESLOGAN = 'Toda la gira, en un solo pase.';
+export const ESLOGAN = 'Toda la banda, en una mano.';
 export const SIMBOLO = raw(`<svg class="simbolo" viewBox="60 50 400 400" aria-hidden="true" focusable="false">
   <path class="s-ruta" d="M132 384H292a64 64 0 0 0 0-128H220a64 64 0 0 1 0-128H330" fill="none" stroke="currentColor" stroke-width="58" stroke-linejoin="round"/>
   <path class="s-flecha" d="M322 70 L420 128 L322 186 Z" fill="currentColor" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>

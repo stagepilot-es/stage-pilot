@@ -36,7 +36,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Permisos económicos:** el responsable decide qué datos de dinero ve cada banda.
 - **Simulación** para el administrador (se crea y se borra con un botón).
 - **Vehículos y material:** flota con avisos de ITV y seguro, inventario, asignación a cada fecha con aviso de choques y lista de carga para la banda.
-- **Marca:** símbolo propio, eslogan «Toda la gira, en un solo pase.» y animación de entrada.
+- **Marca:** símbolo propio, eslogan «Toda la banda, en una mano.» y animación de entrada.
 - **Guía interactiva** la primera vez que se entra (botón **?** para repetirla) y **personalización**: logo, portada, estética y color de cada oficina y cada banda.
 - **Seguridad:** bloqueo con huella, cara o Windows Hello (*Ajustes → Seguridad*). Al cerrar sesión se borran los datos del dispositivo. Política CSP.
 - **Hojas de ruta** por banda: recinto con mapa, promotor, horario (plantilla de concierto), viajes, hotel y rooming list, catering, backline, merch, invitados, contactos, lugares y notas. Duplicar, mover de banda, PDF, compartir y calendario.

@@ -127,7 +127,7 @@ Ajustes → Notificaciones por dispositivo con preferencias (cambios, recordator
 - Riders: oficinas/{oid}/grupos/{gid}/riders/{rid} con secciones libres, tiempos, canales, plot {ancho, fondo, items}, miembros, contactos y PDF en trozos base64 (/pdf/pN, máx. 5 MB). Vista de impresión y vínculo riderId en la hoja.
 
 ## 6. Diseño
-Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la gira, en un solo pase.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
+Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.
 
 ## 7. Seguridad y privacidad
