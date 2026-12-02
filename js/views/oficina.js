@@ -1,5 +1,5 @@
 // Oficinas: el administrador crea oficinas; el responsable de cada oficina gestiona su equipo y sus roles.
-import { h, setHTML, $, toast, confirmar, modal, safeUrl } from '../util.js';
+import { h, setHTML, $, $$, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
 import { leerFinanzas } from '../db.js';
 import { compartirArchivo, normaliza } from '../util.js';
@@ -84,6 +84,10 @@ export function vista(_, __, main) {
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética' })}
       <button class="btn primary sm" type="button" id="b-guardar-marca">${ico('guardar')} Guardar imagen y estética</button>
+    </section>` : ''}
+    ${resp ? h`<section class="caja" id="impresion-of"><h2>Hoja impresa</h2>
+      <p class="muted mini">Cómo se ven las tablas en las hojas de ruta, tour books y riders impresos. Usa los colores de la estética de la oficina.</p>
+      <div class="estilos-imp" role="radiogroup" aria-label="Estilo de las tablas">${[['sencillo', 'Sencillo', 'Líneas finas y títulos con una barra de color'], ['color', 'Con color', 'Títulos y cabeceras rellenos con el color de la oficina'], ['cebra', 'Cebra', 'Filas alternas con un tono suave del color']].map(([k, t, d]) => h`<button type="button" role="radio" class="estilo-imp ${(of.marca?.impresion || 'sencillo') === k ? 'on' : ''}" aria-checked="${(of.marca?.impresion || 'sencillo') === k ? 'true' : 'false'}" data-imp="${k}"><span class="muestra muestra-${k}"><i></i><i></i><i></i><i></i></span><strong>${t}</strong><small>${d}</small></button>`)}</div>
     </section>` : ''}
     ${editaOf(of.id) ? h`<section class="caja" id="autorrelleno-of"><h2>Autorrelleno de hojas de ruta</h2>
       <p class="muted mini">Buzones de la oficina (booking, producción…) que se podrán leer en «Autocompletar con Gmail», siempre con permiso de <strong>solo lectura</strong> y pidiendo entrar en cada buzón. No se guarda ninguna contraseña ni correo.</p>
@@ -171,8 +175,17 @@ export function vista(_, __, main) {
   const leerMarca = $('#em-of') ? activarEditor($('#em-of'), { marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '' }) : null;
   $('#b-guardar-marca')?.addEventListener('click', async (e) => {
     const v = leerMarca(); e.target.closest('button').disabled = true;
-    try { await guardarOficina(of.id, { logoUrl: v.logo, portadaUrl: v.portada || '', marca: v.marca }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
+    try { await guardarOficina(of.id, { logoUrl: v.logo, portadaUrl: v.portada || '', marca: { ...v.marca, impresion: of.marca?.impresion || 'sencillo' } }); delete $('#em-of').dataset.cambiado; toast('Imagen y estética guardadas'); }
     catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
+  });
+  // Estilo de las tablas impresas (se guarda en la marca de la oficina, así llega también a las bandas)
+  $('#impresion-of')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-imp]'); if (!b) return;
+    const imp = b.dataset.imp;
+    try { await guardarOficina(of.id, { marca: { ...(of.marca || {}), impresion: imp } }); of.marca = { ...(of.marca || {}), impresion: imp };
+      $$('#impresion-of [data-imp]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); });
+      toast('Estilo de la hoja impresa guardado'); }
+    catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); }
   });
   $('#f-staff')?.addEventListener('submit', async (ev) => {
     ev.preventDefault();

@@ -26,10 +26,12 @@ export function marcaHoja(ev) {
   // En papel blanco el acento muy claro (p. ej. blanco en «Minimal») no se vería: se usa el color de la cabecera
   const raya = lum(m.acento) > 0.85 ? m.cab : m.acento;
   const suave = '#' + [1, 3, 5].map((i) => Math.round(parseInt(raya.slice(i, i + 2), 16) * 0.12 + 255 * 0.88).toString(16).padStart(2, '0')).join('');
-  return { m, raya, suave, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: imgSrc(of?.logoUrl) || imgSrc(g.oficinaLogo), logoBanda: imgSrc(g.logo) };
+  const imp = ['color', 'cebra'].includes((of?.marca || g.oficinaMarca || {}).impresion) ? (of?.marca || g.oficinaMarca).impresion : 'sencillo';
+  return { m, imp, raya, suave, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: imgSrc(of?.logoUrl) || imgSrc(g.oficinaLogo), logoBanda: imgSrc(g.logo) };
 }
 
 // Cabecera de la oficina para cualquier documento impreso (hoja de ruta, rider…)
+export const estiloImpresion = (grupoId) => { const mh = marcaHoja({ grupoId }); return { clase: 'p2t-' + mh.imp, estilo: `--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}` }; };
 export function cabeceraOficinaPrint(grupoId, rotulo = 'Hoja de ruta') {
   const mh = marcaHoja({ grupoId });
   return h`<div class="p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''} p2-solo" style="--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}">
@@ -122,7 +124,7 @@ function htmlHoja(ev) {
   const mh = marcaHoja(ev);
   const dia = new Date(ev.fecha + 'T12:00:00');
   const estilo = `--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}`;
-  return h`<div class="p-hoja p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''}" style="${estilo}">
+  return h`<div class="p-hoja p2 p2t-${mh.imp} ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''}" style="${estilo}">
     <header class="p2-of">
       ${mh.logoOf ? h`<img src="${mh.logoOf}" alt="" class="p2-of-logo">` : h`<div class="p2-of-logo p2-of-sin">${SIMBOLO}</div>`}
       <div class="p2-of-txt"><strong>${mh.nombre || aj.nombre}</strong>${mh.contacto ? h`<span>${mh.contacto}</span>` : ''}</div>

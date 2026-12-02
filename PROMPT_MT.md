@@ -151,6 +151,8 @@ Hoja impresa (v3.16): clase `.p2` con variables `--pc` (cabecera), `--pa` (acent
 
 Impresión (v3.17): `cabeceraOficinaPrint(grupoId, rótulo)` en el rider impreso; `@page { margin: 0 0 11mm 0; @bottom-center { «Página N de M» } }`. Con un pie propio, Chrome no pone el suyo, y sin margen arriba tampoco pone cabecera.
 
+Estilo impreso (v3.18): `marca.impresion` de la oficina = sencillo | color | cebra (selector en Mi oficina), clases `p2t-*` en la hoja y en el rider, y se copia a las bandas con `oficinaMarca`.
+
 ## 6. Diseño
 Marca: símbolo de la ruta en «S» con flecha de piloto sobre asfalto (#24282D) y cinta (#F4C430); eslogan «Toda la banda, en una mano.»; animación de entrada de menos de 2 s, una vez por sesión, que se puede saltar y respeta reducir movimiento.
 Estética profesional de producción técnica: tipografía clara, alto contraste, iconos consistentes, botones grandes para usar con prisa en backstage, barra de navegación inferior en móvil y lateral en escritorio. Logo «SP» provisional sustituible.

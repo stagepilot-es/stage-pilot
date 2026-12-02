@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.18.0 — 02/12/2026 — Estilo de las tablas impresas con el color de la oficina
+- **Mi oficina → «Hoja impresa»:** tres estilos para las tablas de las hojas de ruta, tour books y riders impresos, siempre con los colores de la estética de la oficina:
+  - **Sencillo:** líneas finas y títulos con una barra de color (el de siempre).
+  - **Con color:** títulos de bloque, cabeceras de tabla y resumen de horas rellenos con el color de la oficina, y los nombres de los datos en un tono suave.
+  - **Cebra:** filas alternas con un tono suave (horario, cartel, viajes, invitados, lista de canales…).
+- Se guarda en la oficina y llega a sus bandas, así sus miembros imprimen con el mismo estilo. Guardar la estética no lo borra.
+- La numeración de páginas («Página 1 de 3») sale en hojas de ruta, tour books y riders desde la 3.17.0.
+
 ## v3.17.0 — 02/12/2026 — Rider impreso con la oficina y páginas numeradas
 - **El rider impreso lleva arriba la cabecera de la oficina** (logo, nombre, contacto, colores y tipo de títulos de su estética) con el rótulo «Rider técnico». Debajo siguen el logo de la banda, el nombre del rider y la versión.
 - **Numeración de páginas** («Página 1 de 3») abajo, en el centro, en todo lo que se imprime: riders, hojas de ruta y tour books.
