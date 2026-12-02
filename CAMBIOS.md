@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## 02/12/2026 — Acceso de prueba para invitados
+- Dos enlaces personales para probar la app como editor en stagepilot.es/prueba/, hasta el 9 de diciembre. Es la demo: lo que hagan solo se guarda en su dispositivo y no llega a la app real. Al caducar se borra y no se puede volver a entrar.
+
 ## 02/12/2026 — Web pública
 - Nueva web de presentación de Stage Pilot (carpeta `web/`), con la estética de la app y capturas reales de la demo. Se publica desde el repositorio `stagepilot-web`.
 
