@@ -353,3 +353,16 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 #print .p2-pie { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; padding-top: 8px; border-top: 2pt solid var(--pr); font-size: 8pt; color: #555; }
 /* Vista de impresión en la demo (pantalla) */
 @media screen { body.ver-print #print .p2-ev { flex-wrap: wrap; } }
+
+/* ---------- Numeración de páginas al imprimir (v3.17) ---------- */
+/* Pie propio «Página N de M» en el margen inferior: Chrome deja entonces de poner su pie (con la dirección);
+   arriba el margen es 0, así que tampoco hay sitio para su cabecera (fecha y título). */
+@media print {
+  @page {
+    size: A4; margin: 0 0 11mm 0;
+    @bottom-center { content: "Página " counter(page) " de " counter(pages); font-family: 'Fira Sans', system-ui, sans-serif; font-size: 8pt; color: #666; vertical-align: top; padding-top: 2mm; }
+  }
+  #print { padding: 14mm 12mm 4mm !important; }
+}
+/* Cabecera de la oficina suelta (rider) */
+#print .p2-solo { margin-bottom: 14px; font-size: 10.5pt; line-height: 1.45; }

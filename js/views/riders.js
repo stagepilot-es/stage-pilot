@@ -5,7 +5,7 @@ import { h, raw, setHTML, $, $$, toast, confirmar, ir, uid, telHref } from '../u
 import { ico } from '../iconos.js';
 import { state, interno, gruposVisibles, permisoBanda, registrar } from '../db.js';
 import { estiloInline, imgSrc, SIMBOLO } from '../marca.js';
-import { lanzarImpresion } from '../export.js';
+import { lanzarImpresion, cabeceraOficinaPrint } from '../export.js';
 import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
 export { svgPlot };
 
@@ -214,6 +214,7 @@ export function ordenRider(r, secciones = r.secciones || []) {
 
 export async function imprimirRider(r, g) {
   setHTML($('#print'), h`<div class="p-hoja p-rider">
+    ${cabeceraOficinaPrint(g.id, 'Rider técnico')}
     <div class="p-cab">${imgSrc(g.logo) ? h`<img src="${imgSrc(g.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre}</h1><p>${[g.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
     ${cuerpoRider(r, g, { tema: 'claro' })}</div>`);
   if ((r.adjuntos || []).some((a) => /^image\//.test(a.mime))) { toast('Preparando los planos…'); await cargarImagenesAdjuntos($('#print'), g, r); }

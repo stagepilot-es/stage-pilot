@@ -19,7 +19,7 @@ const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
 const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: imgSrc(g.logo) || imgSrc(g.oficinaLogo) }; };
 
 // Apariencia de la oficina para la hoja impresa: colores de su estética, tipo de títulos, logo, nombre y contacto
-function marcaHoja(ev) {
+export function marcaHoja(ev) {
   const g = state.grupos[ev.grupoId] || {}, of = state.oficinas?.[g.oficinaId] || null;
   const m = resolver(of?.marca || g.oficinaMarca || {});
   const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
@@ -27,6 +27,17 @@ function marcaHoja(ev) {
   const raya = lum(m.acento) > 0.85 ? m.cab : m.acento;
   const suave = '#' + [1, 3, 5].map((i) => Math.round(parseInt(raya.slice(i, i + 2), 16) * 0.12 + 255 * 0.88).toString(16).padStart(2, '0')).join('');
   return { m, raya, suave, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: imgSrc(of?.logoUrl) || imgSrc(g.oficinaLogo), logoBanda: imgSrc(g.logo) };
+}
+
+// Cabecera de la oficina para cualquier documento impreso (hoja de ruta, rider…)
+export function cabeceraOficinaPrint(grupoId, rotulo = 'Hoja de ruta') {
+  const mh = marcaHoja({ grupoId });
+  return h`<div class="p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''} p2-solo" style="--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}">
+    <header class="p2-of">
+      ${mh.logoOf ? h`<img src="${mh.logoOf}" alt="" class="p2-of-logo">` : h`<div class="p2-of-logo p2-of-sin">${SIMBOLO}</div>`}
+      <div class="p2-of-txt"><strong>${mh.nombre || 'Stage Pilot'}</strong>${mh.contacto ? h`<span>${mh.contacto}</span>` : ''}</div>
+      <div class="p2-of-doc">${rotulo}</div>
+    </header></div>`;
 }
 
 export function textoHoja(ev) {

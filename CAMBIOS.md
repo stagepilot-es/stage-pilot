@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.17.0 — 02/12/2026 — Rider impreso con la oficina y páginas numeradas
+- **El rider impreso lleva arriba la cabecera de la oficina** (logo, nombre, contacto, colores y tipo de títulos de su estética) con el rótulo «Rider técnico». Debajo siguen el logo de la banda, el nombre del rider y la versión.
+- **Numeración de páginas** («Página 1 de 3») abajo, en el centro, en todo lo que se imprime: riders, hojas de ruta y tour books.
+- Siguen sin salir la dirección de la web, la fecha y el título del navegador: arriba la página no tiene margen, y abajo, al haber un pie propio, Chrome no pone el suyo.
+
 ## v3.16.0 — 02/12/2026 — Hoja de ruta impresa rediseñada con la imagen de la oficina
 - **Cabecera de la oficina arriba:** logo, nombre y contacto, con el color de su estética (Gira, Neón, Festival, Clásico, Bosque, Hielo, Directo o Minimal), su acento y su tipo de títulos (Cartel o Sobria).
 - **Bloque del concierto:** tipo de día, título grande, fecha, ciudad, la banda con su logo y la fecha destacada en un recuadro.
