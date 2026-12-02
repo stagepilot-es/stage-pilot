@@ -133,6 +133,13 @@ for (const d of (await db.collection('formularios').where('estado', '==', 'respo
   const f = d.data(); const t = f.respondidoAt?.toDate?.(); if (!t || t <= desde || !f.oficinaId) continue;
   avisar(await gestores(f.oficinaId), 'preproduccion', { titulo: 'Un promotor ha contestado', cuerpo: `${f.respuesta?.nombre || 'El promotor'} ha enviado los datos de ${f.evento?.banda || 'una fecha'}${f.evento?.ciudad ? ' en ' + f.evento.ciudad : ''}. Revísalos en Preproducción.`, url: `#/evento/${f.eventoId}?tab=pre`, tag: 'form-' + d.id });
 }
+// Espacio gratis por encima del 80 % (lo mide la copia semanal): un aviso por medida al administrador
+const espacio = (await db.doc('sistema/espacio').get()).data();
+let espacioAvisado = estado.espacioAvisado || 0;
+if (espacio?.porcentaje >= 80 && espacio.medido?.seconds && espacio.medido.seconds !== espacioAvisado) {
+  avisar(ADMINS, 'solicitudes', { titulo: `Espacio al ${Math.round(espacio.porcentaje)} %`, cuerpo: 'La base de datos gratis se está llenando. Mira qué ocupa más en Ajustes → Espacio y borra DNI, PDF o imágenes que ya no hagan falta.', url: '#/ajustes', tag: 'espacio' });
+  espacioAvisado = espacio.medido.seconds;
+}
 // Solicitudes de oficina nuevas
 for (const d of (await db.collection('solicitudes').where('estado', '==', 'pendiente').get()).docs) {
   const s = d.data(); const t = s.creadaEn?.toDate?.(); if (!t || t <= desde) continue;
@@ -153,6 +160,6 @@ for (const m of cola) {
 }
 for (const id of malos) await db.doc(`avisos_tokens/${id}`).delete().catch(() => {});
 const hechos = [...yaHecho].filter((k) => k.startsWith(hoy)); if (diario9) hechos.push(hoy + ':9'); if (diario20) hechos.push(hoy + ':20');
-await refEstado.set({ ultima: Timestamp.fromDate(ahora), hechos, ultimoEnvio: enviados });
+await refEstado.set({ ultima: Timestamp.fromDate(ahora), hechos, ultimoEnvio: enviados, espacioAvisado });
 console.log(`${cola.length} aviso(s) en cola, ${enviados} enviado(s), ${malos.size} dispositivo(s) caducado(s) borrados.`);
 process.exit(0);

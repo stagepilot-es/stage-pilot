@@ -105,6 +105,10 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Reglas: el promotor solo `get` mientras no caduque ni esté revisado, y `update` de respuesta/respondidoAt/estado. La oficina crea, lista (filtro oficinaId), cambia y borra.
 - Envío por Gmail con permiso `gmail.send` (`tokenGmail(..., enviar=true)`, `enviarCorreo` en js/gmail.js); sin permiso, `urlRedactarGmail`. Aviso push en scripts/avisos.mjs (tipo preproduccion).
 
+### 5.8c Seguridad, copias y espacio
+- App Check (reCAPTCHA de Google Cloud / Fraud Defense, solo clave pública `APPCHECK_KEY` en js/config.js), en db.js y js/promotor.js; TTL 24 h. Para exigirlo: Firebase → App Check → APIs → Cloud Firestore → Aplicar.
+- Copia semanal: `scripts/copia.mjs` + `.github/workflows/copia.yml` (WIF sin claves). Cifra con AES-256-GCM y `COPIA_CLAVE`; artefacto 90 días. Escribe `sistema/espacio` (solo lo lee esSuper), que pinta Ajustes. Restaurar: workflow_dispatch acción «restaurar» + run id + SI.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

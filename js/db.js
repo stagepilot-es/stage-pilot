@@ -15,6 +15,7 @@
 //   usuarios/{email}   { bandas: ["oid/gid"] }   índice de bandas a las que se ha unido alguien
 //   solicitudes/{email}  { oficina, nombre, nota, estado }   petición de oficina nueva (la aprueba el administrador)
 import { firebaseConfig, ADMIN_EMAILS } from './config.js';
+import * as CONFIG from './config.js';
 import { toast, store } from './util.js';
 import { liquidar } from './liquidacion.js';
 
@@ -33,6 +34,11 @@ export const configurado = DEMO || !String(firebaseConfig.apiKey).startsWith('PO
 let app, auth, db;
 if (configurado) {
   app = initializeApp(firebaseConfig);
+  // App Check: cada petición a la base de datos lleva una prueba de que viene de la app de verdad (reCAPTCHA invisible)
+  if (!DEMO && CONFIG.APPCHECK_KEY) {
+    try { const AC = await import(fuente('app-check')); AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(CONFIG.APPCHECK_KEY), isTokenAutoRefreshEnabled: true }); }
+    catch (e) { console.warn('App Check no disponible', e); }
+  }
   auth = A.getAuth(app);
   auth.languageCode = 'es';
   // Dispositivo compartido: nada se guarda en el dispositivo (ni la sesión ni la copia de la base de datos)
@@ -574,6 +580,11 @@ export async function leerRegistro(oid, n = 60) {
 
 // ---------- Formulario del promotor ----------
 // Plantilla de la oficina: oficinas/{oid}/ajustes/formulario. Enlaces: formularios/{token} (el id aleatorio es la llave).
+// Medidor de espacio y estado de la copia semanal (lo escribe scripts/copia.mjs; solo lo lee el administrador)
+export async function leerEspacio() {
+  if (!state.esSuper) return null;
+  try { const s = await F.getDoc(F.doc(db, 'sistema', 'espacio')); return s.exists() ? s.data() : null; } catch { return null; }
+}
 export async function leerPlantillaForm(oid) {
   try { const s = await F.getDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario')); return s.exists() ? s.data() : null; } catch { return null; }
 }

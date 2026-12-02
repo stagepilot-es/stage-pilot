@@ -24,8 +24,12 @@ export const ADMIN_EMAILS = [
 // Certificados push web). Es pública: puede ir aquí. Vacía = solo avisos con la app abierta.
 export const VAPID_KEY = "BJf9ju06AmUzaa7kjdnXvKuEUpSTOR3oM6PFeooYiRvQ_B2YTkp2ou6HPP3fFsLaqoH49wBfymr4fFZwITb2G0E";
 
+// App Check (reCAPTCHA de Google Cloud): clave PÚBLICA del sitio. Bloquea a programas que intenten usar la base
+// de datos sin pasar por la app. Es pública por diseño (va en la web); no hay ningún secreto aquí.
+export const APPCHECK_KEY = "6LctXD0uAAAAALGdxHfqHY8duHBjwBgof_xZIH0i";
+
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.23.0";
+export const APP_VERSION = "3.24.0";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

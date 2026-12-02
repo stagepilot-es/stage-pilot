@@ -1,6 +1,6 @@
 // Service worker: la app abre sin conexión (furgoneta, recintos, aviones).
 // Cambia VERSION en cada publicación para que todos los dispositivos se actualicen.
-const VERSION = 'stagepilot-v3.23.0';
+const VERSION = 'stagepilot-v3.24.0';
 const BASE = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css', './css/firma.css', './css/orden.css', './fonts/fira-400.woff', './fonts/fira-500.woff', './fonts/fira-600.woff', './fonts/fira-700.woff', './fonts/anton-400.woff',
   './js/inicio.js', './js/app.js', './js/config.js', './js/db.js', './js/util.js', './js/tema.js', './js/iconos.js',
@@ -11,7 +11,7 @@ const BASE = [
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon.svg'
 ];
 const FIREBASE_V = '10.14.1';
-const CDN = ['app', 'auth', 'firestore'].map((m) => `https://www.gstatic.com/firebasejs/${FIREBASE_V}/firebase-${m}.js`);
+const CDN = ['app', 'auth', 'firestore', 'app-check'].map((m) => `https://www.gstatic.com/firebasejs/${FIREBASE_V}/firebase-${m}.js`);
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {

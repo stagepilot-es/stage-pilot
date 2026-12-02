@@ -97,6 +97,12 @@ service cloud.firestore {
         && nuevo().nombre is string && nuevo().nombre.size() <= 120
         && (!('nota' in nuevo()) || (nuevo().nota is string && nuevo().nota.size() <= 1000));
     }
+    // Medidor de espacio y estado de las copias de seguridad (lo escribe la copia semanal; solo lo lee el administrador)
+    match /sistema/espacio {
+      allow read: if esSuper();
+      allow write: if false;
+    }
+
     // Formulario del promotor: el id (32 caracteres aleatorios) es la llave del enlace. Sin sesión, el promotor solo puede
     // leer ESE formulario y escribir su respuesta mientras no caduque ni esté revisado. Nunca toca la hoja de ruta:
     // la oficina lo revisa y aplica lo que quiera. La oficina (responsable y editores) lo crea, lo lista y lo cambia.

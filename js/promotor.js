@@ -3,6 +3,7 @@
 // y escribir su respuesta mientras no caduque ni esté revisado. Lo que escribe NO toca la hoja de ruta:
 // la oficina lo revisa y decide qué aplicar.
 import { firebaseConfig } from './config.js';
+import * as CONFIG from './config.js';
 import { h, setHTML, $, $$ } from './util.js';
 import { CAMPO, textoValor, vacio, limpiarValor, MAX_TXT } from './formcampos.js';
 
@@ -22,7 +23,12 @@ const fechaLarga = (f) => { const d = new Date(f + 'T12:00:00'); return isNaN(d)
 async function iniciar() {
   if (!/^[A-Za-z0-9_-]{24,64}$/.test(token)) return aviso('Enlace no válido', 'Revisa que has abierto el enlace completo del correo.');
   const [{ initializeApp }, F] = await Promise.all([import(fuente('app')), import(fuente('firestore'))]);
-  const db = F.getFirestore(initializeApp(firebaseConfig));
+  const app = initializeApp(firebaseConfig);
+  if (!DEMO && CONFIG.APPCHECK_KEY) {
+    try { const AC = await import(fuente('app-check')); AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(CONFIG.APPCHECK_KEY), isTokenAutoRefreshEnabled: false }); }
+    catch (e) { console.warn('App Check no disponible', e); }
+  }
+  const db = F.getFirestore(app);
   const ref = F.doc(db, 'formularios', token);
   let f;
   try { const s = await F.getDoc(ref); if (!s.exists()) return aviso('Enlace no válido', 'Este enlace ya no existe. Pide uno nuevo a quien te lo mandó.'); f = s.data(); }
@@ -76,7 +82,7 @@ function pintar(f, cerrado, guardar) {
       ${cerrado ? '' : h`<div class="pm-enviar"><button type="submit" class="btn primary">${f.estado === 'respondido' ? 'Volver a enviar' : 'Enviar datos'}</button>
         <small class="muted">No hace falta rellenarlo todo. Se guarda en este dispositivo mientras escribes.</small></div>`}
     </form>
-    <footer class="pm-pie">Formulario enviado con Stage Pilot · solo se comparte con ${m.nombre || 'la oficina'} · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></footer>`);
+    <footer class="pm-pie">Formulario enviado con Stage Pilot · solo se comparte con ${m.nombre || 'la oficina'} · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a><br><span class="aviso-recaptcha">Protegido por reCAPTCHA: se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</span></footer>`);
   if (cerrado) return;
   const form = $('#pm-form');
   const recoger = () => {

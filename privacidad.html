@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Política de privacidad · Stage Pilot</title>
   <meta name="description" content="Política de privacidad de Stage Pilot: qué datos se guardan, para qué, quién los ve, cuánto tiempo y cómo ejercer tus derechos.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com https://nominatim.openstreetmap.org https://photon.komoot.io https://router.project-osrm.org https://overpass-api.de https://api.open-meteo.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://maps.google.com https://www.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com https://www.recaptcha.net; connect-src 'self' https://www.google.com https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://www.gstatic.com https://nominatim.openstreetmap.org https://photon.komoot.io https://router.project-osrm.org https://overpass-api.de https://api.open-meteo.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://maps.google.com https://www.google.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
@@ -63,6 +63,7 @@
     <li><strong>Google Firebase</strong> (inicio de sesión, base de datos y notificaciones). La base de datos está en servidores de la <strong>Unión Europea</strong> (Bélgica y Países Bajos).</li>
     <li><strong>GitHub Pages</strong> (publica la aplicación). Como cualquier web, registra datos técnicos de conexión, como la dirección IP.</li>
     <li><strong>Gmail</strong>, solo si lo activas: para leer reservas y autocompletar hojas de ruta, y para enviar el formulario a un promotor desde tu propia cuenta. Los correos se leen en tu dispositivo y no se guardan.</li>
+    <li><strong>reCAPTCHA de Google</strong> (App Check): comprueba de forma invisible que quien usa la base de datos es la aplicación de verdad y no un programa automático. Google recibe datos técnicos del navegador y del dispositivo; se aplican su <a href="https://policies.google.com/privacy" rel="noopener">Política de privacidad</a> y sus <a href="https://policies.google.com/terms" rel="noopener">Condiciones</a>.</li>
     <li><strong>Buscadores de direcciones y mapas</strong> (Photon, OpenStreetMap/Nominatim, OSRM, Google Maps) y <strong>Open-Meteo</strong> (previsión del tiempo): reciben la dirección o las coordenadas que se buscan, sin tu nombre.</li>
   </ul>
   <p>Google y GitHub pueden tratar datos fuera de la Unión Europea; lo hacen con las garantías del RGPD (Marco de Privacidad de Datos UE-EE. UU. y cláusulas contractuales tipo).</p>
@@ -76,7 +77,7 @@
   </ul>
 
   <h2>7. Seguridad</h2>
-  <p>Todo viaja cifrado (HTTPS). El acceso es con cuenta de Google verificada y por roles. Las reglas de la base de datos impiden ver lo que no te corresponde. Hay bloqueo opcional con huella o cara, registro de cambios importantes y modo «dispositivo compartido», que no deja copia en el aparato.</p>
+  <p>Todo viaja cifrado (HTTPS). Cada petición a la base de datos lleva una prueba de que viene de la aplicación (App Check con reCAPTCHA). Cada semana se hace una copia de seguridad cifrada que se guarda 90 días. El acceso es con cuenta de Google verificada y por roles. Las reglas de la base de datos impiden ver lo que no te corresponde. Hay bloqueo opcional con huella o cara, registro de cambios importantes y modo «dispositivo compartido», que no deja copia en el aparato.</p>
 
   <h2>8. Tus derechos</h2>
   <p>Puedes pedir <strong>acceso, rectificación, supresión, oposición, limitación y portabilidad</strong> de tus datos, y retirar tu consentimiento cuando quieras.</p>

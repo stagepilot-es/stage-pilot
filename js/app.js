@@ -26,7 +26,7 @@ import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
-import { gruposVisibles } from './db.js';
+import { gruposVisibles, leerEspacio } from './db.js';
 import { iniciarAvisos } from './avisos.js';
 
 // ---------- Tema ----------
@@ -217,6 +217,7 @@ function pantalla(contenido) {
       <div class="laminado-cuerpo">${contenido}</div>
     </div>
     <p class="ver">v${APP_VERSION} · uso privado · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
+    <p class="aviso-recaptcha">Protegido por reCAPTCHA: se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</p>
   </div></div>`);
 }
 function botonEntrar() {
@@ -296,6 +297,13 @@ function onAuth(estado, extra) {
         store.set(clavePriv, true); arrancarGuia();
       }, 900);
     } else arrancarGuia();
+    // Administrador: aviso si el espacio gratis pasa del 80 % (una vez por sesión)
+    if (state.esSuper && !sessionStorage.getItem('sp.espacioVisto')) {
+      setTimeout(async () => {
+        const e = await leerEspacio();
+        if (e?.porcentaje >= 80) { sessionStorage.setItem('sp.espacioVisto', '1'); toast(`El espacio gratis está al ${Math.round(e.porcentaje)} %. Mira qué ocupa más en Más → Ajustes → Espacio.`, 'error', 8000); }
+      }, 4000);
+    }
   }
 }
 

@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.2';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.3';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -68,6 +68,7 @@ function puede(op, path, data) {
     return Object.keys(data).every((k) => ok.includes(k)) && data.email === e && data.estado === 'pendiente'
       && typeof data.oficina === 'string' && data.oficina.length >= 2 && data.oficina.length <= 120 && (data.nota || '').length <= 1000;
   }
+  if (p[0] === 'sistema') return lee && sup && p[1] === 'espacio';
   if (p[0] === 'formularios') {
     const prev = S.get(path);
     if (lee) return p.length === 1 ? false : !!prev && (editaOf(prev.oficinaId) || ((prev.caduca?.seconds || 0) * 1000 > Date.now() && prev.estado !== 'revisado'));

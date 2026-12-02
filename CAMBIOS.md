@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.24.0 — 02/12/2026 — Refuerzos de seguridad, copias de seguridad y medidor de espacio
+- **App Check con reCAPTCHA** (invisible, gratis hasta 10.000 comprobaciones al mes): cada petición a la base de datos lleva una prueba de que viene de la app, también desde el formulario del promotor. Sin claves secretas. De momento en modo «observar».
+- **Quitado «localhost»** de los dominios autorizados de inicio de sesión.
+- **Copia de seguridad semanal** (domingo de madrugada) con GitHub Actions: toda la base de datos, cifrada con una contraseña (secreto `COPIA_CLAVE`), guardada 90 días. Restauración desde GitHub: de serie solo recupera lo borrado, sin tocar lo demás.
+- **Medidor de espacio** en Más → Ajustes (solo administrador): espacio usado de 1 GB, lo que más ocupa y la fecha de la última copia. Aviso en la app y notificación al móvil por encima del 80 %.
+- La política de privacidad incluye reCAPTCHA y las copias de seguridad.
+
 ## v3.23.0 — 02/12/2026 — Política de privacidad y repaso de seguridad
 - **Política de privacidad completa** en `privacidad.html` (RGPD y LOPDGDD, en lenguaje claro): responsables, datos (DNI, salud, promotores), bases legales, quién ve qué, proveedores, plazos, seguridad, derechos y AEPD, cookies y menores.
 - Enlazada desde la pantalla de entrada, desde Más → Ajustes → Privacidad y desde el formulario del promotor.

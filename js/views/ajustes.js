@@ -1,6 +1,6 @@
 // Ajustes: tema, combustible, instalación, privacidad y cuenta
 import { h, setHTML, $, toast, store } from '../util.js';
-import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO, esStaff } from '../db.js';
+import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO, esStaff, leerEspacio } from '../db.js';
 import * as A from '../avisos.js';
 import { confirmar, modal, compartirArchivo } from '../util.js';
 import { aplicarTema } from '../tema.js';
@@ -57,6 +57,7 @@ export async function vista(_, __, main) {
         <button class="btn sm" type="button" id="a-instalar" hidden>Instalar ahora</button>
       </section>
 
+      ${state.esSuper ? h`<section class="caja ancha" id="espacio"><h2>Espacio y copias de seguridad</h2><div id="espacio-cuerpo"><p class="muted">Cargando…</p></div></section>` : ''}
       <section class="caja ancha" id="privacidad"><h2>Privacidad y tus datos</h2>
         ${avisoPrivacidad()}
         <div class="fila-btn">
@@ -92,6 +93,7 @@ export async function vista(_, __, main) {
   $('#a-veh').onclick = () => { store.set('vehiculo', { ...store.get('vehiculo', {}), consumo: +$('#a-consumo').value, precioLitro: +$('#a-precio').value }); toast('Guardado'); };
   $('#a-salir').onclick = () => salir();
   pintarNotificaciones();
+  if (state.esSuper) pintarEspacio();
   $('#p-descargar').onclick = async () => {
     try { const d = await misDatos(); compartirArchivo(`stage-pilot-mis-datos-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2), 'application/json'); toast('Tus datos, descargados'); }
     catch (e) { toast(e.message, 'error'); }
@@ -124,6 +126,29 @@ export async function vista(_, __, main) {
   if (window.__mtInstall) { bi.hidden = false; bi.onclick = async () => { window.__mtInstall.prompt(); window.__mtInstall = null; bi.hidden = true; }; }
 }
 
+// ---------- Medidor de espacio (solo administrador) ----------
+const MB = (b) => (b / 1024 / 1024).toLocaleString('es-ES', { maximumFractionDigits: b < 100 * 1024 * 1024 ? 1 : 0 });
+const fechaDe = (t) => (t?.seconds ? new Date(t.seconds * 1000) : t?.toDate ? t.toDate() : null);
+export async function pintarEspacio() {
+  const box = $('#espacio-cuerpo'); if (!box) return;
+  const e = await leerEspacio();
+  if (!$('#espacio-cuerpo')) return;
+  if (!e) { setHTML(box, h`<p>Aún no hay medida. La primera se hace el domingo de madrugada con la copia de seguridad (o al lanzarla a mano en GitHub → Actions → «Copia de seguridad»).</p>`); return; }
+  const pct = Math.min(100, e.porcentaje || 0), medido = fechaDe(e.medido), copia = e.copia || {}, fc = fechaDe(copia.fecha);
+  const nivel = pct >= 90 ? 'lleno' : pct >= 80 ? 'alto' : '';
+  setHTML(box, h`
+    <div class="esp-barra ${nivel}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Espacio usado"><span style="width:${Math.max(pct, 1)}%"></span></div>
+    <p><strong>${MB(e.bytes || 0)} MB</strong> de ${MB(e.limite || 1024 ** 3)} MB gratis (${pct.toLocaleString('es-ES')} %) · ${(e.docs || 0).toLocaleString('es-ES')} documentos</p>
+    ${nivel ? h`<p class="esp-aviso">⚠ ${pct >= 90 ? 'Casi lleno.' : 'Por encima del 80 %.'} Si se llena, todo se sigue viendo pero no se puede guardar nada nuevo. Lo que más ocupa son los DNI, los PDF y las imágenes: borra los que ya no hagan falta.</p>` : ''}
+    <details><summary>Qué ocupa más</summary><ul class="esp-lista">${Object.entries(e.porTipo || {}).slice(0, 8).map(([k, v]) => h`<li><span>${k}</span><strong>${MB(v * 1.3)} MB</strong></li>`)}</ul></details>
+    <p class="muted mini">Medido ${medido ? medido.toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—'}. Se mide cada domingo; es una estimación (incluye un 30 % por los índices de la base de datos).</p>
+    <h3 class="sub3">Copia de seguridad</h3>
+    ${fc ? h`<p>Última copia: <strong>${fc.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</strong> · ${(copia.docs || 0).toLocaleString('es-ES')} documentos, cifrada. Se guarda 90 días en GitHub.</p>` : h`<p class="esp-aviso">Todavía no hay ninguna copia guardada.</p>`}
+    ${copia.aviso ? h`<p class="esp-aviso">⚠ ${copia.aviso}.</p>` : ''}
+    <p class="muted mini">Para recuperar datos borrados: GitHub → Actions → «Copia de seguridad» → Run workflow, acción «restaurar», el número de la ejecución con la copia y «SI». De serie solo recupera lo que falte, sin tocar lo demás.</p>
+    <p><a class="btn sm ghost" href="https://github.com/martinezmartinguillermo-cmyk/stage-pilot/actions/workflows/copia.yml" target="_blank" rel="noopener">Abrir las copias en GitHub</a></p>`);
+}
+
 // Aviso de privacidad (RGPD): qué se guarda, para qué, quién lo ve y tus derechos
 export function avisoPrivacidad() {
   return h`<div class="aviso-privacidad">
@@ -133,6 +158,7 @@ export function avisoPrivacidad() {
     <p><strong>Dónde:</strong> la base de datos está en Google Firebase, en servidores de la Unión Europea, y todo viaja cifrado. El inicio de sesión lo gestiona Google con tu cuenta. La huella o la cara nunca salen de tu dispositivo.</p>
     <p><strong>Tus derechos:</strong> puedes descargar tus datos y darte de baja aquí mismo. Para corregir o borrar datos que haya apuntado una oficina, pídeselo a su responsable.</p>
     <p><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad completa</a></p>
+    <p class="aviso-recaptcha">Protegido por reCAPTCHA: se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</p>
   </div>`;
 }
 

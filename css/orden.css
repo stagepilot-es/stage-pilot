@@ -510,3 +510,17 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .legal h2 { margin-top: 28px; font-size: 1.2rem; }
 .legal ul { padding-left: 1.2em; }
 .legal li { margin: 4px 0; }
+
+/* v3.24 — medidor de espacio */
+.esp-barra { height: 14px; border-radius: 7px; background: var(--card-2); overflow: hidden; border: 1px solid var(--borde); margin: 6px 0 8px; }
+.esp-barra span { display: block; height: 100%; background: var(--ok); border-radius: 7px; }
+.esp-barra.alto span { background: var(--aviso); }
+.esp-barra.lleno span { background: var(--error); }
+.esp-aviso { color: var(--aviso); font-weight: 600; }
+.esp-lista { list-style: none; padding: 0; margin: 6px 0; }
+.esp-lista li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--borde); }
+
+/* App Check: el sello flotante de reCAPTCHA tapaba la barra del móvil; el aviso va en texto (como permite Google) */
+.grecaptcha-badge { visibility: hidden !important; }
+.aviso-recaptcha { font-size: .72rem; color: var(--muted); margin-top: 6px; }
+.aviso-recaptcha a { color: inherit; }
