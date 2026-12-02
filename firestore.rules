@@ -210,6 +210,14 @@ service cloud.firestore {
           }
         }
 
+        // Vehículos y material de uso exclusivo de la banda: los ven sus miembros y la oficina
+        match /{tipo}/{id} {
+          allow read: if tipo in ['vehiculos', 'material'] && (veOficina(oid) || enBanda(oid, gid));
+          allow create, update: if tipo in ['vehiculos', 'material'] && editaBanda(oid, gid) && firmado()
+            && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+          allow delete: if tipo in ['vehiculos', 'material'] && editaBanda(oid, gid);
+        }
+
         // Ventas de merch por concierto (una ficha por hoja de ruta)
         match /ventasMerch/{eid} {
           allow read: if veOficina(oid) || enBanda(oid, gid);

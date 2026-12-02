@@ -45,6 +45,8 @@ function leerInvitacionDeURL() {
 leerInvitacionDeURL();
 
 // ---------- Rutas ----------
+// Vehículos y material: la oficina y quien está en alguna banda (ve lo exclusivo de su banda)
+const veRecursos = () => esStaff() || state.bandasLector.length > 0;
 const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
   { re: /^\/evento\/nuevo$/, v: (p) => Eventos.editar(null, p), nav: 'eventos', permiso: puedeEditarAlgo },
@@ -68,10 +70,11 @@ const RUTAS = [
   { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
   { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
   { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
-  { re: /^\/recursos$/, v: Recursos.lista, nav: 'mas', permiso: esStaff },
-  { re: /^\/recurso\/(vehiculos|material)\/nuevo$/, v: (p, m) => Recursos.editar(m[1], null), nav: 'mas', permiso: esStaff },
-  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)\/editar$/, v: (p, m) => Recursos.editar(m[1], m[2]), nav: 'mas', permiso: esStaff },
-  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)$/, v: (p, m) => Recursos.detalle(m[1], m[2]), nav: 'mas', permiso: esStaff },
+  { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
+  { re: /^\/(vehiculos|material)$/, v: (p, m, main) => Recursos.lista({ ...p, t: m[1] }, null, main), nav: 'mas', permiso: veRecursos },
+  { re: /^\/recurso\/(vehiculos|material)\/nuevo$/, v: (p, m) => Recursos.editar(m[1], null), nav: 'mas', permiso: veRecursos },
+  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)\/editar$/, v: (p, m) => Recursos.editar(m[1], m[2]), nav: 'mas', permiso: veRecursos },
+  { re: /^\/recurso\/(vehiculos|material)\/([^/]+)$/, v: (p, m) => Recursos.detalle(m[1], m[2]), nav: 'mas', permiso: veRecursos },
   { re: /^\/viajes$/, v: Viajes.vista, nav: 'viajes' },
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
@@ -183,7 +186,8 @@ function vistaMas(_, __, main) {
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
-    esStaff() && ['material', '/recursos', 'Vehículos y material', 'Flota, inventario, ITV y seguros, lista de carga por fecha'],
+    veRecursos() && ['viajes', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
+    veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],

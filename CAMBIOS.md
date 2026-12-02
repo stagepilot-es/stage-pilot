@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.19.0 — 02/12/2026 — Vehículos y Material por separado; de la oficina o de una banda
+- **Dos entradas en «Más»:** «Vehículos» y «Material», cada una con su pantalla (antes compartían una con pestañas). Desde cada una hay un enlace a la otra.
+- **Cada ficha tiene dueño:** la oficina (la pueden usar todas sus bandas) o **una banda en exclusiva** (etiqueta «Solo …»). Se elige en «De quién es» al crearla y se puede cambiar después.
+- **Lo exclusivo de una banda solo lo ven esa banda y la oficina que la gestiona.** Las demás bandas no lo ven; lo garantizan también las reglas de la base de datos.
+- Los miembros de una banda entran ahora en Vehículos y Material y ven lo suyo; quien edita la banda puede añadir, cambiar y borrar sus fichas. Los lectores solo miran.
+- Filtros por dueño (Todo, Oficina, cada banda). El CSV lleva una columna «De».
+- En la hoja de ruta solo se puede elegir lo de la oficina y lo exclusivo de esa banda.
+- Los avisos de ITV, seguro y revisión incluyen también los vehículos de las bandas. Al borrar una banda se borran sus vehículos y material.
+- Las fichas antiguas marcadas «De una banda» siguen en la oficina; al editarlas se propone pasarlas a esa banda.
+
 ## v3.18.0 — 02/12/2026 — Estilo de las tablas impresas con el color de la oficina
 - **Mi oficina → «Hoja impresa»:** tres estilos para las tablas de las hojas de ruta, tour books y riders impresos, siempre con los colores de la estética de la oficina:
   - **Sencillo:** líneas finas y títulos con una barra de color (el de siempre).

@@ -114,7 +114,10 @@ for (const of of oficinas) {
     }
   }
   if (diario9) {
-    for (const v of (await db.collection(`oficinas/${oid}/vehiculos`).get()).docs) {
+    // Vehículos de la oficina y los de uso exclusivo de cada banda
+    const vehs = [...(await db.collection(`oficinas/${oid}/vehiculos`).get()).docs];
+    for (const g of (await db.collection(`oficinas/${oid}/grupos`).get()).docs) vehs.push(...(await db.collection(`oficinas/${oid}/grupos/${g.id}/vehiculos`).get()).docs);
+    for (const v of vehs) {
       const x = v.data();
       for (const [k, n] of [['itv', 'ITV'], ['seguro', 'Seguro'], ['revision', 'Revisión']]) {
         if (!x[k]) continue;

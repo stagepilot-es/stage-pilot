@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.1';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.2';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -87,6 +87,7 @@ function puede(op, path, data) {
       if (sup) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
     if (p[4] === 'ventasMerch') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
     if (p[4] === 'merch') {
       if (p.length <= 6) {

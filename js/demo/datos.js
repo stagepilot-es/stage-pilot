@@ -125,7 +125,8 @@ export function semilla() {
     [`oficinas/${MT}/material/m2`]: { nombre: 'Monitor de escenario', categoria: 'sonido', estado: 'ok', marca: 'RCF', modelo: 'TT 25-CXA', cantidad: 4, flightcase: 'Case 2', peso: 22, valor: 850, ubicacion: 'Local La Nave', propiedad: 'propio', ...firma },
     [`oficinas/${MT}/material/m3`]: { nombre: 'Micrófono dinámico', categoria: 'sonido', estado: 'ok', marca: 'Shure', modelo: 'SM58', cantidad: 8, flightcase: 'Case 3', valor: 110, propiedad: 'propio', ...firma },
     [`oficinas/${MT}/material/m4`]: { nombre: 'Foco LED wash', categoria: 'iluminacion', estado: 'revisar', marca: 'Chauvet', modelo: 'Rogue R1 Wash', cantidad: 6, flightcase: 'Case 4', peso: 9, valor: 690, propiedad: 'propio', notas: 'Uno parpadea: revisar fuente.', ...firma },
-    [`oficinas/${MT}/material/m5`]: { nombre: 'Amplificador de bajo', categoria: 'backline', estado: 'ok', marca: 'Ampeg', modelo: 'PF-500', cantidad: 1, propiedad: 'banda', banda: A, valor: 450, ...firma },
+    [`oficinas/${MT}/grupos/${A}/material/m5`]: { nombre: 'Amplificador de bajo', categoria: 'backline', estado: 'ok', marca: 'Ampeg', modelo: 'PF-500', cantidad: 1, propiedad: 'propio', valor: 450, ...firma },
+    [`oficinas/${MT}/grupos/${A}/vehiculos/vb1`]: { nombre: 'Furgoneta de Los Acoples', categoria: 'furgoneta', estado: 'disponible', matricula: '4321 KLM', plazas: 6, consumo: 8.5, propiedad: 'propio', itv: '2027-09-30', notas: 'La del batería. Solo para la banda.', ...firma },
     [`oficinas/${MT}/material/m6`]: { nombre: 'Manguera multipar 16/4', categoria: 'cableado', estado: 'ok', cantidad: 1, flightcase: 'Case 3', peso: 14, valor: 380, propiedad: 'propio', ...firma },
     [`oficinas/${MT}/material/m7`]: { nombre: 'Camisetas gira «Ruido Blanco»', categoria: 'merch', estado: 'ok', cantidad: 120, ubicacion: 'Oficina', valor: 6, propiedad: 'banda', banda: A, ...firma },
     // Directorio de MT

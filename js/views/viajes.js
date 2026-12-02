@@ -14,7 +14,7 @@ let ultimo = null;
 
 export function vista(params = {}, __, main) {
   const cfg = { ...DEFAULTS, ...store.get('vehiculo', {}) };
-  const flota = !enVistaLector() && state.vista ? recursosDe(state.vista, 'vehiculos').filter((v) => v.estado !== 'baja') : [];
+  const flota = state.vista ? recursosDe(state.vista, 'vehiculos').filter((v) => v.estado !== 'baja') : [];
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Calculadora de viajes</h1>
     <div class="rejilla dos">

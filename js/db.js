@@ -64,6 +64,7 @@ export const state = {
   solicitudes: [],         // solicitudes de oficina pendientes (solo administrador)
   vehiculos: {},           // oid -> [vehículos]
   material: {},            // oid -> [material]
+  recBanda: { vehiculos: {}, material: {} }, // gid -> [vehículos/material de uso exclusivo de la banda]
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
 };
@@ -246,7 +247,7 @@ export function iniciar(onAuth) {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
-      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, vista: '', listo: false });
+      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
       state.esSuper = ADMINS.map((x) => x.toLowerCase()).includes(state.email);
@@ -291,9 +292,15 @@ function suscribirEventos(oid, gid) {
     eventosPor[gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid }));
     juntarEventos(); state.listo = true; emit('eventos');
   }, (e) => { err('eventos ' + gid)(e); state.listo = true; emit('eventos'); }));
+  // Vehículos y material de uso exclusivo de la banda
+  ['vehiculos', 'material'].forEach((tipo) => sub(`rb:${tipo}:${gid}`, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos', gid, tipo), (qs) => {
+    state.recBanda[tipo][gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+    emit(tipo);
+  }, () => { delete state.recBanda[tipo][gid]; })));
 }
 function quitarBanda(gid) {
-  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); delete state.rolBanda[gid]; delete state.permBanda[gid];
+  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid);
+  delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
   delete eventosPor[gid]; delete state.grupos[gid]; juntarEventos();
 }
 
@@ -520,12 +527,15 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   const dnis = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'dni')).catch(() => ({ docs: [] }));
   const merch = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'merch')).catch(() => ({ docs: [] }));
   const ventasM = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'ventasMerch')).catch(() => ({ docs: [] }));
+  const recs = [];
+  for (const t of ['vehiculos', 'material']) recs.push(...(await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, t)).catch(() => ({ docs: [] }))).docs);
   await borrarRefs([
     ...riders.docs.flatMap((d) => [...Array.from({ length: d.data().pdf?.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'pdf', 'p' + i)),
       ...(d.data().adjuntos || []).flatMap((a) => Array.from({ length: a.partes || 0 }, (_, i) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'riders', d.id, 'adjuntos', `${a.id}-${i}`))), d.ref]),
     ...evs.docs.flatMap((d) => [refFinanzas(oid, gid, d.id), refCompartido(oid, gid, d.id), F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', d.id, 'privado', 'produccion'), d.ref]),
     ...lectores.docs.map((d) => d.ref),
     ...ventasM.docs.map((d) => d.ref),
+    ...recs.map((d) => d.ref),
     ...merch.docs.flatMap((d) => [F.doc(db, 'oficinas', oid, 'grupos', gid, 'merch', d.id, 'privado', 'coste'), d.ref]),
     ...dnis.docs.flatMap((d) => ['anverso', 'reverso'].map((l) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'dni', d.id, 'caras', l)).concat(d.ref)),
     F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'),
@@ -754,20 +764,27 @@ export async function importarDirectorio(oid, fichas, alAvanzar) {
   return hechas;
 }
 
-// ---------- Vehículos y material (por oficina) ----------
-export async function guardarRecurso(oid, tipo, id, datos) {
+// ---------- Vehículos y material: de la oficina o de uso exclusivo de una banda (gid) ----------
+const refRecurso = (oid, gid, tipo, id) => (gid ? F.doc(db, 'oficinas', oid, 'grupos', gid, tipo, id) : F.doc(db, 'oficinas', oid, tipo, id));
+const listaRecurso = (oid, gid, tipo) => (gid ? state.recBanda[tipo][gid] : state[tipo][oid]) || [];
+// antes = { gid } del sitio donde estaba la ficha (si se cambia de dueño se mueve con el mismo id)
+export async function guardarRecurso(oid, tipo, id, datos, gid = '', antes = null) {
   if (!['vehiculos', 'material'].includes(tipo)) throw new Error('Tipo no válido');
-  if (!editaOf(oid)) throw new Error('No tienes permiso para editar los recursos de esta oficina');
-  const ref = id ? F.doc(db, 'oficinas', oid, tipo, id) : F.doc(F.collection(db, 'oficinas', oid, tipo));
-  const prev = id ? (state[tipo][oid] || []).find((x) => x.id === id) : null;
+  if (gid ? !editaBanda(oid, gid) : !editaOf(oid)) throw new Error('No tienes permiso para editar estos recursos');
+  const deAntes = antes && id ? (antes.gid || '') : gid;
+  if (deAntes !== gid && (deAntes ? !editaBanda(oid, deAntes) : !editaOf(oid))) throw new Error('No tienes permiso para cambiarlo de dueño');
+  const nid = id || F.doc(F.collection(db, 'oficinas', oid, tipo)).id;
+  const prev = id ? listaRecurso(oid, deAntes, tipo).find((x) => x.id === id) : null;
   const extra = prev ? { createdAt: prev.createdAt || null, createdBy: prev.createdBy || '' } : { createdAt: F.serverTimestamp(), createdBy: state.email };
-  await escribir(F.setDoc(ref, { ...datos, ...extra, ...firma() }));
-  return ref.id;
+  const { grupoId, oficinaId, ...limpio } = datos;
+  await escribir(F.setDoc(refRecurso(oid, gid, tipo, nid), { ...limpio, ...extra, ...firma() }));
+  if (id && deAntes !== gid) await escribir(F.deleteDoc(refRecurso(oid, deAntes, tipo, id)));
+  return nid;
 }
-export async function borrarRecurso(oid, tipo, id) {
-  const f = (state[tipo]?.[oid] || []).find((x) => x.id === id);
-  await escribir(F.deleteDoc(F.doc(db, 'oficinas', oid, tipo, id)));
-  registrar(oid, 'borrar-' + tipo, `${tipo === 'vehiculos' ? 'Vehículo' : 'Material'} borrado: ${f?.nombre || id}`);
+export async function borrarRecurso(oid, tipo, id, gid = '') {
+  const f = listaRecurso(oid, gid, tipo).find((x) => x.id === id);
+  await escribir(F.deleteDoc(refRecurso(oid, gid, tipo, id)));
+  registrar(oid, 'borrar-' + tipo, `${tipo === 'vehiculos' ? 'Vehículo' : 'Material'} borrado: ${f?.nombre || id}${gid ? ` (${state.grupos[gid]?.nombre || 'banda'})` : ''}`);
 }
 
 // ---------- Rutas guardadas (por oficina) ----------

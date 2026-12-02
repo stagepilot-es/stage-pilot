@@ -47,7 +47,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Seguridad y RGPD:** registro de actividad, borrado protegido, enlaces que caducan, dispositivo compartido, descargar mis datos y darse de baja.
 - **Permisos económicos:** el responsable decide qué datos de dinero ve cada banda.
 - **Simulación** para el administrador (se crea y se borra con un botón).
-- **Vehículos y material:** flota con avisos de ITV y seguro, inventario, asignación a cada fecha con aviso de choques y lista de carga para la banda.
+- **Vehículos y Material** (dos pantallas): flota con avisos de ITV y seguro e inventario. Cada ficha es de la oficina o de uso exclusivo de una banda (solo la ven esa banda y la oficina). Asignación a cada fecha con aviso de choques y lista de carga para la banda.
 - **Marca:** símbolo propio, eslogan «Toda la banda, en una mano.» y animación de entrada.
 - **Guía interactiva** la primera vez que se entra (botón **?** para repetirla) y **personalización**: logo, portada, estética y color de cada oficina y cada banda.
 - **Seguridad:** bloqueo con huella, cara o Windows Hello (*Ajustes → Seguridad*). Al cerrar sesión se borran los datos del dispositivo. Política CSP.

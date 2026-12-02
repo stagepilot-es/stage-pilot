@@ -23,14 +23,14 @@ async def main():
         async def cambiar():
             await pg.click('#demo-cambiar'); await pg.wait_for_selector('.personas')
         await entrar('[data-p="resp@mt.demo"]')
-        await pg.goto(APP + '#/mas'); await pg.wait_for_selector('a[href="#/recursos"]')
+        await pg.goto(APP + '#/mas'); await pg.wait_for_selector('a[href="#/vehiculos"]')
         ok(True, 'Más → Vehículos y material')
-        await pg.click('a[href="#/recursos"]'); await pg.wait_for_selector('.tarjeta.rec')
-        ok(await pg.locator('.tarjeta.rec').count() == 3, 'Lista de 3 vehículos')
+        await pg.click('a[href="#/vehiculos"]'); await pg.wait_for_selector('.tarjeta.rec')
+        ok(await pg.locator('.tarjeta.rec').count() == 4, 'Lista de 4 vehículos (3 de la oficina y 1 de la banda)')
         av = await pg.inner_text('.avisos-rec')
         ok('ITV vence en' in av and 'Seguro caducad' in av, 'Avisa de ITV próxima y seguro caducado')
         await pg.screenshot(path='v28_01_vehiculos.png', full_page=True)
-        await pg.click('#r-tipo [data-t="material"]'); await pg.wait_for_timeout(300)
+        await pg.click('.r-intro a'); await pg.wait_for_timeout(300)
         ok(await pg.locator('.tarjeta.rec').count() == 7, 'Pestaña Material con 7 fichas')
         ok('Valor del inventario' in await pg.inner_text('#vista'), 'Muestra el valor del inventario')
         await pg.fill('#r-texto', 'shure'); await pg.wait_for_timeout(600)
@@ -38,7 +38,7 @@ async def main():
         await pg.fill('#r-texto', ''); await pg.wait_for_timeout(600)
         await pg.screenshot(path='v28_02_material.png', full_page=True)
         # Nuevo vehículo
-        await pg.click('#r-tipo [data-t="vehiculos"]'); await pg.wait_for_timeout(200)
+        await pg.goto(APP + '#/vehiculos'); await pg.wait_for_timeout(300)
         await pg.click('.titulo-fila a.btn.primary'); await pg.wait_for_selector('#f-rec')
         await pg.fill('[name=nombre]', 'Furgoneta pequeña'); await pg.fill('[name=matricula]', '9999 ZZZ'); await pg.fill('[name=plazas]', '6'); await pg.fill('[name=consumo]', '8.1')
         await pg.select_option('[name=propiedad]', 'alquiler'); await pg.fill('[name=proveedor]', 'Rent a Van')
@@ -69,7 +69,7 @@ async def main():
         ok(await pg.input_value('#v-consumo') == '9.8' and await pg.input_value('#v-personas') == '9', 'La calculadora toma consumo y plazas del vehículo')
         # Consulta: ve pero no edita
         await cambiar(); await entrar('[data-p="consulta@mt.demo"]')
-        await pg.goto(APP + '#/recursos'); await pg.wait_for_selector('.tarjeta.rec')
+        await pg.goto(APP + '#/vehiculos'); await pg.wait_for_selector('.tarjeta.rec')
         ok(await pg.locator('.titulo-fila a.btn.primary').count() == 0, 'Consulta ve los recursos sin poder crear')
         r = await pg.evaluate("""async () => { const F = await import('./js/demo/firebase-firestore.js');
             try { await F.setDoc(F.doc({}, 'oficinas', 'o_mt', 'vehiculos', 'x'), {nombre:'x'}); return 'ok'; } catch (e) { return e.code; } }""")
@@ -84,8 +84,8 @@ async def main():
         r = await pg.evaluate("""async () => { const F = await import('./js/demo/firebase-firestore.js');
             try { await F.getDoc(F.doc({}, 'oficinas', 'o_mt', 'material', 'm1')); return 'leido'; } catch (e) { return e.code; } }""")
         ok(r == 'permission-denied', 'La banda no puede leer el inventario de la oficina (reglas)')
-        await pg.goto(APP + '#/recursos'); await pg.wait_for_timeout(500)
-        ok('/recursos' not in pg.url, 'La banda no entra en Vehículos y material')
+        await pg.goto(APP + '#/material'); await pg.wait_for_selector('.tarjeta.rec')
+        ok(await pg.locator('.tarjeta.rec').count() == 1, 'La banda solo ve su material exclusivo')
         # Impresión
         await pg.goto(APP + '#/evento/e1'); await pg.wait_for_selector('[data-acc="imprimir"]')
         await pg.evaluate("window.print = () => {}"); await pg.click('[data-acc="imprimir"]'); await pg.wait_for_timeout(400)

@@ -142,13 +142,13 @@ function capitulos() {
 
   // 5. Vehículos y material
   if (oficina) {
-    p = cap('recursos', 'Vehículos y material', 'La flota y el inventario de la oficina');
-    p('/recursos?t=vehiculos', '#r-tipo', 'Dos bases de datos', '«Vehículos» guarda furgonetas, coches, camiones y remolques. «Material» guarda el inventario: sonido, luces, backline, vídeo, cableado o merchandising.');
-    p('/recursos?t=vehiculos', '.avisos-rec', 'Avisos de ITV y seguro', 'Si la ITV, el seguro o la revisión caducan en menos de 30 días (o ya caducaron), se avisa aquí y en la ficha.');
-    if (edita) p('/recursos?t=vehiculos', '.titulo-fila a.btn.primary', 'Añadir un vehículo', 'Matrícula, plazas, carga, consumo, combustible, si es propio o de alquiler y las fechas de ITV, seguro y revisión.');
-    con(veh, '/recursos?t=vehiculos')(`/recurso/vehiculos/${veh?.id}`, '.rejilla', 'La ficha del vehículo', 'Datos, propiedad y documentación, y en qué fechas está asignado. «Calcular un viaje» abre la calculadora con su consumo y sus plazas.');
-    p('/recursos?t=material', '#r-tipo', 'El inventario de material', 'Cada ficha guarda marca, modelo, número de serie, cantidad, flight case, peso, valor, ubicación y estado (operativo, revisar, averiado, prestado). Abajo ves el valor total del inventario.');
-    p('/recursos?t=material', '#r-csv', 'Exportar', 'Descarga vehículos o material en CSV para Excel, el seguro o un carnet ATA.');
+    p = cap('recursos', 'Vehículos y material', 'Dos bases de datos: de la oficina y de cada banda');
+    p('/vehiculos', '.r-intro', 'Vehículos', 'Furgonetas, coches, camiones y remolques. Tiene su propia entrada en «Más», y «Material» la suya. Cada ficha es de la oficina (la usan todas sus bandas) o de uso exclusivo de una banda: esa solo la ven la banda y la oficina. Los botones de arriba filtran por dueño.');
+    p('/vehiculos', '.avisos-rec', 'Avisos de ITV y seguro', 'Si la ITV, el seguro o la revisión caducan en menos de 30 días (o ya caducaron), se avisa aquí y en la ficha.');
+    if (edita) p('/vehiculos', '.titulo-fila a.btn.primary', 'Añadir un vehículo', 'Primero eliges de quién es: la oficina o «Solo» una banda. Después matrícula, plazas, carga, consumo, combustible, si es propio o de alquiler y las fechas de ITV, seguro y revisión.');
+    con(veh, '/vehiculos')(`/recurso/vehiculos/${veh?.id}`, '.rejilla', 'La ficha del vehículo', 'Datos, de quién es, documentación y en qué fechas está asignado. «Calcular un viaje» abre la calculadora con su consumo y sus plazas.');
+    p('/material', '.r-intro', 'El inventario de material', 'Igual que los vehículos: de la oficina o exclusivo de una banda. Cada ficha guarda marca, modelo, número de serie, cantidad, flight case, peso, valor, ubicación y estado. Arriba ves el valor total. En la hoja de ruta solo se puede elegir lo de la oficina y lo de esa banda.');
+    p('/material', '#r-csv', 'Exportar', 'Descarga vehículos o material en CSV para Excel, el seguro o un carnet ATA. Incluye una columna con el dueño.');
   }
 
   // 6. Viajes
