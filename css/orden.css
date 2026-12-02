@@ -502,3 +502,11 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pm-check { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 2rem; display: grid; place-items: center; }
 .pm-pie { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
 .pm-cargando { text-align: center; padding: 60px 0; color: var(--muted); }
+
+/* Política de privacidad */
+.pagina-legal { margin: 0; background: var(--bg); }
+.legal { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; line-height: 1.6; }
+.legal h1 { margin: 8px 0 4px; }
+.legal h2 { margin-top: 28px; font-size: 1.2rem; }
+.legal ul { padding-left: 1.2em; }
+.legal li { margin: 4px 0; }

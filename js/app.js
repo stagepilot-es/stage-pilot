@@ -216,7 +216,7 @@ function pantalla(contenido) {
       <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
       <div class="laminado-cuerpo">${contenido}</div>
     </div>
-    <p class="ver">v${APP_VERSION} · uso privado</p>
+    <p class="ver">v${APP_VERSION} · uso privado · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>
   </div></div>`);
 }
 function botonEntrar() {

@@ -76,7 +76,7 @@ function pintar(f, cerrado, guardar) {
       ${cerrado ? '' : h`<div class="pm-enviar"><button type="submit" class="btn primary">${f.estado === 'respondido' ? 'Volver a enviar' : 'Enviar datos'}</button>
         <small class="muted">No hace falta rellenarlo todo. Se guarda en este dispositivo mientras escribes.</small></div>`}
     </form>
-    <footer class="pm-pie">Formulario enviado con Stage Pilot · solo se comparte con ${m.nombre || 'la oficina'}</footer>`);
+    <footer class="pm-pie">Formulario enviado con Stage Pilot · solo se comparte con ${m.nombre || 'la oficina'} · <a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></footer>`);
   if (cerrado) return;
   const form = $('#pm-form');
   const recoger = () => {

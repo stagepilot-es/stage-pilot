@@ -129,9 +129,10 @@ export function avisoPrivacidad() {
   return h`<div class="aviso-privacidad">
     <p><strong>Responsable:</strong> la oficina que te ha dado acceso (y el administrador de Stage Pilot). Uso privado, solo para organizar giras y eventos.</p>
     <p><strong>Qué se guarda:</strong> tu nombre y correo de Google, tu rol, y lo que la oficina apunta en hojas de ruta y fichas (contactos, horarios, viajes, habitaciones, dietas). <strong>Las alergias o dietas por motivos de salud son datos especialmente protegidos:</strong> solo se apuntan con permiso de la persona.</p>
-    <p><strong>Quién lo ve:</strong> cada oficina solo lo suyo; cada banda solo su banda; los datos económicos solo la oficina, salvo lo que el responsable decida compartir. Gmail se lee en tu dispositivo, con permiso de solo lectura, y nunca se guarda.</p>
+    <p><strong>Quién lo ve:</strong> cada oficina solo lo suyo; cada banda solo su banda; los datos económicos solo la oficina, salvo lo que el responsable decida compartir. Los DNI solo los ven la oficina y los editores de la banda; la preproducción, solo el responsable y los editores. Gmail se usa en tu dispositivo, solo si lo activas: para leer reservas (no se guardan) y para enviar el formulario a un promotor desde tu cuenta.</p>
     <p><strong>Dónde:</strong> la base de datos está en Google Firebase, en servidores de la Unión Europea, y todo viaja cifrado. El inicio de sesión lo gestiona Google con tu cuenta. La huella o la cara nunca salen de tu dispositivo.</p>
     <p><strong>Tus derechos:</strong> puedes descargar tus datos y darte de baja aquí mismo. Para corregir o borrar datos que haya apuntado una oficina, pídeselo a su responsable.</p>
+    <p><a href="privacidad.html" target="_blank" rel="noopener">Leer la política de privacidad completa</a></p>
   </div>`;
 }
 

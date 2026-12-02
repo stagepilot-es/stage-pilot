@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.23.0 — 02/12/2026 — Política de privacidad y repaso de seguridad
+- **Política de privacidad completa** en `privacidad.html` (RGPD y LOPDGDD, en lenguaje claro): responsables, datos (DNI, salud, promotores), bases legales, quién ve qué, proveedores, plazos, seguridad, derechos y AEPD, cookies y menores.
+- Enlazada desde la pantalla de entrada, desde Más → Ajustes → Privacidad y desde el formulario del promotor.
+- El aviso corto de privacidad ya menciona los DNI, la preproducción y el envío por Gmail.
+- Repaso de seguridad: reglas de la base de datos, escapado de todo lo que se pinta, política de contenidos, clave de la app limitada a sus webs y dominios autorizados. Sin fallos encontrados.
+
 ## v3.22.0 — 02/12/2026 — Formulario del promotor y pestaña Preproducción
 - **Pestaña Preproducción** (solo responsable y editores de la oficina): ocupa el sitio de «Lugares», que pasa a «Más». Lista las fechas próximas con su checklist, el contacto del promotor y en qué punto está su formulario; filtros «Por revisar», «Sin formulario» y «Pasadas». Las bandas y la consulta siguen viendo «Lugares».
 - **Más → Formulario del promotor:** plantilla de la oficina para todos los eventos. En cada dato de la hoja de ruta se elige «No», «Solo ver» o «Pedir»; qué tareas de la preproducción se le preguntan; preguntas propias; texto de bienvenida, asunto y texto del correo, y días de caducidad. **Nunca se incluye nada de dinero.**
