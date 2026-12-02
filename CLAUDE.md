@@ -26,7 +26,8 @@ Dueño y administrador: **Guille** (martinezmartinguillermo@gmail.com). Habla co
 ## Pila técnica
 - JavaScript ES modules sin compilación, HTML/CSS a mano. `index.html` → `js/inicio.js` (clásico) → `js/app.js` (rutas `#/…`).
 - Firebase 10.14.1 desde gstatic: Auth (Google), Firestore (`persistentLocalCache`), Cloud Messaging. Proyecto `stage-pilot-91387` (eur3).
-- Publicada en GitHub Pages: https://martinezmartinguillermo-cmyk.github.io/stage-pilot/ (rama `main`, se despliega sola en ~1 min).
+- Publicada en GitHub Pages con dominio propio: **https://app.stagepilot.es** (archivo `CNAME`; HTTPS forzado). La dirección antigua `…github.io/stage-pilot/` redirige sola. Rama `main`, se despliega sola en ~1 min.
+- Dominio `stagepilot.es` comprado en OVHcloud con stagepilot.produccion@gmail.com (DNS en OVH, renovación **manual** antes del 2/12/2028, sin renovación automática). `stagepilot.es` queda libre para una web pública.
 - `sw.js`: red primero para código propio, caché para el CDN. **Cambia `VERSION` en cada publicación** y añade los archivos nuevos a `BASE`.
 - Versión visible: `APP_VERSION` en `js/config.js` (súbela siempre junto con `sw.js`).
 - CSP en `index.html` (meta). Si se añade un origen externo (iframe, fetch, script), hay que permitirlo ahí.

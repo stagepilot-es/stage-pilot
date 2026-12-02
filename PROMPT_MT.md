@@ -24,7 +24,7 @@ Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
 
 - Frontend: HTML + CSS + JavaScript (módulos ES), sin paso de compilación, para que se pueda editar desde el móvil o con Claude Code.
 - Backend: **Firebase plan Spark (gratis)**: Authentication (inicio de sesión con Google) + Cloud Firestore.
-- Alojamiento: **Firebase Hosting** (recomendado: el inicio de sesión con Google funciona mejor en iPhone/iPad cuando la web está en el mismo dominio que Firebase Auth). Alternativa: GitHub Pages. Código fuente en un repositorio de GitHub.
+- Alojamiento: **Firebase Hosting** (recomendado: el inicio de sesión con Google funciona mejor en iPhone/iPad cuando la web está en el mismo dominio que Firebase Auth). Alternativa: GitHub Pages. Código fuente en un repositorio de GitHub. Hoy está en GitHub Pages con dominio propio: https://app.stagepilot.es (CNAME, HTTPS forzado).
 - No usar Firebase Storage (en proyectos nuevos exige plan de pago). Los documentos se guardan como enlaces (Drive, Dropbox…).
 - Mapas y rutas sin coste: enlaces y mapas incrustados de **Google Maps** (sin clave), geocodificación con Nominatim (OpenStreetMap), cálculo de rutas con OSRM, búsqueda de lugares con Overpass (OpenStreetMap). Opcional: clave de **Google Places API (New)** para resultados de Google (tiene cupo mensual gratuito, pero exige cuenta de facturación en Google Cloud).
 

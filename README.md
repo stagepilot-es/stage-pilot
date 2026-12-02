@@ -88,6 +88,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 ### Opción B: GitHub Pages
 Repositorio → Settings → Pages → rama `main` / raíz. Después, en Firebase → Authentication → **Configuración → Dominios autorizados**, añade tu dominio `….github.io`.
 
+Dirección actual: **https://app.stagepilot.es** (dominio propio, archivo `CNAME` en el repositorio, HTTPS forzado en Settings → Pages).
+
 ## 3. Primer uso
 1. Abre la web → **Entrar con Google** con tu correo de administrador.
 2. **Más → Oficinas y personal → Nueva oficina.** Con el selector de arriba eliges qué oficina estás gestionando.

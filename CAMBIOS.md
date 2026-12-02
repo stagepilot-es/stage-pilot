@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## 02/12/2026 — Dominio propio
+- La app ya está en **https://app.stagepilot.es** con HTTPS. La dirección antigua de GitHub redirige sola a la nueva.
+- Los enlaces del formulario del promotor salen ya con stagepilot.es (no aparece tu nombre de GitHub).
+
 ## v3.26.0 — 02/12/2026 — Enviar desde el Gmail de la oficina
 - Plantilla del formulario del promotor: nuevo campo **«Desde qué correo se envía»**. Los correos a promotores salen desde la cuenta de Gmail de la oficina y no desde la personal de cada uno. El hilo sigue siempre en esa cuenta.
 - El correo antes de enviarse indica desde qué cuenta sale.
