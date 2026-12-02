@@ -546,3 +546,58 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 [data-tema="claro"] .badge.b-banda { color: var(--acento-txt, #8A6A00); }
 [data-tema="claro"] .estrellas { color: #A67600; }
 [data-tema="claro"] .entrada .ver a { color: inherit; text-decoration: underline; }
+
+/* ---------- v3.27: texto sobre la cabecera según su color ---------- */
+.cab, .cab-txt strong, .nav a.activo { color: var(--sobre-cab, #fff); }
+#cab-sub small, .nav a:not(.activo) { color: var(--sobre-cab-2, #9AA3AD); }
+#cab-sub select { color: var(--sobre-cab, #fff); }
+.mv-cab { color: var(--sobre-cab, #fff); }
+.badge.ok { background: color-mix(in srgb, var(--ok) 15%, var(--card)); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--borde)); }
+.badge.aviso { background: color-mix(in srgb, var(--aviso) 14%, var(--card)); color: var(--txt); border-color: color-mix(in srgb, var(--aviso) 45%, var(--borde)); }
+
+/* ---------- v3.27: invitaciones por persona ---------- */
+.inv-personas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.inv-personas li { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 10px; display: grid; gap: 8px; background: var(--card-2); }
+.inv-quien { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.inv-ctrl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.inv-ctrl input, .inv-ctrl select { min-height: var(--campo-h); min-width: 0; }
+@media (max-width: 560px) { .inv-ctrl { grid-template-columns: 1fr 1fr; } .inv-ctrl input { grid-column: 1 / -1; } }
+.inv-otra, .inv-general { margin: 14px 0 4px; }
+.inv-otra summary, .inv-general summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.miembros-perm .campo.inline { display: inline-flex; gap: 6px; align-items: center; margin: 6px 0; }
+.miembros-perm .campo.inline select { min-height: 34px; }
+
+/* ---------- v3.27: ver como otro rol ---------- */
+.como-barra { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + var(--safe-b) + 10px);
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 20px);
+  background: var(--cinta); color: var(--tinta); border-radius: 999px; padding: 6px 8px 6px 16px; box-shadow: 0 6px 22px rgba(0,0,0,.28); font-size: .9rem; }
+.como-barra .btn { background: var(--asfalto); color: var(--sobre-cab, #fff); border-color: transparent; border-radius: 999px; }
+@media (min-width: 900px) { .como-barra { bottom: 16px; } }
+@media print { .como-barra { display: none !important; } }
+
+/* ---------- v3.27: todos los colores de la oficina ---------- */
+.marca-colores { margin: 12px 0; border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 8px 12px 12px; }
+.marca-colores summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.marca-colores h4 { margin: 12px 0 6px; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--txt-2); }
+.mc-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.mc-color { display: flex; align-items: center; gap: 8px; border: 1px dashed var(--borde); border-radius: var(--radio-s); padding: 6px 8px; min-height: 44px; }
+.mc-color.propio { border-style: solid; border-color: var(--acento-txt, var(--borde)); }
+.mc-color input[type=color] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--borde); border-radius: 4px; background: none; flex: none; }
+.mc-color span { flex: 1; font-size: .88rem; }
+.mc-avisos .aviso { margin: 8px 0 0; }
+.cab .rol:not(.rol-admin):not(.rol-responsable):not(.rol-editor) { color: var(--sobre-cab-2, #D5DAE0); border-color: currentColor; }
+
+/* ---------- v3.27: tour party ---------- */
+.tp-lista { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
+.tp-lista li { padding: 6px 0; border-bottom: 1px solid var(--borde); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.tp-opciones { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 6px 12px 10px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.tp-opciones legend { font-size: .85rem; font-weight: 600; padding: 0 4px; }
+.tp-opciones .muted { flex-basis: 100%; margin: 0; }
+.tp-edit h3 { margin: 14px 0 6px; }
+.tp-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; }
+.tp-extras { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
+.tp-extra { display: grid; grid-template-columns: 1.3fr 1.1fr 1fr 1.4fr 1.1fr auto; gap: 6px; align-items: center; }
+.tp-extra input { min-height: var(--campo-h); min-width: 0; }
+@media (max-width: 760px) { .tp-extra { grid-template-columns: 1fr 1fr; border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 8px; } .tp-extra button { justify-self: end; } }
+#fs-party .campo.inline { margin: 0; }
+#fs-party .campo.inline select { min-height: 36px; min-width: 220px; padding-right: 34px; text-overflow: ellipsis; }

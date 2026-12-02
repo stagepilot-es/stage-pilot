@@ -26,7 +26,7 @@ async def main():
         # Editor
         await pg.goto(APP + '#/evento/e1/editar'); await pg.wait_for_selector('#h-orden li')
         n = await pg.locator('#h-orden li').count()
-        ok(n == 23, f'El editor lista los 23 bloques ({n})')
+        ok(n == 24, f'El editor lista los 24 bloques ({n})')
         ok(await pg.locator('#h-orden li.vacio-h').count() > 0, 'Marca los bloques sin datos («no sale»)')
         ok(await pg.locator('#h-orden input[data-ver]:checked').count() == n, 'De serie están todos marcados')
         await pg.uncheck('#h-orden [data-ver="hotel"]')

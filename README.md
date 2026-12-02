@@ -14,7 +14,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
       │     Consulta    → solo ver las bandas y hojas de la oficina (sin finanzas)
       └── Bandas
            ├── Hojas de ruta (+ finanzas, solo para la oficina)
-           └── Miembros (entran con el ENLACE de su banda), con rol:
+           └── Miembros (invitación personal por correo, o el enlace general de la banda), con rol:
                  Lector (por defecto) → solo leer su banda
                  Editor de banda      → además editar la ficha y las hojas de su banda (sin finanzas)
 ```
@@ -22,6 +22,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Cada oficina** solo ve lo suyo. Su responsable añade compañeros y les da rol, siempre dentro de su oficina. No puede tocar otras oficinas: lo impiden las reglas de la base de datos.
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
+- **Invitaciones por correo (v3.27):** la oficina invita a cada compañero (*Mi oficina → Añadir compañero*) y a cada persona de la banda (*ficha de la banda → Invitaciones y miembros*). Sale un correo por persona desde el Gmail de la oficina. El acceso queda preparado con su rol y unido a su nombre; la persona entra con la cuenta de Google de **ese mismo correo** (con otra no ve nada). La oficina ve si ya ha entrado.
+- **Ver como cada rol (solo administrador):** *Oficinas y personal → Ver la app como cada rol* crea 5 perfiles de prueba (`prueba.*@simulacion.invalid`) en una banda y su oficina y deja ver la app con los permisos de cada uno. Se borran con su botón.
 
 ## Qué incluye (v3.16.0)
 - **Hoja de ruta impresa con la imagen de la oficina** (cabecera con logo, colores y tipografía de su estética), resumen de horas y más aire entre bloques.

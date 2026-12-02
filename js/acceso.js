@@ -33,7 +33,7 @@ export function pantallaSinAcceso(pantalla, solInicial) {
         ${rechazada
           ? h`<div class="aviso">El administrador no ha aprobado la oficina <strong>${sol.oficina}</strong>.${sol.motivo ? h` Motivo: ${sol.motivo}` : ''} Puedes corregirla y enviarla otra vez.</div>`
           : editando ? '' : h`<div class="aviso">La cuenta <strong>${state.email}</strong> todavía no está en ninguna banda ni oficina.
-            <br>¿Tocas en una banda? Abre el enlace de invitación que te ha mandado tu oficina.</div>`}
+            <br>¿Te han invitado por correo? Entra con la cuenta de Google de <strong>ese mismo correo</strong> («Usar otra cuenta»). ¿Tocas en una banda y te han pasado un enlace? Ábrelo.</div>`}
         ${formulario(sol)}`;
     }
     pantalla(h`${cuerpo}<button class="btn ghost" id="btn-otra" type="button">Usar otra cuenta</button>`);

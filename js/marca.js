@@ -35,8 +35,50 @@ function mezcla(a, b, t) {
 export function resolver(m = {}) {
   const e = ESTETICAS[m.estetica] || ESTETICAS.gira;
   const acento = hex(m.acento) || e.acento;
-  return { estetica: ESTETICAS[m.estetica] ? m.estetica : 'gira', cab: e.cab, cab2: e.cab2, acento, titulos: TITULOS[m.titulos] ? m.titulos : 'cartel' };
+  const c = m.colores || {};
+  return { estetica: ESTETICAS[m.estetica] ? m.estetica : 'gira', cab: hex(c.cab) || e.cab, cab2: hex(c.cab2) || hex(c.cab) && mezcla(hex(c.cab), tintaSobre(hex(c.cab)), 0.08) || e.cab2, acento, titulos: TITULOS[m.titulos] ? m.titulos : 'cartel' };
 }
+// Colores de la app que se pueden cambiar (claro y oscuro por separado). Vacío = el de serie.
+export const COLORES_TEMA = { fondo: 'Fondo', tarjeta: 'Tarjetas y cajas', borde: 'Bordes', texto: 'Texto', texto2: 'Texto secundario', enlace: 'Enlaces' };
+export const COLORES_CAB = { cab: 'Cabecera y menú', cab2: 'Desplegables y barra secundaria' };
+// Contraste entre dos colores (1 a 21). Para leer bien hace falta 4,5 o más.
+function lum(x) { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(x.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
+export function contraste(a, b) { if (!hex(a) || !hex(b)) return 21; const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+const SERIE = { claro: { fondo: '#E6E9EC', tarjeta: '#FFFFFF', borde: '#CBD2D9', texto: '#24282D', texto2: '#56606B', enlace: '#1E5FA8' },
+  oscuro: { fondo: '#1B1E22', tarjeta: '#262A30', borde: '#3A4048', texto: '#ECEEF0', texto2: '#A9B2BB', enlace: '#8EC1FF' } };
+export const serie = (modo) => SERIE[modo];
+// Reglas CSS de los colores propios de un modo (solo lo que se ha cambiado)
+export const colorModo = (modo, c = {}) => ({ ...SERIE[modo], ...Object.fromEntries(Object.keys(COLORES_TEMA).filter((k) => hex(c[k])).map((k) => [k, hex(c[k])])) });
+export function varsModo(modo, c = {}) {
+  const v = Object.fromEntries(Object.keys(COLORES_TEMA).map((k) => [k, hex(c[k])]));
+  const b = colorModo(modo, c), out = {};
+  if (v.fondo) Object.assign(out, { '--bg': b.fondo, '--bg-2': mezcla(b.fondo, b.texto, 0.05) });
+  if (v.tarjeta) Object.assign(out, { '--card': b.tarjeta, '--card-2': mezcla(b.tarjeta, b.fondo, 0.5) });
+  if (v.borde) out['--borde'] = b.borde;
+  if (v.texto) out['--txt'] = b.texto;
+  if (v.texto2 || v.texto) Object.assign(out, { '--txt-2': b.texto2, '--txt-3': mezcla(b.texto2, b.tarjeta, 0.3) });
+  if (v.enlace) out['--enlace'] = b.enlace;
+  return out;
+}
+function cssModo(modo, c = {}) {
+  const o = varsModo(modo, c);
+  return Object.keys(o).length ? `[data-tema="${modo}"]{${Object.entries(o).map(([k, x]) => `${k}:${x}`).join(';')}}` : '';
+}
+// Avisos de colores que se leen mal
+export function avisosContraste(m = {}) {
+  const out = [], r = resolver(m);
+  if (contraste(r.cab, tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c') < 4.5) out.push('La cabecera queda con poco contraste para el texto.');
+  for (const modo of ['claro', 'oscuro']) {
+    const b = colorModo(modo, m.colores?.[modo]), t = modo === 'claro' ? 'Modo claro' : 'Modo oscuro';
+    const mal = (x, y) => contraste(x, y) < 4.5;
+    if (mal(b.texto, b.tarjeta)) out.push(`${t}: el texto se lee mal sobre las tarjetas (${contraste(b.texto, b.tarjeta).toFixed(1).replace('.', ',')}; mínimo 4,5).`);
+    if (mal(b.texto, b.fondo)) out.push(`${t}: el texto se lee mal sobre el fondo (${contraste(b.texto, b.fondo).toFixed(1).replace('.', ',')}).`);
+    if (contraste(b.texto2, b.tarjeta) < 3) out.push(`${t}: el texto secundario apenas se ve.`);
+    if (mal(b.enlace, b.tarjeta)) out.push(`${t}: los enlaces se leen mal sobre las tarjetas.`);
+  }
+  return out;
+}
+export const cssColores = (m = {}) => cssModo('claro', m.colores?.claro) + cssModo('oscuro', m.colores?.oscuro);
 // Variables CSS de una marca (se aplican a toda la app o solo a una ficha)
 export function variables(m) {
   const r = resolver(m);
@@ -45,19 +87,25 @@ export function variables(m) {
     '--tinta': tintaSobre(r.acento),
     // texto en color de acento: oscurecido sobre fondo claro, tal cual sobre fondo oscuro
     '--acento-claro': tintaSobre(r.acento) === '#ffffff' ? r.acento : mezcla(r.acento, '#000000', 0.45),
-    '--acento-oscuro': tintaSobre(r.acento) === '#ffffff' ? mezcla(r.acento, '#ffffff', 0.45) : r.acento
+    '--acento-oscuro': tintaSobre(r.acento) === '#ffffff' ? mezcla(r.acento, '#ffffff', 0.45) : r.acento,
+    // texto sobre la cabecera (blanco o casi negro según lo clara que sea)
+    '--sobre-cab': tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c',
+    '--sobre-cab-2': mezcla(tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c', r.cab, 0.35)
   };
 }
 export const estiloInline = (m) => Object.entries(variables(m)).map(([k, v]) => `${k}:${v}`).join(';');
 
 let aplicada = '';
 export function aplicarGlobal(m, logo) {
-  const clave = JSON.stringify([resolver(m), logo || '']);
+  const clave = JSON.stringify([resolver(m), m?.colores || null, logo || '']);
   if (clave === aplicada) return;
   aplicada = clave;
   const root = document.documentElement;
   Object.entries(variables(m)).forEach(([k, v]) => root.style.setProperty(k, v));
   root.classList.toggle('titulos-sobrios', resolver(m).titulos === 'sobria');
+  let st = document.getElementById('marca-colores');
+  if (!st) { st = document.createElement('style'); st.id = 'marca-colores'; document.head.appendChild(st); }
+  st.textContent = cssColores(m || {});
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', resolver(m).cab);
 }
 
@@ -101,7 +149,23 @@ export async function comprimirImagen(file, tipo = 'logo', { aviso } = {}) {
 
 // ---------- Editor reutilizable (oficina y banda) ----------
 // Devuelve el HTML; activarEditor() engancha los eventos y getValor() devuelve lo elegido
-export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética' }) {
+const valCol = (marca, clave) => { const [a, b] = clave.split('.'); return hex(b ? marca.colores?.[a]?.[b] : marca.colores?.[a]) || ''; };
+function filaColor(marca, clave, txt, defecto) {
+  const v = valCol(marca, clave);
+  return h`<label class="mc-color ${v ? 'propio' : ''}"><input type="color" data-col="${clave}" value="${v || defecto}"><span>${txt}</span>
+    <button type="button" class="ico-btn" data-col-reset="${clave}" aria-label="Volver al color de serie" title="Color de serie" ${v ? '' : 'hidden'}>↺</button></label>`;
+}
+function editorColores(marca) {
+  const r = resolver(marca);
+  return h`<details class="marca-colores" id="mc-colores" ${marca.colores ? 'open' : ''}><summary>Todos los colores</summary>
+    <p class="muted mini">Cambia cualquier color de la app. Lo que no toques sigue con su color de serie (↺ lo devuelve).</p>
+    <h4>Cabecera</h4><div class="mc-fila">${Object.entries(COLORES_CAB).map(([k, t]) => filaColor(marca, k, t, k === 'cab' ? r.cab : r.cab2))}</div>
+    ${['claro', 'oscuro'].map((modo) => h`<h4>${modo === 'claro' ? 'Modo claro' : 'Modo oscuro'}</h4>
+      <div class="mc-fila">${Object.entries(COLORES_TEMA).map(([k, t]) => filaColor(marca, `${modo}.${k}`, t, SERIE[modo][k]))}</div>`)}
+    <div class="mc-avisos" aria-live="polite"></div>
+    <button type="button" class="btn sm ghost" data-col-todo>Volver todos los colores a los de serie</button></details>`;
+}
+export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética', colores = false }) {
   const r = resolver(marca);
   return h`<fieldset class="editor-marca" id="${id}"><legend>${titulo}</legend>
     <div class="marca-imgs">
@@ -123,6 +187,7 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
       <label class="campo"><span>Color de acento</span><span class="con-btn"><input type="color" data-acento value="${r.acento}"><button class="btn sm ghost" type="button" data-acento-reset>Original</button></span></label>
       <label class="campo"><span>Títulos</span><select data-titulos>${Object.entries(TITULOS).map(([k, t]) => h`<option value="${k}" ${r.titulos === k ? 'selected' : ''}>${t}</option>`)}</select></label>
     </div>
+    ${colores ? editorColores(marca) : ''}
     <div class="marca-vista" aria-hidden="true"><div class="mv-cab"><span class="mv-logo"></span><strong>Así se verá</strong></div><div class="mv-cuerpo"><span class="mv-btn">Botón principal</span><span class="mv-cinta">Etiqueta</span></div></div>
     <p class="muted mini">Las imágenes se reducen en tu dispositivo antes de guardarse (logo hasta 256 px, portada hasta 1200 px).</p>
   </fieldset>`;
@@ -131,9 +196,25 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
 export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}) {
   const v = { marca: { ...resolver(marca), acento: hex(marca.acento) || '' }, logo: imgSrc(logo), portada: imgSrc(portada) };
   if (!marca.acento) v.marca.acento = '';
+  const conColores = !!raiz.querySelector('#mc-colores');
+  v.marca.colores = JSON.parse(JSON.stringify(marca.colores || {}));
+  const limpiarColores = () => {
+    const c = v.marca.colores, out = {};
+    for (const k of Object.keys(COLORES_CAB)) if (hex(c[k])) out[k] = c[k];
+    for (const modo of ['claro', 'oscuro']) { const x = Object.fromEntries(Object.keys(COLORES_TEMA).filter((k) => hex(c[modo]?.[k])).map((k) => [k, c[modo][k]])); if (Object.keys(x).length) out[modo] = x; }
+    return out;
+  };
+  const avisos = () => {
+    const box = raiz.querySelector('.mc-avisos'); if (!box) return;
+    box.textContent = '';
+    for (const t of avisosContraste({ ...v.marca, colores: limpiarColores() })) { const p = document.createElement('p'); p.className = 'aviso mini'; p.textContent = '⚠️ ' + t; box.appendChild(p); }
+  };
   const vista = (cambio = true) => {
     if (cambio) raiz.dataset.cambiado = '1';
-    raiz.querySelector('.marca-vista').setAttribute('style', estiloInline(v.marca));
+    const mc = { ...v.marca, colores: limpiarColores() };
+    const modo = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro';
+    raiz.querySelector('.marca-vista').setAttribute('style', estiloInline(mc) + ';' + Object.entries(varsModo(modo, mc.colores[modo])).map(([k, x]) => `${k}:${x}`).join(';'));
+    if (conColores) avisos();
     const ml = raiz.querySelector('.mv-logo');
     ml.innerHTML = ''; if (v.logo) { const i = document.createElement('img'); i.src = v.logo; i.alt = ''; ml.appendChild(i); } else ml.innerHTML = String(SIMBOLO.s ?? SIMBOLO);
     raiz.querySelector('.marca-vista').classList.toggle('titulos-sobrios', v.marca.titulos === 'sobria');
@@ -152,12 +233,28 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
       v.marca.estetica = es.dataset.estetica; v.marca.acento = '';
       raiz.querySelectorAll('[data-estetica]').forEach((b) => { b.classList.toggle('on', b === es); b.setAttribute('aria-checked', b === es ? 'true' : 'false'); });
       raiz.querySelector('[data-acento]').value = ESTETICAS[v.marca.estetica].acento;
+      if (conColores) { ponerColor('cab', ''); ponerColor('cab2', ''); }
       vista(); return;
     }
+    const rc = e.target.closest('[data-col-reset]');
+    if (rc) { ponerColor(rc.dataset.colReset, ''); return; }
+    if (e.target.closest('[data-col-todo]')) { raiz.querySelectorAll('[data-col]').forEach((i) => ponerColor(i.dataset.col, '')); return; }
     if (e.target.closest('[data-acento-reset]')) { v.marca.acento = ''; raiz.querySelector('[data-acento]').value = ESTETICAS[v.marca.estetica].acento; vista(); return; }
     const q = e.target.closest('[data-quitar]');
     if (q) { v[q.dataset.quitar] = ''; pintarImg(q.dataset.quitar); }
   });
+  // Un color propio (valor) o de serie ('')
+  function ponerColor(clave, valor) {
+    const [a, b] = clave.split('.'), c = v.marca.colores;
+    if (b) { c[a] = c[a] || {}; if (valor) c[a][b] = valor; else delete c[a][b]; } else if (valor) c[a] = valor; else delete c[a];
+    const inp = raiz.querySelector(`[data-col="${clave}"]`), lab = inp?.closest('.mc-color');
+    if (inp && !valor) { const r = resolver({ ...v.marca, colores: limpiarColores() }); inp.value = b ? SERIE[a][b] : (a === 'cab' ? ESTETICAS[v.marca.estetica].cab : r.cab2); }
+    if (lab) { lab.classList.toggle('propio', !!valor); lab.querySelector('[data-col-reset]').hidden = !valor; }
+    const i2 = raiz.querySelector('[data-col="cab2"]');
+    if (a === 'cab' && i2 && !hex(c.cab2)) i2.value = resolver({ ...v.marca, colores: limpiarColores() }).cab2;
+    vista();
+  }
+  raiz.querySelectorAll('[data-col]').forEach((inp) => inp.addEventListener('input', () => ponerColor(inp.dataset.col, inp.value)));
   raiz.querySelector('[data-acento]').addEventListener('input', (e) => { v.marca.acento = e.target.value; vista(); });
   raiz.querySelector('[data-titulos]').addEventListener('change', (e) => { v.marca.titulos = e.target.value; vista(); });
   raiz.querySelectorAll('[data-subir]').forEach((inp) => inp.addEventListener('change', async () => {
@@ -167,7 +264,7 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     catch (er) { const { toast } = await import('./util.js'); toast(er.message, 'error'); }
   }));
   vista(false);
-  return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos }, logo: v.logo, portada: v.portada });
+  return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos, ...(conColores ? { colores: limpiarColores() } : marca.colores ? { colores: marca.colores } : {}) }, logo: v.logo, portada: v.portada });
 }
 
 // Cabecera grande de la oficina activa (Bandas y Hojas de ruta): portada, logo y nombre

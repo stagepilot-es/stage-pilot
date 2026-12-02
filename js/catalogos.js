@@ -82,6 +82,10 @@ export const LISTAS = {
     { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' },
     { k: 'email', label: 'Email', type: 'email', w: 'md' }, { k: 'emergencia', label: 'Contacto de emergencia (nombre y teléfono)', w: 'md' }
   ],
+  party: [
+    { k: 'nombre', label: 'Nombre', w: 'md' }, { k: 'funcion', label: 'Función', w: 'sm' },
+    { k: 'telefono', label: 'Teléfono', type: 'tel', w: 'sm' }, { k: 'email', label: 'Email', type: 'email', w: 'md' }, { k: 'dieta', label: 'Dieta / alergias', w: 'md' }
+  ],
   rooming: [
     { k: 'tipo', label: 'Habitación', type: 'select', opts: { '': '—', individual: 'Individual', doble: 'Doble (cama grande)', twin: 'Twin (dos camas)', triple: 'Triple', otra: 'Otra' }, w: 'sm' },
     { k: 'ocupantes', label: 'Ocupantes', w: 'lg' }, { k: 'notas', label: 'Notas (planta baja, cuna, alergias…)', w: 'md' }

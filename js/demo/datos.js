@@ -25,10 +25,10 @@ export function semilla() {
       logo: LOGO_ACOPLES, portada: PORTADA_ACOPLES, marca: { estetica: 'directo', acento: '#ff5a1f', titulos: 'cartel' },
       contacto: 'Tour manager: Pedro · 622 333 444',
       miembros: [
-        { nombre: 'Ana', funcion: 'Voz', telefono: '600 111 001', dieta: 'Vegetariana' },
-        { nombre: 'Luis', funcion: 'Batería', telefono: '600 111 002', dieta: '' },
-        { nombre: 'Rober', funcion: 'Guitarra', telefono: '600 111 003', dieta: 'Sin gluten' },
-        { nombre: 'Guille', funcion: 'Técnico de sonido', telefono: '600 111 004', dieta: '' }
+        { id: 'mana0001', nombre: 'Ana', funcion: 'Voz', telefono: '600 111 001', dieta: 'Vegetariana' },
+        { id: 'mluis001', nombre: 'Luis', funcion: 'Batería', telefono: '600 111 002', dieta: '' },
+        { id: 'mrober01', nombre: 'Rober', funcion: 'Guitarra', telefono: '600 111 003', dieta: 'Sin gluten' },
+        { id: 'mguille1', nombre: 'Guille', funcion: 'Técnico de sonido', telefono: '600 111 004', dieta: '' }
       ],
       rider: '16 canales. Batería microfoneada completa. 4 monitores de cuña + IEM para voz.',
       hospitality: 'Agua, fruta, 2 cajas de cerveza, cena caliente para 6.',

@@ -5,6 +5,8 @@ import { leerFinanzas } from '../db.js';
 import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
+import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
+import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
@@ -41,6 +43,7 @@ export function vista(_, __, main) {
       <div class="fila-btn"><button class="btn primary" type="button" id="b-nueva">${ico('mas1')}<span>Nueva oficina</span></button>
       <a class="btn" href="#/usuarios">${ico('usuarios')}<span>Todos los usuarios y roles</span></a></div>
     </section>
+    ${bloquePerfiles()}
     <section class="caja simulacion" id="simulacion"><h2>Simulación</h2>
       <p class="mini">Rellena la app con oficinas, bandas, hojas de ruta, finanzas, vehículos y material de ejemplo para probarla como si estuviera en uso. <strong>Solo la ves tú:</strong> las personas de la simulación usan correos inventados con los que nadie puede entrar. Las oficinas empiezan por «SIM ·».</p>
       ${haySimulacion() ? h`<p><strong>${oficinas.filter((o) => o.simulacion).length} oficinas de simulación</strong> activas.</p>
@@ -57,8 +60,9 @@ export function vista(_, __, main) {
         ${!state.esSuper ? h`<p>Tu rol: <span class="rol rol-${miRol}">${ROLES_OFICINA[miRol] || ''}</span></p>` : ''}
         <ul class="contactos" id="staff">
           ${adminEmails().map((m) => h`<li><strong>${m}</strong> <span class="rol rol-admin">Administrador</span></li>`)}
-          ${staff.map((s) => h`<li><strong>${s.nombre || s.id}</strong> <span class="muted">${s.id}</span>
+          ${staff.map((s) => h`<li><strong>${s.nombre || s.id}</strong> <span class="muted">${s.id}</span>${estadoStaff(s) ? h` <span class="badge">${estadoStaff(s)}</span>` : ''}
             ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${s.rol === k ? 'selected' : ''}>${t}</option>`)}</select>
+              ${s.id !== state.email ? h`<button class="btn sm" type="button" data-invitar-staff="${s.id}">${s.invitadoEn ? 'Reenviar invitación' : 'Enviar invitación'}</button>` : ''}
               ${s.id !== state.email ? h`<button class="btn sm danger" type="button" data-quitar="${s.id}">Quitar</button>` : ''}</div>`
               : h` <span class="rol">${ROLES_OFICINA[s.rol] || s.rol}</span>`}</li>`)}
         </ul>
@@ -66,7 +70,9 @@ export function vista(_, __, main) {
           <label class="campo"><span>Correo de Google</span><input name="email" type="email" inputmode="email" autocomplete="off"></label>
           <label class="campo"><span>Nombre</span><input name="nombre" autocomplete="off"></label>
           <label class="campo"><span>Rol</span><select name="rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${k === (staff.length ? 'editor' : 'responsable') ? 'selected' : ''}>${t}</option>`)}</select></label>
-        </div><button class="btn sm primary" type="submit">${ico('mas1')} Añadir a la oficina</button></form>` : h`<p class="muted mini">Solo el responsable de la oficina o el administrador pueden añadir compañeros y cambiar roles.</p>`}
+        </div><label class="chk"><input type="checkbox" name="invitar" checked> Mandarle la invitación por correo</label>
+        <p class="muted mini">Entrará con su cuenta de Google de ese correo y verá la oficina con su rol. Con otro correo no tendrá acceso.</p>
+        <button class="btn sm primary" type="submit">${ico('mas1')} Añadir a la oficina</button></form>` : h`<p class="muted mini">Solo el responsable de la oficina o el administrador pueden añadir compañeros y cambiar roles.</p>`}
         <ul class="simple mini muted">${Object.entries(DESC_ROLES).map(([k, d]) => h`<li><strong>${ROLES_OFICINA[k]}:</strong> ${d}</li>`)}</ul>
       </section>
       <section class="caja"><h2>Datos de la oficina</h2>
@@ -82,7 +88,7 @@ export function vista(_, __, main) {
     </div>
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
-      ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética' })}
+      ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética', colores: true })}
       <button class="btn primary sm" type="button" id="b-guardar-marca">${ico('guardar')} Guardar imagen y estética</button>
     </section>` : ''}
     ${resp ? h`<section class="caja" id="impresion-of"><h2>Hoja impresa</h2>
@@ -134,6 +140,14 @@ export function vista(_, __, main) {
       try { await quitarStaff(of.id, q.dataset.quitar); toast('Quitado'); setTimeout(() => vista(_, __, main), 300); } catch (er) { toast(er.message, 'error'); }
     }
   };
+  montarPerfiles();
+  $('#staff')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
+    const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;
+    b.disabled = true;
+    try { if (await enviarInvitacionStaff(of, persona)) { toast('Invitación enviada'); setTimeout(() => vista(_, __, main), 300); } }
+    catch (er) { toast(er.message, 'error'); } finally { b.disabled = false; }
+  });
   $('#staff')?.addEventListener('change', async (e) => {
     const s = e.target.closest('[data-rol]'); if (!s) return;
     if (s.dataset.rol === state.email && s.value !== 'responsable' && !state.esSuper &&
@@ -192,8 +206,12 @@ export function vista(_, __, main) {
     const f = ev.target, email = f.elements.email.value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Correo no válido', 'error');
     if (adminEmails().map((x) => x.toLowerCase()).includes(email)) return toast('Ese correo es el administrador: ya tiene acceso a todo', 'error');
-    try { await añadirStaff(of.id, email, f.elements.nombre.value.trim(), f.elements.rol.value); toast(`Añadido a ${of.nombre} como ${ROLES_OFICINA[f.elements.rol.value]}`); setTimeout(() => vista(_, __, main), 300); }
-    catch (er) { toast(er.message, 'error'); }
+    const persona = { id: email, nombre: f.elements.nombre.value.trim(), rol: f.elements.rol.value };
+    try {
+      await añadirStaff(of.id, email, persona.nombre, persona.rol); toast(`Añadido a ${of.nombre} como ${ROLES_OFICINA[persona.rol]}`);
+      if (f.elements.invitar.checked) await enviarInvitacionStaff(of, persona).then((ok) => ok && toast('Invitación enviada'));
+      setTimeout(() => vista(_, __, main), 300);
+    } catch (er) { toast(er.message, 'error'); }
   });
   $('#b-copia')?.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); b.disabled = true;

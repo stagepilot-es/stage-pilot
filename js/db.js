@@ -75,6 +75,37 @@ export const state = {
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
 };
+// ---------- «Ver como» (solo el administrador, para probar la app con cada rol) ----------
+// Mientras está activo, los permisos de la interfaz son los del perfil elegido. Lo que se guarda
+// sigue yendo con la cuenta del administrador.
+const real = { esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [] };
+let simCache = null;
+function simulado(k) {
+  const c = state.como;
+  if (!simCache || simCache.c !== c) {
+    const of = c.tipo === 'oficina', ba = c.tipo === 'banda';
+    simCache = { c, esSuper: false, staffDe: of ? [c.oid] : [], rolIdx: of ? { [c.oid]: c.rol } : {}, rolBanda: ba ? { [c.gid]: c.rol } : {},
+      permBanda: ba ? { [c.gid]: { rol: c.rol, permisos: c.permisos || {} } } : {}, bandasLector: ba ? [`${c.oid}/${c.gid}`] : [] };
+  }
+  return simCache[k];
+}
+state.como = null;
+for (const k of Object.keys(real)) {
+  delete state[k];
+  Object.defineProperty(state, k, { enumerable: true, configurable: true, get: () => (state.como ? simulado(k) : real[k]), set: (v) => { real[k] = v; } });
+}
+Object.defineProperty(state, 'esAdmin', { enumerable: false, get: () => real.esSuper });
+const COMO = 'sp.como';
+export function verComo(c) {
+  if (!real.esSuper) return;
+  try { if (c) sessionStorage.setItem(COMO, JSON.stringify(c)); else sessionStorage.removeItem(COMO); } catch { /* sin almacenamiento */ }
+  if (c) store.set('vistaAntesDeComo', state.vista); else if (store.get('vistaAntesDeComo', '')) store.set('vista', store.get('vistaAntesDeComo', ''));
+  location.reload();
+}
+function comoGuardado() {
+  try { const c = JSON.parse(sessionStorage.getItem(COMO) || 'null'); return c && ['oficina', 'banda'].includes(c.tipo) && c.oid ? c : null; } catch { return null; }
+}
+
 const eventosPor = {};     // gid -> [eventos]
 const listeners = new Set();
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
@@ -84,6 +115,7 @@ function emit(qué) { listeners.forEach((fn) => fn(qué)); }
 export const ROLES_OFICINA = { responsable: 'Responsable', editor: 'Editor', consulta: 'Consulta' };
 export const ROLES_BANDA = { lector: 'Lector', editor: 'Editor de banda' };
 export function rolOficina(oid) {
+  if (state.como) return state.como.tipo === 'oficina' && state.como.oid === oid ? state.como.rol : null;
   if (state.esSuper) return 'admin';
   const yo = (state.staff[oid] || []).find((s) => s.id === state.email);
   return yo?.rol || state.rolIdx[oid] || null;
@@ -122,7 +154,7 @@ export function eventosVisibles() {
 }
 export const oficinaActiva = () => (enVistaLector() ? null : state.oficinas[state.vista] || null);
 export function opcionesVista() {
-  const op = Object.values(state.oficinas).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')).map((o) => [o.id, o.nombre || 'Oficina']);
+  const op = Object.values(state.oficinas).filter((o) => veOficina(o.id)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '')).map((o) => [o.id, o.nombre || 'Oficina']);
   const soloLector = state.bandasLector.some((k) => !esStaffDe(k.split('/')[0]));
   if (soloLector) op.push(['__lector', 'Mis bandas']);
   return op;
@@ -270,17 +302,23 @@ export function iniciar(onAuth) {
         borrarInvitacion();
       }
       // 2) Índices de acceso
-      const [si, ui] = await Promise.all([
+      const [si, ui, bi] = await Promise.all([
         F.getDocs(F.query(F.collection(db, 'staffIdx'), F.where('email', '==', state.email))).catch((e) => { console.warn(e); return { docs: [] }; }),
-        F.getDoc(F.doc(db, 'usuarios', state.email)).catch(() => null)
+        F.getDoc(F.doc(db, 'usuarios', state.email)).catch(() => null),
+        F.getDocs(F.query(F.collection(db, 'bandasIdx'), F.where('email', '==', state.email))).catch(() => ({ docs: [] }))
       ]);
       si.docs.forEach((d) => { const x = d.data(); if (x.oficina) { state.staffDe.push(x.oficina); state.rolIdx[x.oficina] = x.rol; } });
       state.bandasLector = ui?.exists() ? (ui.data().bandas || []) : [];
+      // Bandas a las que le ha invitado la oficina por correo (ya tiene su rol puesto)
+      bi.docs.forEach((d) => { const x = d.data(), k = `${x.oficina}/${x.grupo}`; if (x.oficina && x.grupo && !state.bandasLector.includes(k)) state.bandasLector.push(k); });
       if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', await miSolicitud());
       // 3) Oficina activa
       const guardada = store.get('vista', '');
       state.vista = unida ? '__lector' : guardada;
       suscribir();
+      // «Ver como» de una sesión anterior (solo el administrador; se quita al cerrar la pestaña)
+      const como = state.esSuper ? comoGuardado() : null;
+      if (como) { state.como = como; state.vista = como.tipo === 'oficina' ? como.oid : '__lector'; }
       onAuth('dentro', unida);
     } catch (e) {
       console.error(e);
@@ -367,6 +405,8 @@ function suscribir() {
     sub('r:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid, 'lectores', state.email), (s) => {
       state.rolBanda[gid] = s.exists() ? (s.data().rol || 'lector') : null;
       if (s.exists()) state.permBanda[gid] = { rol: s.data().rol || 'lector', permisos: s.data().permisos || {} }; else delete state.permBanda[gid];
+      // Primera vez que entra tras una invitación: queda anotado para que la oficina lo vea
+      if (s.exists() && !s.data().entroEn && !state.como) F.updateDoc(s.ref, { entroEn: F.serverTimestamp() }).catch(() => {});
       emit('roles');
     }, () => {}));
     sub('g:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid), (s) => {
@@ -664,14 +704,43 @@ export async function guardarPermisosMiembro(g, email, permisos, rol) {
   registrar(g.oficinaId, 'permisos-miembro', `${email} en ${g.nombre}: ${txt}`);
 }
 export async function quitarMiembro(g, email) {
-  await escribir(F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)));
+  await escribir(Promise.all([F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)), F.deleteDoc(refBandaIdx(email, g)).catch(() => {})]));
   registrar(g.oficinaId, 'quitar-miembro', `${email} ya no está en ${g.nombre}`);
 }
 export async function salirDeBanda(g) {
   await escribir(Promise.all([
     F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', state.email)),
-    F.setDoc(F.doc(db, 'usuarios', state.email), { bandas: F.arrayRemove(`${g.oficinaId}/${g.id}`) }, { merge: true })
+    F.setDoc(F.doc(db, 'usuarios', state.email), { bandas: F.arrayRemove(`${g.oficinaId}/${g.id}`) }, { merge: true }),
+    F.deleteDoc(refBandaIdx(state.email, g)).catch(() => {})
   ]));
+}
+
+// ---------- Invitaciones personales por correo ----------
+// La oficina deja preparado el acceso con el rol y los permisos; la persona solo tiene que entrar
+// con su cuenta de Google de ESE correo. Si entra con otro correo, no ve nada.
+const refBandaIdx = (email, g) => F.doc(db, 'bandasIdx', `${email}__${g.oficinaId}__${g.id}`);
+export const urlApp = () => location.href.split('#')[0].split('?')[0];
+export async function invitarMiembro(g, { email, nombre = '', miembroId = '', rol = 'lector', permisos = null }) {
+  if (!editaOf(g.oficinaId)) throw new Error('No tienes permiso');
+  email = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Correo no válido');
+  rol = rol === 'editor' ? 'editor' : 'lector';
+  const pm = Object.fromEntries(Object.keys(PERMISOS_BANDA).map((k) => [k, !!(permisos || permisosPorRol(rol))[k]]));
+  const datos = { email, nombre: String(nombre).slice(0, 120), rol, permisos: pm, invitadoEn: F.serverTimestamp(), invitadoPor: state.email, ...firma() };
+  if (miembroId) datos.miembroId = String(miembroId).slice(0, 40);
+  await escribir(Promise.all([
+    F.setDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), datos, { merge: true }),
+    F.setDoc(refBandaIdx(email, g), { email, oficina: g.oficinaId, grupo: g.id, ...firma() })
+  ]));
+  registrar(g.oficinaId, 'invitar-miembro', `${email} invitado a ${g.nombre} como ${ROLES_BANDA[rol]}`);
+}
+// Une una cuenta con su nombre en «Componentes y equipo» de la banda
+export async function vincularMiembro(g, email, miembroId) {
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { email, miembroId: String(miembroId || '').slice(0, 40), ...firma() }));
+}
+export async function marcarInvitadoStaff(oid, email) {
+  const s = (state.staff[oid] || []).find((x) => x.id === email);
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', oid, 'staff', email), { email, rol: s?.rol || 'editor', invitadoEn: F.serverTimestamp(), invitadoPor: state.email, ...firma() }));
 }
 
 // ---------- Solicitudes de oficina nueva ----------

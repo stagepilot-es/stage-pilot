@@ -26,7 +26,7 @@ import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
-import { gruposVisibles, leerEspacio } from './db.js';
+import { gruposVisibles, leerEspacio, verComo } from './db.js';
 import { iniciarAvisos } from './avisos.js';
 
 // ---------- Tema ----------
@@ -104,7 +104,7 @@ function puedeRepintarFormulario(path) {
   if (v.querySelector('[data-cambiado]')) return false; // imagen o estética elegida sin guardar
   if (/^\/(oficina|usuarios)$/.test(path)) {
     const enUso = v.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-    const escrito = [...v.querySelectorAll('input, textarea')].some((i) => !['search', 'color', 'file'].includes(i.type) && !i.closest('.editor-marca') && i.value !== i.defaultValue);
+    const escrito = [...v.querySelectorAll('input, textarea')].some((i) => !['search', 'color', 'file', 'checkbox', 'radio'].includes(i.type) && !i.closest('.editor-marca') && i.value !== i.defaultValue);
     return !enUso && !escrito;
   }
   return false;
@@ -180,10 +180,13 @@ function montarShell() {
       <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
     </header>
+    ${state.como ? h`<div class="como-barra" role="status"><span>👁 Viendo como <strong>${state.como.nombre?.replace(/^Prueba · /, '') || state.como.rol}</strong> · ${state.como.tipo === 'oficina' ? state.como.oficina : state.como.banda}</span>
+      <button class="btn sm" type="button" id="como-salir">Volver a administrador</button></div>` : ''}
     <nav class="nav">${items.map(([k, href, txt]) => h`<a href="#${href}" data-nav="${k}">${ico(k)}<span>${txt}</span></a>`)}</nav>
     <main id="vista" tabindex="-1"></main>`);
   pintarCabecera();
   $('#cab-ayuda').onclick = () => iniciarTour(true);
+  $('#como-salir')?.addEventListener('click', () => verComo(null));
 }
 
 function vistaMas(_, __, main) {

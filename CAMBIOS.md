@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.27.0 — 02/12/2026 — Invitaciones por correo, ver como cada rol, colores y tour party
+- **Invitaciones por correo**: la oficina manda una invitación a cada compañero y a cada persona de la banda, por separado. El acceso queda preparado con su rol y unido a su nombre de la banda. Solo entra quien use la cuenta de Google de ese correo. La oficina ve si ya ha entrado y puede reenviarla.
+- El enlace general de la banda sigue disponible, plegado debajo.
+- **Ver la app como cada rol** (solo administrador): perfiles de prueba de responsable, editor, consulta, editor de banda y lector, con una barra para volver a administrador. Se borran con un botón.
+- **Colores de la oficina**: cabecera, fondo, tarjetas, bordes, texto y enlaces, en modo claro y oscuro, con aviso si algo se lee mal. El texto de la cabecera se adapta solo.
+- **Tour party** en la banda: eliges quién va (y otras personas como chófer o tour manager), PDF con los datos que elijas (contacto, dieta, DNI) y envío por correo con el PDF adjunto.
+- En cada **hoja de ruta**: cargar la tour party de la banda, añadir o quitar gente solo para esa fecha, verla en la hoja impresa y mandarla en PDF.
+
 ## 02/12/2026 — Dominio propio
 - La app ya está en **https://app.stagepilot.es** con HTTPS. La dirección antigua de GitHub redirige sola a la nueva.
 - Los enlaces del formulario del promotor salen ya con stagepilot.es (no aparece tu nombre de GitHub).

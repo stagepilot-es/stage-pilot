@@ -2,7 +2,7 @@
 // (versión simplificada) para que cada rol vea y pueda hacer exactamente lo que verá en la app real.
 import { semilla } from './datos.js';
 
-const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.3';
+const KEY = 'sp.demo.db', KEY_VER = 'sp.demo.ver', VER_DATOS = '3.4';
 function cargar() {
   try {
     const t = localStorage.getItem(KEY);
@@ -55,6 +55,11 @@ function puede(op, path, data) {
     if (op === 'delete') return respOf(S.get(path)?.oficina) || S.get(path)?.email === e;
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
   }
+  if (p[0] === 'bandasIdx') {
+    if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
+    if (op === 'delete') return editaOf(S.get(path)?.oficina) || S.get(path)?.email === e;
+    return editaOf(data.oficina) && data.updatedBy === e && p[1] === `${data.email}__${data.oficina}__${data.grupo}` && Object.keys(data).every((k) => ['email', 'oficina', 'grupo', 'updatedAt', 'updatedBy'].includes(k));
+  }
   if (p[0] === 'avisos_tokens') return lee || op === 'delete' ? (sup || S.get(path)?.email === e) : data?.email === e;
   if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
   if (p[0] === 'registro') return lee ? sup : op === 'create' && data?.por === e;
@@ -94,9 +99,12 @@ function puede(op, path, data) {
     if (p[4] === 'lectores') {
       if (lee) return veOf(o) || p[5] === e;
       if (op === 'delete') return editaOf(o) || p[5] === e;
+      if (op === 'update' && p[5] === e && !editaOf(o)) { const prev = S.get(path) || {}; return Object.keys({ ...prev, ...data }).every((k) => k === 'entroEn' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
       if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol)) && (!data.permisos || Object.keys(data.permisos).every((k) => ['hojas', 'banda', 'riders', 'economia'].includes(k)));
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
+      if (editaOf(o) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
+        && Object.keys(data).every((k) => ['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'].includes(k))) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
     if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
@@ -171,7 +179,7 @@ export function onSnapshot(t, cb, onErr) {
 }
 export async function getDoc(r) { if (!puede('read', r.path)) throw denied(); return snapDoc(r.path); }
 export async function getDocs(c) {
-  if (c.kind === 'q' && c.path === 'staffIdx') {
+  if (c.kind === 'q' && (c.path === 'staffIdx' || c.path === 'bandasIdx')) {
     if (!(SUPER.includes(yo()) || c.w.some((w) => w.f === 'email' && w.v === yo()))) throw denied();
     return docsOf(c);
   }

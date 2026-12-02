@@ -135,13 +135,36 @@ const cab = (t) => '=?UTF-8?B?' + btoa(unescape(encodeURIComponent(t))) + '?=';
 const sinSaltos = (t) => String(t || '').replace(/[\r\n]+/g, ' ').trim();
 export const correoValido = (e) => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(String(e || '').trim());
 // threadId: si se da, el correo va al mismo hilo (respuesta)
-export async function enviarCorreo(token, { para, asunto, texto, threadId = '' }) {
-  if (!correoValido(para)) throw new Error('El correo del destinatario no es válido');
-  if (window.__SP_DEMO) { window.__correosDemo = [...(window.__correosDemo || []), { para, asunto, texto, threadId }]; return { id: 'demo-' + Date.now(), threadId: threadId || 'hilo-demo-' + Date.now() }; }
-  const raw = [`To: ${sinSaltos(para)}`, `Subject: ${cab(sinSaltos(asunto))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', String(texto || '')].join('\r\n');
-  const r = await fetch(API + '/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64url(raw), ...(threadId ? { threadId } : {}) }) });
+// Varios destinatarios separados por comas o punto y coma
+export const listaCorreos = (txt) => String(txt || '').split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+export const correosValidos = (txt) => { const l = listaCorreos(txt); return l.length > 0 && l.length <= 30 && l.every(correoValido); };
+const b64bytes = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const b64txt = (t) => btoa(unescape(encodeURIComponent(t)));
+const lineas76 = (b) => b.replace(/(.{76})/g, '$1\r\n');
+// adjuntos: [{ nombre, tipo, bytes: Uint8Array }]
+export async function enviarCorreo(token, { para, asunto, texto, threadId = '', adjuntos = [] }) {
+  if (!correosValidos(para)) throw new Error('El correo del destinatario no es válido');
+  const to = listaCorreos(para).join(', ');
+  if (window.__SP_DEMO) { window.__correosDemo = [...(window.__correosDemo || []), { para: to, asunto, texto, threadId, adjuntos: adjuntos.map((a) => ({ nombre: a.nombre, tipo: a.tipo, bytes: a.bytes.length })) }]; return { id: 'demo-' + Date.now(), threadId: threadId || 'hilo-demo-' + Date.now() }; }
+  let raw;
+  if (!adjuntos.length) raw = [`To: ${sinSaltos(to)}`, `Subject: ${cab(sinSaltos(asunto))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', String(texto || '')].join('\r\n');
+  else {
+    const lim = 'sp' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const partes = [`To: ${sinSaltos(to)}`, `Subject: ${cab(sinSaltos(asunto))}`, 'MIME-Version: 1.0', `Content-Type: multipart/mixed; boundary="${lim}"`, '',
+      `--${lim}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', lineas76(b64txt(String(texto || '')))];
+    for (const a of adjuntos) {
+      const nombre = sinSaltos(a.nombre).replace(/["\\]/g, '') || 'adjunto';
+      partes.push(`--${lim}`, `Content-Type: ${/^[a-z]+\/[a-z0-9.+-]+$/i.test(a.tipo) ? a.tipo : 'application/octet-stream'}; name="${cab(nombre)}"`, 'Content-Transfer-Encoding: base64',
+        `Content-Disposition: attachment; filename="${cab(nombre)}"`, '', lineas76(b64bytes(a.bytes)));
+    }
+    partes.push(`--${lim}--`, '');
+    raw = partes.join('\r\n');
+  }
+  const cuerpoRaw = adjuntos.length ? btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : b64url(raw);
+  const r = await fetch(API + '/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: cuerpoRaw, ...(threadId ? { threadId } : {}) }) });
   if (r.status === 401) { const e = new Error('Permiso de Gmail caducado'); e.caducado = true; throw e; }
   if (r.status === 403) throw await error403(r, 'Gmail no ha dado permiso para enviar. Vuelve a intentarlo y marca la casilla «Enviar correo electrónico en tu nombre».');
+  if (r.status === 413) throw new Error('El correo es demasiado grande para Gmail');
   if (!r.ok) throw new Error('Gmail respondió ' + r.status);
   return r.json();
 }

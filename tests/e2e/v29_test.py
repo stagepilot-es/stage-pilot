@@ -46,7 +46,7 @@ async def main():
         ok(comp.get('entradas') == 380 and comp.get('cache') == 1500 and 'resultado' in comp and 'merch' not in comp and 'gastos' not in comp, f'Se publica solo lo permitido ({sorted(k for k in comp if k not in ("updatedAt","updatedBy"))})')
         ok(any('Datos económicos visibles' in v.get('detalle', '') for k, v in db.items() if '/registro/' in k), 'Queda en el registro de actividad')
         # Invitación con caducidad
-        await pg.click('#b-mostrar'); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.querySelector('.inv-general').open = true"); await pg.click('#b-mostrar'); await pg.wait_for_timeout(400)
         ok('caduca' in (await pg.inner_text('#inv-caduca')).lower(), 'El enlace indica cuándo caduca')
         await pg.select_option('#inv-dias', '7'); await pg.wait_for_timeout(200)
         pg.once('dialog', lambda d: d.accept())

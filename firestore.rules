@@ -57,6 +57,15 @@ service cloud.firestore {
       // el responsable, o la propia persona al darse de baja
       allow delete: if respOf(resource.data.oficina) || (dentro() && resource.data.email == correo());
     }
+    // ---------- Invitaciones personales a bandas (la oficina deja el acceso preparado para ese correo) ----------
+    match /bandasIdx/{id} {
+      allow read: if esSuper() || (dentro() && resource.data.email == correo());
+      allow create, update: if editaOf(nuevo().oficina) && firmado()
+        && nuevo().keys().hasOnly(['email', 'oficina', 'grupo', 'updatedAt', 'updatedBy'])
+        && nuevo().email is string && nuevo().grupo is string
+        && id == nuevo().email + '__' + nuevo().oficina + '__' + nuevo().grupo;
+      allow delete: if editaOf(resource.data.oficina) || (dentro() && resource.data.email == correo());
+    }
     // ---------- Índice de bandas a las que se ha unido cada uno ----------
     match /usuarios/{mail} {
       allow read: if esSuper() || (dentro() && correo() == mail);
@@ -216,7 +225,13 @@ service cloud.firestore {
           allow read: if veOficina(oid) || (dentro() && correo() == mail);
           // Cada persona se añade a sí misma (como lector) SOLO con el token correcto del enlace
           // El administrador puede añadir miembros directamente (p. ej. la simulación)
-          allow create: if (esSuper() && nuevo().email == mail && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor'])) || dentro() && correo() == mail
+          allow create: if (esSuper() && nuevo().email == mail && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']))
+            // Invitación personal: la oficina deja preparado el acceso de ese correo con su rol
+            || (editaOf(oid) && firmado() && nuevo().email == mail
+              && nuevo().keys().hasOnly(['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'])
+              && nuevo().rol in ['lector', 'editor'] && permisosValidos()
+              && (!('miembroId' in nuevo()) || (nuevo().miembroId is string && nuevo().miembroId.size() <= 40)))
+            || dentro() && correo() == mail
             && nuevo().keys().hasOnly(['email', 'nombre', 'token', 'unidoEn'])
             && nuevo().email == mail
             && exists(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion)
@@ -225,8 +240,10 @@ service cloud.firestore {
             && (get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion).data.get('caduca', null) == null
               || request.time < get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion).data.caduca);
           // Cambiar el rol (lector / editor de banda): administrador y oficina (responsable o editor)
-          allow update: if editaOf(oid) && nuevo().email == resource.data.email
-            && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']) && permisosValidos();
+          allow update: if (editaOf(oid) && nuevo().email == resource.data.email
+            && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']) && permisosValidos())
+            // la propia persona solo marca cuándo entró por primera vez
+            || (dentro() && correo() == mail && nuevo().diff(resource.data).affectedKeys().hasOnly(['entroEn']));
           allow delete: if editaOf(oid) || (dentro() && correo() == mail);
         }
 

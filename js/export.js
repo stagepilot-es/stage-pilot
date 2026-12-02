@@ -115,7 +115,7 @@ export function icsVarios(evs) {
 // ---------- Impresión / PDF ----------
 // Apartados de la hoja impresa, en su orden de serie. Los vacíos no salen nunca; los marcados como ocultos tampoco.
 export const APARTADOS_HOJA = { tiempo: 'Tiempo previsto', resumen: 'Horas clave', recinto: 'Recinto', tecnica: 'Técnica del recinto', promotor: 'Promotor',
-  horario: 'Horario', show: 'Show', cartel: 'Cartel', viajes: 'Viajes', hotel: 'Hotel', vehiculos: 'Vehículos', carga: 'Lista de carga',
+  horario: 'Horario', show: 'Show', cartel: 'Cartel', party: 'Tour party', viajes: 'Viajes', hotel: 'Hotel', vehiculos: 'Vehículos', carga: 'Lista de carga',
   entradas: 'Entradas y acreditaciones', hosp: 'Hospitality', merch: 'Merchandising', catering: 'Catering / dietas', backline: 'Backline',
   invitados: 'Lista de invitados', contactos: 'Contactos', lugares: 'Lugares cercanos', prensa: 'Prensa y promoción', emergencias: 'Seguridad y emergencias', notas: 'Notas' };
 const PEQUENOS = new Set(['vehiculos', 'carga', 'entradas', 'hosp', 'merch', 'catering', 'backline']);
@@ -180,6 +180,7 @@ function htmlHoja(ev, soloApartados = false) {
     merch: sec('Merchandising', ev.merch || Object.values(ev.merchDet || {}).some(Boolean) ? h`${ev.merch ? h`<p>${ev.merch}</p>` : ''}${tabla([fila('Vende', ev.merchDet?.vende ? VENDE_MERCH[ev.merchDet.vende] : ''), fila('Comisión de la sala', ev.merchDet?.comision), fila('Puesto', ev.merchDet?.puesto)])}` : ''),
     catering: sec('Catering / dietas', ev.catering ? h`<p>${ev.catering}</p>` : ''),
     backline: sec('Backline', ev.backline ? h`<p>${ev.backline}</p>` : ''),
+    party: ev.party?.length ? sec(`Tour party (${ev.party.length})`, h`<table class="p-grid"><tr><th>Nombre</th><th>Función</th><th>Teléfono</th><th>Dieta / alergias</th></tr>${ev.party.map((p) => h`<tr><td><strong>${p.nombre}</strong></td><td>${p.funcion || ''}</td><td>${p.telefono || ''}</td><td>${p.dieta || ''}</td></tr>`)}</table>`) : '',
     invitados: ev.invitados?.length ? sec('Lista de invitados', h`<table class="p-grid"><tr><th>Nombre</th><th>Plazas</th><th>Pase</th><th>Lo pide</th></tr>${ev.invitados.map((i) => h`<tr><td>${i.nombre}</td><td>${i.plazas}</td><td>${PASES[i.pase] || ''}</td><td>${i.pide || ''}</td></tr>`)}</table>`) : '',
     contactos: ev.contactos?.length ? sec('Contactos', h`<table class="p-grid">${ev.contactos.map((c) => h`<tr><td>${c.nombre}</td><td>${c.funcion}</td><td>${c.telefono}</td><td>${c.email}</td></tr>`)}</table>`) : '',
     lugares: ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${l.direccion}</td></tr>`)}</table>`) : '',

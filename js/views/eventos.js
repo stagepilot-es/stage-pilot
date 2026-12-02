@@ -15,6 +15,7 @@ import { textoHoja, icsEvento, imprimir, APARTADOS_HOJA, ordenHoja, apartadosCon
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import * as Rec from './recursos.js';
+import { candidatosTP, personasTP, pdfTourParty, nombrePdf, opcionesPdf, leerOpciones, enviarPdfTP } from '../tourparty.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
 let mesCal = todayISO().slice(0, 7);
@@ -209,6 +210,9 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dato('Vende', ev.merchDet?.vende ? VENDE_MERCH[ev.merchDet.vende] : '')}${dato('Comisión de la sala', ev.merchDet?.comision)}${dato('Puesto', ev.merchDet?.puesto)}</section>` : ''}
 
       ${Rec.seccionDetalle(ev)}
+      ${ev.party?.length ? h`<section class="caja" id="party-hoja"><h2>🧳 Tour party <small class="muted">${ev.party.length}</small></h2>
+        <ul class="tp-lista">${ev.party.map((p) => h`<li><strong>${p.nombre}</strong> <span class="muted">${p.funcion || ''}</span>${p.telefono ? h` <a class="link-ico" href="${telHref(p.telefono)}">${ico('tel')}${p.telefono}</a>` : ''}${p.dieta ? h` <span class="badge">🍽 ${p.dieta}</span>` : ''}</li>`)}</ul>
+        ${state.grupos[ev.grupoId] ? h`${opcionesPdf(state.grupos[ev.grupoId], 'tp-op-hoja')}<div class="fila-btn"><button class="btn sm" type="button" id="party-pdf">PDF de la tour party</button><button class="btn sm primary" type="button" id="party-correo">Enviar por correo</button></div>` : ''}</section>` : ''}
       ${ev.invitados?.length ? h`<section class="caja"><h2>Lista de invitados</h2>
         <ul class="simple">${ev.invitados.map((i) => h`<li>${i.nombre}${i.plazas ? h` <span class="muted">+${i.plazas}</span>` : ''}${PASES[i.pase] ? h` <span class="badge">${PASES[i.pase]}</span>` : ''}${i.pide ? h` <span class="muted mini">· lo pide ${i.pide}</span>` : ''}</li>`)}</ul>
         <p class="muted">Total plazas: ${ev.invitados.reduce((s, i) => s + (Number(i.plazas) || 1), 0)}</p></section>` : ''}
@@ -257,6 +261,18 @@ export async function detalle(id, _p, main = $('#vista')) {
   };
 
   montarVentas($('#ventas-merch'), ev);
+  if ($('#party-pdf')) {
+    const gP = state.grupos[ev.grupoId];
+    const dnis = (ev.party || []).map((p) => ({ ...p, miembroId: (gP.miembros || []).find((m) => normaliza(m.nombre) === normaliza(p.nombre))?.id || '' }));
+    const fechaTxt = [fmtFecha(ev.fecha, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), ev.ciudad].filter(Boolean).join(' · ');
+    const pdf = () => pdfTourParty(gP, dnis, leerOpciones($('#party-hoja')), { titulo: `Tour party · ${gP.nombre}`, fecha: fechaTxt });
+    $('#party-pdf').onclick = async (e) => { e.target.disabled = true; try { await compartirArchivo(nombrePdf(gP, ev.fecha), await pdf(), 'application/pdf'); } catch (er) { toast(er.message, 'error'); } finally { e.target.disabled = false; } };
+    $('#party-correo').onclick = async (e) => {
+      e.target.disabled = true;
+      try { const r = await enviarPdfTP(gP, dnis, leerOpciones($('#party-hoja')), { asunto: `Tour party · ${gP.nombre} · ${fechaTxt}`, texto: `Hola:\n\nOs mando la tour party de ${gP.nombre} para ${fechaTxt}.\n\nUn saludo,\n${state.nombre || ''}`, adjunto: await pdf() }); if (r && !r.manual) toast('Tour party enviada'); }
+      catch (er) { toast(er.message || 'No se pudo enviar', 'error'); } finally { e.target.disabled = false; }
+    };
+  }
   if ((v.lat || ev.ciudad || v.direccion) && dias >= 0 && dias <= 15) {
     tiempoHoja(ev).then((t) => {
       const box = $('#tiempo'); if (!box) return;
@@ -401,6 +417,11 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Observaciones de backline y cambios', 'cartelNotas', ev.cartelNotas, { type: 'textarea', full: true, rows: 2, ph: 'p. ej. Periferia presta cuerpo de batería a Flashback…' })}
       </fieldset>
 
+      <fieldset id="fs-party"><legend>Tour party</legend>
+        <p class="muted mini">Quién va a esta fecha. Carga la tour party de la banda y añade o quita gente solo para este día.</p>
+        <div class="fila-btn"><button type="button" class="btn sm" id="b-party">Cargar tour party de la banda</button>
+          <label class="campo inline"><select id="sel-party" aria-label="Añadir persona de la banda"><option value="">+ Añadir de la banda…</option></select></label></div>
+        ${listaEd('party', ev.party || [], '+ Añadir otra persona')}</fieldset>
       <fieldset><legend>Viajes</legend>${listaEd('viajes', ev.viajes || [], '+ Añadir tramo')}
         <p class="muted">Consejo: calcula kilómetros y tiempos en «Viajes» y añade el tramo desde allí, o importa vuelos y trenes desde Gmail.</p></fieldset>
 
@@ -512,6 +533,35 @@ export async function editar(id, params = {}, main = $('#vista')) {
     toast(`Copiadas ${gr.rooming.length} habitaciones`);
   };
 
+  // Tour party: cargar la de la banda y añadir personas sueltas
+  const bandaForm = () => state.grupos[form.querySelector('[name="grupoId"]')?.value];
+  const filasParty = () => $$('.lista[data-lista="party"] .lrow', form);
+  const enParty = () => new Set(filasParty().map((r) => normaliza(r.querySelector('[data-f="nombre"]')?.value || '')));
+  const sinFila = (p) => ({ nombre: p.nombre, funcion: p.funcion, telefono: p.telefono, email: p.email, dieta: p.dieta });
+  const opcionesParty = () => {
+    const gr = bandaForm(), sel = $('#sel-party'); if (!sel) return;
+    const ya = enParty();
+    setHTML(sel, h`<option value="">+ Añadir de la banda…</option>${gr ? candidatosTP(gr).filter((p) => !ya.has(normaliza(p.nombre))).map((p) => h`<option value="${p.id}">${p.nombre}${p.funcion ? ' · ' + p.funcion : ''}</option>`) : ''}`);
+  };
+  opcionesParty();
+  $('#sel-party').onfocus = opcionesParty;
+  form.querySelector('[name="grupoId"]')?.addEventListener('change', opcionesParty);
+  $('#sel-party').onchange = (e) => {
+    const gr = bandaForm(), p = gr && candidatosTP(gr).find((x) => x.id === e.target.value);
+    if (p) { añadirFilas(form, 'party', [sinFila(p)]); toast(`${p.nombre} añadido`); }
+    e.target.value = ''; opcionesParty();
+  };
+  $('#b-party').onclick = async () => {
+    const gr = bandaForm();
+    if (!gr) return toast('Elige primero la banda', 'error');
+    const ps = personasTP(gr);
+    if (!ps.length) return toast(`${gr.nombre} no tiene tour party. Prepárala en la ficha de la banda.`, 'error');
+    if (filasParty().some((r) => r.querySelector('[data-f="nombre"]')?.value.trim()) && !await confirmar('Cargar tour party', 'Se cambia la lista de esta fecha por la tour party de la banda.', 'Cargar')) return;
+    filasParty().forEach((r) => r.remove());
+    añadirFilas(form, 'party', ps.map(sinFila)); opcionesParty();
+    toast(`Tour party cargada: ${ps.length} personas`);
+  };
+
   $('#b-localizar').onclick = async () => {
     const q = [form.elements['venue.nombre'].value, form.elements['venue.direccion'].value, form.elements.ciudad.value].filter(Boolean).join(', ');
     if (!q) return toast('Escribe primero el recinto, la dirección o la ciudad', 'error');
@@ -573,7 +623,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
+    const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'party', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
     if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
     if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });

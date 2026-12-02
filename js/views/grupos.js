@@ -11,6 +11,8 @@ import { compartirArchivo, normaliza, tintaSobre } from '../util.js';
 import { leerRiders, puedeRiders } from './riders.js';
 import { editorMarca, activarEditor, estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import { bloqueDni, montarDni, limpiarDnis } from '../dni.js';
+import { bloqueTourParty, montarTourParty } from '../tourparty.js';
+import { bloqueInvitarBanda, montarInvitarBanda, selectVinculo, guardarVinculo, nombreVinculado } from '../invitaciones.js';
 import { bloqueMerch, montarResumenMerch } from './merch.js';
 import { TIPOS_HAB } from '../catalogos.js';
 
@@ -62,7 +64,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     <div class="acciones">
       ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       ${creaHojas ? h`<a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
-      ${gest ? h`<button class="btn" id="b-invitar" type="button">${ico('compartir')}<span>Enlace de invitación</span></button>
+      ${gest ? h`<button class="btn" id="b-invitar" type="button">${ico('mail')}<span>Invitar</span></button>
         <button class="btn danger" id="b-borrar" type="button">${ico('borrar')}<span>Borrar</span></button>` : ''}
       ${prox.length ? h`<button class="btn" type="button" id="b-tourbook">${ico('imprimir')}<span>Tour book (PDF)</span></button>
         <button class="btn" type="button" id="b-icsgira">${ico('calendario')}<span>Fechas al calendario</span></button>` : ''}
@@ -71,15 +73,17 @@ export async function detalle(id, _p, main = $('#vista')) {
     <div class="rejilla">
       <section class="caja" id="riders-banda"><h2>Riders</h2><div class="r-lista"><p class="muted">Cargando…</p></div>
         <div class="fila-btn">${puedeRiders(g) ? h`<a class="btn sm primary" href="#/rider/${id}/nuevo">${ico('mas1')} Nuevo rider</a>` : ''}<a class="btn sm" href="#/riders?grupo=${id}">Ver repositorio</a></div></section>
-      ${gest ? h`<section class="caja ancha privado" id="invitacion"><h2>🔗 Invitación y miembros (solo la oficina)</h2>
-        <p class="mini">Manda este enlace <strong>solo a los miembros de ${g.nombre}</strong>. Cada persona entra con su cuenta de Google y queda unida a esta banda: verá únicamente sus hojas de ruta, nunca las de otras bandas ni las finanzas.</p>
+      ${gest ? h`<section class="caja ancha privado" id="invitacion"><h2>✉️ Invitaciones y miembros (solo la oficina)</h2>
+        ${bloqueInvitarBanda(g)}
+        <details class="inv-general"><summary>Enlace general de la banda (sin correo)</summary>
+        <p class="mini">Quien tenga este enlace entra como lector con cualquier cuenta de Google. Es más cómodo pero menos seguro que la invitación por correo: mándalo <strong>solo a los miembros de ${g.nombre}</strong>.</p>
         <div class="con-btn"><input id="inv-url" readonly placeholder="Pulsa «Mostrar enlace»"><button class="btn" type="button" id="b-mostrar">Mostrar enlace</button></div>
         <div class="fila-btn"><button class="btn sm" type="button" id="b-compartir">${ico('compartir')} Enviar</button>
           <button class="btn sm" type="button" id="b-copiar">${ico('copiar')} Copiar</button>
           <button class="btn sm danger" type="button" id="b-regenerar">Cambiar enlace</button></div>
         <div class="fila-btn"><label class="campo inline"><span>Los enlaces nuevos caducan</span><select id="inv-dias">${[[7, 'a los 7 días'], [30, 'a los 30 días'], [90, 'a los 90 días'], [0, 'nunca']].map(([d, t]) => h`<option value="${d}" ${store.get('diasInvitacion', 30) === d ? 'selected' : ''}>${t}</option>`)}</select></label></div>
         <p class="muted mini" id="inv-caduca"></p>
-        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p>
+        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p></details>
         <h3>Miembros</h3><p class="muted mini">Por defecto solo leen. «Editor de banda» puede además editar la ficha y las hojas de ruta de esta banda (sin finanzas).</p><div id="miembros"><p class="muted">Cargando…</p></div>
       </section>` : ''}
       ${gest ? h`<section class="caja ancha privado" id="permisos-banda"><h2>Datos económicos que ve la banda</h2>
@@ -94,6 +98,7 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${g.miembros?.length ? h`<section class="caja"><h2>Componentes y equipo</h2><ul class="contactos">${g.miembros.map((m) => h`<li><strong>${m.nombre}</strong> <span class="muted">${m.funcion}</span>
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
+      ${bloqueTourParty(g)}
       ${g.rooming?.length ? h`<section class="caja" id="rooming-banda"><h2>Rooming</h2><ul class="simple">${g.rooming.map((r) => h`<li><strong>${TIPOS_HAB[r.tipo] || 'Habitación'}</strong> ${r.ocupantes}${r.notas ? h` <span class="muted mini">· ${r.notas}</span>` : ''}</li>`)}</ul>
         <p class="muted mini">${g.rooming.length} habitaci${g.rooming.length === 1 ? 'ón' : 'ones'}. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel.</p></section>` : ''}
       ${bloqueMerch(g)}
@@ -110,6 +115,7 @@ export async function detalle(id, _p, main = $('#vista')) {
 
   $('#b-tourbook')?.addEventListener('click', () => imprimirVarias(prox, `${g.nombre} — Tour book`));
   montarDni($('#dni-banda'), g);
+  montarTourParty(g);
   montarResumenMerch($('#merch-banda'), g);
   $('#b-icsgira')?.addEventListener('click', () => compartirArchivo(`${normaliza(g.nombre).replace(/[^a-z0-9]+/g, '-')}-fechas.ics`, icsVarios(prox), 'text/calendar'));
   if ($('#b-salir')) {
@@ -135,7 +141,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     catch (er) { toast(er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
   });
   $('#b-mostrar').onclick = () => obtener().catch((e) => toast(e.message, 'error'));
-  $('#b-invitar').onclick = () => { $('#invitacion').scrollIntoView({ behavior: 'smooth' }); obtener().catch((e) => toast(e.message, 'error')); };
+  $('#b-invitar').onclick = () => { $('#invitacion').scrollIntoView({ behavior: 'smooth' }); };
   $('#b-copiar').onclick = async () => {
     const url = $('#inv-url').value || await obtener();
     try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { $('#inv-url').select(); toast('Selecciona y copia el enlace', 'aviso'); }
@@ -154,7 +160,8 @@ export async function detalle(id, _p, main = $('#vista')) {
     try {
       const ms = await miembrosBanda(g);
       setHTML(box, ms.length ? h`<p class="muted mini">Elige un rol de partida y ajusta qué puede hacer cada persona. Los cambios se aplican al momento.</p>
-        <ul class="contactos miembros-perm">${ms.map((m) => { const pm = permisosDe(m); return h`<li data-miembro="${m.id}"><strong>${m.nombre || m.id}</strong> <span class="muted">${m.id}</span>
+        <ul class="contactos miembros-perm">${ms.map((m) => { const pm = permisosDe(m); return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
+        ${selectVinculo(g, m)}
         <div class="fila-btn"><select class="sel-rol" data-rol="${m.id}" aria-label="Rol de ${m.nombre || m.id}">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${(m.rol || 'lector') === k ? 'selected' : ''}>${t}</option>`)}</select>
         <button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div>
         <div class="permisos-persona">${Object.entries(PERMISOS_BANDA).map(([k, t]) => h`<label class="chk"><input type="checkbox" data-perm="${k}" data-email="${m.id}" ${pm[k] ? 'checked' : ''}> ${t}</label>`)}</div></li>`; })}</ul>`
@@ -162,7 +169,10 @@ export async function detalle(id, _p, main = $('#vista')) {
     } catch (e) { setHTML(box, h`<p class="muted">No se pudieron cargar: ${e.message}</p>`); }
   };
   pintarMiembros();
+  const repintarInv = montarInvitarBanda(g, () => pintarMiembros());
   $('#miembros').onchange = async (e) => {
+    const v = e.target.closest('[data-vincular]');
+    if (v) { try { await guardarVinculo(g, v.dataset.vincular, v.value); pintarMiembros(); repintarInv && repintarInv(); } catch (er) { toast(er.message, 'error'); } return; }
     const c = e.target.closest('[data-perm]');
     if (c) {
       const li = c.closest('[data-miembro]');
@@ -177,7 +187,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   $('#miembros').onclick = async (e) => {
     const b = e.target.closest('[data-quitar]'); if (!b) return;
     if (!await confirmar('Quitar acceso', `${b.dataset.quitar} dejará de ver «${g.nombre}».`, 'Quitar', 'danger')) return;
-    try { await quitarMiembro(g, b.dataset.quitar); toast('Acceso retirado'); pintarMiembros(); } catch (er) { toast(er.message, 'error'); }
+    try { await quitarMiembro(g, b.dataset.quitar); toast('Acceso retirado'); pintarMiembros(); repintarInv && repintarInv(); } catch (er) { toast(er.message, 'error'); }
   };
 
   $('#b-borrar').onclick = async () => {

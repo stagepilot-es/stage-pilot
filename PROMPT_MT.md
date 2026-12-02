@@ -109,6 +109,13 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - App Check (reCAPTCHA de Google Cloud / Fraud Defense, solo clave pública `APPCHECK_KEY` en js/config.js), en db.js y js/promotor.js; TTL 24 h. Para exigirlo: Firebase → App Check → APIs → Cloud Firestore → Aplicar.
 - Copia semanal: `scripts/copia.mjs` + `.github/workflows/copia.yml` (WIF sin claves). Cifra con AES-256-GCM y `COPIA_CLAVE`; artefacto 90 días. Escribe `sistema/espacio` (solo lo lee esSuper), que pinta Ajustes. Restaurar: workflow_dispatch acción «restaurar» + run id + SI.
 
+### 5.8d Invitaciones, ver como, colores y tour party (v3.27)
+- Invitación personal por correo (js/invitaciones.js, js/correo.js): la oficina crea `oficinas/{oid}/grupos/{gid}/lectores/{email}` con `rol`, `permisos`, `miembroId` (une la cuenta con su nombre de `miembros`), `invitadoEn`, y `bandasIdx/{email__oid__gid}` para que la persona encuentre la banda al entrar. Solo vale entrar con ESE correo. La persona solo puede escribir `entroEn` en su ficha. Personal de oficina: `añadirStaff` + correo; `invitadoEn` en staff.
+- Gmail con adjuntos (`enviarCorreo({adjuntos})`, varios destinatarios) desde el remitente de la oficina (plantilla del formulario).
+- «Ver como» (solo admin): `state.como` y getters en db.js simulan los permisos de un perfil; se guarda en sessionStorage y se recarga. Perfiles de prueba en js/perfiles.js (`prueba.*@simulacion.invalid`).
+- Colores de la oficina (`marca.colores`: cab, cab2, claro{fondo,tarjeta,borde,texto,texto2,enlace}, oscuro{…}) con aviso de contraste; `--sobre-cab` pone el texto de la cabecera claro u oscuro.
+- Tour party: `grupo.tourParty = {ids, extra}`; PDF propio sin librerías (js/pdfsimple.js) con campos a elegir (contacto, dieta, DNI solo si `veDni`); envío por Gmail con el PDF adjunto. En la hoja, `ev.party` (lista) con «Cargar tour party de la banda» y «Añadir de la banda…»; apartado «Tour party» en la impresión.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 
