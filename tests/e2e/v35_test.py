@@ -21,7 +21,7 @@ async def main():
         n = await pg.locator('#f-ev fieldset').count(); pl = await pg.locator('#f-ev fieldset.plegado').count()
         ok(n > 5 and pl == n, f'Hoja nueva: todas las secciones plegadas ({pl}/{n})')
         ok(not await pg.locator('#f-ev [name=titulo]').is_visible(), 'Los campos de una sección plegada no se ven')
-        ok(await pg.locator('#f-ev fieldset .estado').count() == n, 'Cada sección lleva su tick')
+        ok(await pg.locator('#f-ev fieldset .estado').count() == await pg.locator('#f-ev fieldset:not([data-sin-estado])').count(), 'Cada sección lleva su tick (salvo el orden de la hoja impresa)')
         gen = pg.locator('#f-ev fieldset').first
         ok(await gen.locator('.estado.falta').count() == 1, 'General vacía → tick amarillo')
         # Guardar sin la banda (imprescindible) abre General para ver qué falta

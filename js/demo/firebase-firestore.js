@@ -68,13 +68,24 @@ function puede(op, path, data) {
     return Object.keys(data).every((k) => ok.includes(k)) && data.email === e && data.estado === 'pendiente'
       && typeof data.oficina === 'string' && data.oficina.length >= 2 && data.oficina.length <= 120 && (data.nota || '').length <= 1000;
   }
+  if (p[0] === 'formularios') {
+    const prev = S.get(path);
+    if (lee) return p.length === 1 ? false : !!prev && (editaOf(prev.oficinaId) || ((prev.caduca?.seconds || 0) * 1000 > Date.now() && prev.estado !== 'revisado'));
+    if (op === 'delete') return editaOf(prev?.oficinaId);
+    if (op === 'create') return editaOf(data.oficinaId) && data.updatedBy === e && p[1].length >= 24 && data.estado === 'enviado' && !data.respuesta && Array.isArray(data.campos);
+    if (editaOf(prev.oficinaId) && data.updatedBy === e && data.oficinaId === prev.oficinaId) return true;
+    const cambia = Object.keys({ ...prev, ...data }).filter((k) => JSON.stringify(prev[k]) !== JSON.stringify(data[k]));
+    const r = data.respuesta || {};
+    return (prev.caduca?.seconds || 0) * 1000 > Date.now() && ['enviado', 'respondido'].includes(prev.estado) && cambia.every((k) => ['respuesta', 'respondidoAt', 'estado'].includes(k))
+      && data.estado === 'respondido' && Object.keys(r).every((k) => ['nombre', 'comentario', 'campos', 'pre', 'preguntas'].includes(k)) && String(r.comentario || '').length <= 1000;
+  }
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
   if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && data.email === p[3];
   if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
   if (['rutas', 'directorio', 'vehiculos', 'material'].includes(p[2])) return lee ? veOf(o) : editaOf(o);
-  if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOf(o) && data?.updatedBy === e && p[3] === 'autorrelleno';
+  if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOf(o) && data?.updatedBy === e && ['autorrelleno', 'formulario'].includes(p[3]);
   if (p[2] === 'grupos') {
     const g = p[3];
     if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOf(o);
@@ -148,9 +159,11 @@ function docsOf(t) {
   return { docs: ds };
 }
 function fire() { persistir(); subs.forEach((s) => s()); }
+// Lista de formularios: solo con filtro por oficina y si la persona edita esa oficina (como en las reglas)
+const listaForm = (t) => t.kind === 'q' && t.path === 'formularios' && (t.w || []).some((w) => w.f === 'oficinaId' && w.op === '==' && (SUPER.includes(yo()) || ['responsable', 'editor'].includes(S.get(`oficinas/${w.v}/staff/${yo()}`)?.rol)));
 export function onSnapshot(t, cb, onErr) {
   const run = () => {
-    if (!puede('read', t.kind === 'doc' ? t.path : t.path)) { subs.delete(run); onErr && onErr(denied()); return; }
+    if (!listaForm(t) && !puede('read', t.kind === 'doc' ? t.path : t.path)) { subs.delete(run); onErr && onErr(denied()); return; }
     cb(t.kind === 'doc' ? snapDoc(t.path) : docsOf(t));
   };
   subs.add(run); setTimeout(run, 5); return () => subs.delete(run);

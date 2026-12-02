@@ -119,3 +119,23 @@ export function analizar({ asunto = '', texto = '' }) {
     direcciones, telefonos, emails, fechas: extraerFechas(t).slice(0, 6), horas: extraerHoras(t).slice(0, 8)
   };
 }
+
+// ---------- Enviar correos (formulario del promotor) ----------
+// Se envía desde la cuenta de Gmail de quien pulsa el botón; queda en su carpeta de enviados y forma un hilo.
+const b64url = (txt) => btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const cab = (t) => '=?UTF-8?B?' + btoa(unescape(encodeURIComponent(t))) + '?=';
+const sinSaltos = (t) => String(t || '').replace(/[\r\n]+/g, ' ').trim();
+export const correoValido = (e) => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(String(e || '').trim());
+// threadId: si se da, el correo va al mismo hilo (respuesta)
+export async function enviarCorreo(token, { para, asunto, texto, threadId = '' }) {
+  if (!correoValido(para)) throw new Error('El correo del destinatario no es válido');
+  if (window.__SP_DEMO) { window.__correosDemo = [...(window.__correosDemo || []), { para, asunto, texto, threadId }]; return { id: 'demo-' + Date.now(), threadId: threadId || 'hilo-demo-' + Date.now() }; }
+  const raw = [`To: ${sinSaltos(para)}`, `Subject: ${cab(sinSaltos(asunto))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', String(texto || '')].join('\r\n');
+  const r = await fetch(API + '/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64url(raw), ...(threadId ? { threadId } : {}) }) });
+  if (r.status === 401) { const e = new Error('Permiso de Gmail caducado'); e.caducado = true; throw e; }
+  if (r.status === 403) { const e = new Error('Gmail no ha dado permiso para enviar. Vuelve a intentarlo y acepta «Enviar correo electrónico en tu nombre».'); e.caducado = true; throw e; }
+  if (!r.ok) throw new Error('Gmail respondió ' + r.status);
+  return r.json();
+}
+// Sin permiso de envío: abre la ventana de redactar de Gmail con todo escrito
+export const urlRedactarGmail = ({ para, asunto, texto }) => 'https://mail.google.com/mail/?' + new URLSearchParams({ view: 'cm', fs: '1', to: para || '', su: asunto || '', body: texto || '' });

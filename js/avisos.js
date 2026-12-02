@@ -10,7 +10,7 @@ import { state, onChange, interno, gestiona, editaOf, DEMO } from './db.js';
 export const TIPOS_AVISO = {
   cambios: ['Hojas de ruta nuevas o cambiadas', 'Cuando alguien crea o cambia una hoja de tus bandas'],
   recordatorios: ['Recordatorio del bolo', 'La víspera a las 20:00 y el mismo día a las 9:00, con la hora de citación'],
-  preproduccion: ['Tareas de preproducción', 'Tareas tuyas o de la oficina que vencen hoy o mañana (solo oficina)'],
+  preproduccion: ['Preproducción y promotores', 'Tareas que vencen hoy o mañana y cuando un promotor envía sus datos (solo oficina)'],
   vehiculos: ['ITV, seguro y revisión', 'A 30, 7 y 1 días de que caduquen (solo oficina)'],
   solicitudes: ['Solicitudes de oficina', 'Cuando alguien pide crear una oficina (solo administrador)']
 };

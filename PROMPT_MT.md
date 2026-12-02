@@ -98,6 +98,13 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
 - Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
 
+### 5.8b Formulario del promotor y pestaña Preproducción
+- Pestaña `#/preproduccion` (solo `editaOf` de la oficina en vista de oficina; sustituye a Lugares en la barra, que pasa a Más).
+- Plantilla: `oficinas/{oid}/ajustes/formulario` {campos: {clave: no|ver|pedir}, pre, preguntas, intro, asunto, cuerpo, dias}. Catálogo en `js/formcampos.js` (sin dinero).
+- Enlace: `formularios/{token}` (32 caracteres aleatorios) con marca, evento, campos (snapshot), pre, preguntas, caduca, estado (enviado → respondido → revisado), gmail {threadId, para}. Página pública `formulario.html#token` (`js/promotor.js`), sin sesión.
+- Reglas: el promotor solo `get` mientras no caduque ni esté revisado, y `update` de respuesta/respondidoAt/estado. La oficina crea, lista (filtro oficinaId), cambia y borra.
+- Envío por Gmail con permiso `gmail.send` (`tokenGmail(..., enviar=true)`, `enviarCorreo` en js/gmail.js); sin permiso, `urlRedactarGmail`. Aviso push en scripts/avisos.mjs (tipo preproduccion).
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

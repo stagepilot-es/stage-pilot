@@ -4,6 +4,7 @@ import { ico } from '../iconos.js';
 import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
+import { pintarBloqueForm } from './formulario.js';
 import { leerRiders } from './riders.js';
 import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../autorrelleno.js';
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
@@ -138,7 +139,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     ${gestiona(ev) ? h`<div class="pestanas" role="tablist" aria-label="Secciones del evento">
       <button type="button" role="tab" data-tab="pre" id="t-pre">✅ Preproducción${ev.avance?.total ? h` <small>${ev.avance.hechos}/${ev.avance.total}</small>` : ''}</button>
       <button type="button" role="tab" data-tab="hoja" id="t-hoja">📄 Hoja de ruta</button></div>
-      <section class="caja privado preproduccion" id="preproduccion" role="tabpanel" aria-labelledby="t-pre" hidden><p class="muted">Cargando…</p></section>` : ''}
+      <section class="caja privado preproduccion" id="preproduccion" role="tabpanel" aria-labelledby="t-pre" hidden><div id="pre-form"></div><div id="pre-lista"><p class="muted">Cargando…</p></div></section>` : ''}
     <div class="rejilla" id="panel-hoja" role="tabpanel" aria-labelledby="t-hoja">
       ${ev.horario?.length ? h`<section class="caja c-horario"><h2>Horario</h2>
         <ol class="horario">${ev.horario.map((x) => h`<li class="${/show|concierto/i.test(x.actividad || '') ? 'destacado' : ''}"><time>${x.hora || '—'}</time><span>${x.actividad}${x.fin ? h` <small class="h-fin">→ ${x.fin}${duracionMin(x.hora, x.fin) ? ` (${duracionMin(x.hora, x.fin)} min)` : ''}</small>` : ''}</span></li>`)}</ol></section>` : ''}
@@ -281,7 +282,8 @@ export async function detalle(id, _p, main = $('#vista')) {
     };
     tabs.onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) elegir(b.dataset.tab); };
     elegir(new URLSearchParams(location.hash.split('?')[1] || '').get('tab') || store.get('tabEvento') || 'hoja');
-    pintarPreproduccion($('#preproduccion'), ev);
+    pintarPreproduccion($('#pre-lista'), ev);
+    pintarBloqueForm($('#pre-form'), ev, () => pintarPreproduccion($('#pre-lista'), state.eventos.find((x) => x.id === ev.id) || ev));
   }
   if (gestiona(ev)) {
     try {

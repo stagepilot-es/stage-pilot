@@ -97,6 +97,30 @@ service cloud.firestore {
         && nuevo().nombre is string && nuevo().nombre.size() <= 120
         && (!('nota' in nuevo()) || (nuevo().nota is string && nuevo().nota.size() <= 1000));
     }
+    // Formulario del promotor: el id (32 caracteres aleatorios) es la llave del enlace. Sin sesión, el promotor solo puede
+    // leer ESE formulario y escribir su respuesta mientras no caduque ni esté revisado. Nunca toca la hoja de ruta:
+    // la oficina lo revisa y aplica lo que quiera. La oficina (responsable y editores) lo crea, lo lista y lo cambia.
+    match /formularios/{fid} {
+      allow get: if (resource.data.caduca > request.time && resource.data.estado != 'revisado') || editaOf(resource.data.oficinaId);
+      allow list: if editaOf(resource.data.oficinaId);
+      allow create: if editaOf(nuevo().oficinaId) && firmado() && fid.size() >= 24
+        && nuevo().estado == 'enviado' && nuevo().caduca is timestamp && nuevo().caduca < request.time + duration.value(121, 'd')
+        && nuevo().eventoId is string && nuevo().grupoId is string && nuevo().campos is list && nuevo().campos.size() <= 80
+        && !('respuesta' in nuevo());
+      allow update: if (editaOf(resource.data.oficinaId) && firmado() && nuevo().oficinaId == resource.data.oficinaId
+            && nuevo().caduca < request.time + duration.value(121, 'd'))
+        || (resource.data.caduca > request.time && resource.data.estado in ['enviado', 'respondido']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuesta', 'respondidoAt', 'estado'])
+            && nuevo().estado == 'respondido' && nuevo().respondidoAt == request.time
+            && nuevo().respuesta is map && nuevo().respuesta.keys().hasOnly(['nombre', 'comentario', 'campos', 'pre', 'preguntas'])
+            && nuevo().respuesta.get('campos', {}) is map && nuevo().respuesta.get('campos', {}).size() <= 80
+            && nuevo().respuesta.get('pre', {}) is map && nuevo().respuesta.get('pre', {}).size() <= 60
+            && nuevo().respuesta.get('preguntas', {}) is map && nuevo().respuesta.get('preguntas', {}).size() <= 30
+            && nuevo().respuesta.get('nombre', '') is string && nuevo().respuesta.get('nombre', '').size() <= 120
+            && nuevo().respuesta.get('comentario', '') is string && nuevo().respuesta.get('comentario', '').size() <= 1000);
+      allow delete: if editaOf(resource.data.oficinaId);
+    }
+
     match /solicitudes/{mail} {
       allow read: if esSuper() || (dentro() && correo() == mail);
       allow create: if dentro() && correo() == mail && solicitudValida(mail);
@@ -142,11 +166,15 @@ service cloud.firestore {
       // Ajustes de la oficina: autorrelleno (etiquetas aprendidas y cuentas de correo de solo lectura)
       match /ajustes/{doc} {
         allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado() && doc in ['autorrelleno']
+        allow create, update: if editaOf(oid) && firmado() && ((doc == 'autorrelleno'
           && nuevo().keys().hasOnly(['mapa', 'correos', 'busqueda', 'updatedAt', 'updatedBy'])
           && (!('mapa' in nuevo()) || (nuevo().mapa is map && nuevo().mapa.size() <= 400))
           && (!('correos' in nuevo()) || (nuevo().correos is list && nuevo().correos.size() <= 10))
-          && (!('busqueda' in nuevo()) || (nuevo().busqueda is string && nuevo().busqueda.size() <= 500));
+          && (!('busqueda' in nuevo()) || (nuevo().busqueda is string && nuevo().busqueda.size() <= 500)))
+          // Plantilla del formulario del promotor
+          || (doc == 'formulario' && nuevo().keys().hasOnly(['campos', 'pre', 'preguntas', 'intro', 'asunto', 'cuerpo', 'dias', 'updatedAt', 'updatedBy'])
+          && nuevo().campos is map && nuevo().campos.size() <= 100 && nuevo().pre is list && nuevo().pre.size() <= 60
+          && nuevo().preguntas is list && nuevo().preguntas.size() <= 30 && nuevo().cuerpo is string && nuevo().cuerpo.size() <= 4000));
         allow delete: if respOf(oid);
       }
       match /vehiculos/{id} {

@@ -65,6 +65,7 @@ export const state = {
   vehiculos: {},           // oid -> [vehículos]
   material: {},            // oid -> [material]
   recBanda: { vehiculos: {}, material: {} }, // gid -> [vehículos/material de uso exclusivo de la banda]
+  formularios: {},          // oid -> [formularios enviados a promotores]
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
 };
@@ -202,16 +203,19 @@ export async function darmeDeBaja() {
 // aparte, solo para pedir el permiso: no cambia tu sesión en la app y el permiso no se guarda en ningún sitio.
 const tokensGmail = {};
 let appGmail = null;
-export async function tokenGmail(forzar = false, cuenta = '') {
+// enviar = true pide también permiso para ENVIAR correos desde esa cuenta (formulario del promotor)
+export async function tokenGmail(forzar = false, cuenta = '', enviar = false) {
   if (DEMO) return 'demo';
-  const clave = (cuenta || state.email).toLowerCase();
+  const correoCuenta = (cuenta || state.email).toLowerCase();
+  const clave = correoCuenta + (enviar ? '+enviar' : '');
   const t = tokensGmail[clave];
   if (!forzar && t && Date.now() < t.expira) return t.token;
   const p = new A.GoogleAuthProvider();
   p.addScope('https://www.googleapis.com/auth/gmail.readonly');
-  p.setCustomParameters({ login_hint: clave, prompt: 'consent' });
+  if (enviar) p.addScope('https://www.googleapis.com/auth/gmail.send');
+  p.setCustomParameters({ login_hint: correoCuenta, prompt: 'consent' });
   let res;
-  if (clave === state.email) res = await A.reauthenticateWithPopup(auth.currentUser, p);
+  if (correoCuenta === state.email) res = await A.reauthenticateWithPopup(auth.currentUser, p);
   else {
     appGmail ||= initializeApp(firebaseConfig, 'gmail-oficina');
     const authG = A.getAuth(appGmail);
@@ -219,7 +223,7 @@ export async function tokenGmail(forzar = false, cuenta = '') {
     res = await A.signInWithPopup(authG, p);
     const real = res.user?.email?.toLowerCase();
     A.signOut(authG).catch(() => {});
-    if (real !== clave) throw new Error(`Has elegido ${real}, no ${clave}. Vuelve a intentarlo con la cuenta correcta.`);
+    if (real !== correoCuenta) throw new Error(`Has elegido ${real}, no ${correoCuenta}. Vuelve a intentarlo con la cuenta correcta.`);
   }
   const cred = A.GoogleAuthProvider.credentialFromResult(res);
   if (!cred?.accessToken) throw new Error('Google no devolvió permiso de Gmail');
@@ -247,7 +251,7 @@ export function iniciar(onAuth) {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
-      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, vista: '', listo: false });
+      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, formularios: {}, vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
       state.esSuper = ADMINS.map((x) => x.toLowerCase()).includes(state.email);
@@ -321,6 +325,10 @@ function suscribirOficina(oid) {
     state[tipo][oid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
     emit(tipo);
   }, err(tipo))));
+  // Formularios de promotores (solo responsable y editores; para el resto las reglas lo niegan y no pasa nada)
+  sub('fm:' + oid, () => F.onSnapshot(F.query(F.collection(db, 'formularios'), F.where('oficinaId', '==', oid)), (qs) => {
+    state.formularios[oid] = qs.docs.map((d) => ({ id: d.id, ...d.data() })); emit('formularios');
+  }, () => { delete state.formularios[oid]; }));
   sub('gs:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos'), (qs) => {
     const vivos = new Set();
     qs.docs.forEach((d) => { vivos.add(d.id); state.grupos[d.id] = { id: d.id, ...d.data(), oficinaId: oid }; suscribirEventos(oid, d.id); });
@@ -563,6 +571,32 @@ export async function leerRegistro(oid, n = 60) {
   const qs = await F.getDocs(F.query(col, F.orderBy('fecha', 'desc'), F.limit(n)));
   return qs.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+
+// ---------- Formulario del promotor ----------
+// Plantilla de la oficina: oficinas/{oid}/ajustes/formulario. Enlaces: formularios/{token} (el id aleatorio es la llave).
+export async function leerPlantillaForm(oid) {
+  try { const s = await F.getDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario')); return s.exists() ? s.data() : null; } catch { return null; }
+}
+export async function guardarPlantillaForm(oid, p) {
+  if (!editaOf(oid)) throw new Error('No tienes permiso');
+  const { campos, pre, preguntas, intro, asunto, cuerpo, dias } = p;
+  await escribir(F.setDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario'), { campos, pre, preguntas, intro, asunto, cuerpo, dias, ...firma() }));
+}
+export async function crearFormulario(datos) {
+  if (!editaOf(datos.oficinaId)) throw new Error('No tienes permiso');
+  const id = tokenAleatorio() + tokenAleatorio().slice(0, 8);
+  const caduca = F.Timestamp.fromMillis(Date.now() + (Math.min(Math.max(+datos.dias || 30, 1), 120)) * 864e5);
+  const { dias, ...resto } = datos;
+  await escribir(F.setDoc(F.doc(db, 'formularios', id), { ...resto, caduca, estado: 'enviado', createdAt: F.serverTimestamp(), creadoPor: state.email, ...firma() }));
+  return id;
+}
+export async function actualizarFormulario(f, parcial) {
+  if (!editaOf(f.oficinaId)) throw new Error('No tienes permiso');
+  await escribir(F.updateDoc(F.doc(db, 'formularios', f.id), { ...parcial, ...firma() }));
+}
+export async function borrarFormulario(f) { await escribir(F.deleteDoc(F.doc(db, 'formularios', f.id))); }
+export const caducaEn = (dias) => F.Timestamp.fromMillis(Date.now() + dias * 864e5);
+export function urlFormulario(id) { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'formulario.html#' + id; }
 
 // ---------- Enlaces de invitación ----------
 function tokenAleatorio() {

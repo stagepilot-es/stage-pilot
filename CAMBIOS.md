@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.22.0 — 02/12/2026 — Formulario del promotor y pestaña Preproducción
+- **Pestaña Preproducción** (solo responsable y editores de la oficina): ocupa el sitio de «Lugares», que pasa a «Más». Lista las fechas próximas con su checklist, el contacto del promotor y en qué punto está su formulario; filtros «Por revisar», «Sin formulario» y «Pasadas». Las bandas y la consulta siguen viendo «Lugares».
+- **Más → Formulario del promotor:** plantilla de la oficina para todos los eventos. En cada dato de la hoja de ruta se elige «No», «Solo ver» o «Pedir»; qué tareas de la preproducción se le preguntan; preguntas propias; texto de bienvenida, asunto y texto del correo, y días de caducidad. **Nunca se incluye nada de dinero.**
+- **En cada fecha (pestaña Preproducción):** «Crear enlace y enviar por Gmail». El correo sale desde tu Gmail y queda un hilo. También «Abrir en Gmail para escribirlo yo», copiar el enlace o verlo como el promotor.
+- **El promotor** abre el enlace sin registrarse (móvil u ordenador), con tu logo; ve solo lo que le dejas ver y rellena lo que le pides. Se guarda en su dispositivo mientras escribe y puede cambiarlo hasta que lo revises.
+- **Cuando contesta:** aviso en la barra, en la app y en el móvil. Ves lo que propone al lado de lo que hay, marcas lo que quieres y pulsas «Aplicar»: pasa a la hoja de ruta y a la preproducción (las tareas preguntadas se marcan hechas con su comentario). «Mandarle copia de lo que rellenó» responde en el mismo hilo de Gmail.
+- El enlace caduca (30 días de serie) y se puede alargar, actualizar con los datos de ahora, rehacer o borrar.
+- Seguridad: el promotor solo puede leer su formulario y escribir su respuesta; nunca toca la hoja de ruta directamente.
+
 ## v3.21.0 — 02/12/2026 — Hoja de ruta: orden y bloques a elegir
 - Nuevo bloque al editar la hoja de ruta: **«Hoja impresa: orden y bloques»**. Lista los 23 bloques (recinto, horario, hotel, contactos…) con flechas para cambiar el orden y una marca para incluirlos o no.
 - De serie salen todos los bloques que tienen datos; los vacíos se indican («sin datos, no sale»).

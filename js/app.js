@@ -8,6 +8,7 @@ import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
 import * as Lugares from './views/lugares.js';
+import { vistaPlantilla, vistaPreproduccion, puedePre, pendientesRevisar } from './views/formulario.js';
 import * as Gmail from './views/gmail.js';
 import * as Oficina from './views/oficina.js';
 import * as Usuarios from './views/usuarios.js';
@@ -77,6 +78,8 @@ const RUTAS = [
   { re: /^\/recurso\/(vehiculos|material)\/([^/]+)$/, v: (p, m) => Recursos.detalle(m[1], m[2]), nav: 'mas', permiso: veRecursos },
   { re: /^\/viajes$/, v: Viajes.vista, nav: 'viajes' },
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
+  { re: /^\/preproduccion$/, v: vistaPreproduccion, nav: 'pre', permiso: puedePre },
+  { re: /^\/formulario-promotor$/, v: vistaPlantilla, nav: 'mas', permiso: puedePre },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
@@ -84,7 +87,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders)$|^\/rider\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor)$|^\/rider\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -112,7 +115,8 @@ export async function pintar() {
     const { path, params } = rutaActual();
     const r = RUTAS.find((x) => x.re.test(path));
     if (!r || (r.permiso && !r.permiso())) { ir('/eventos'); return; }
-    $$('.nav a').forEach((a) => a.classList.toggle('activo', a.dataset.nav === r.nav));
+    ajustarNav();
+    $$('.nav a').forEach((a) => a.classList.toggle('activo', a.dataset.nav === r.nav || (r.nav === 'lugares' && a.dataset.nav === 'mas' && puedePre())));
     await r.v(params, path.match(r.re), $('#vista'));
   } catch (e) {
     console.error(e);
@@ -129,6 +133,7 @@ onChange((qué) => {
   if (qué === 'error') { toast('Sin permiso o sin conexión con la base de datos', 'error'); return; }
   if (!dentro) return;
   if (qué === 'solicitudes') avisarSolicitudes();
+  if (qué === 'formularios' || qué === 'staff' || qué === 'vista' || qué === 'oficinas') ajustarNav();
   pintarCabecera();
   const { path } = rutaActual();
   if (qué === 'vista' || !VISTAS_FORM.test(path) || puedeRepintarFormulario(path)) pintar();
@@ -166,7 +171,7 @@ function aplicarMarcaActiva() {
 }
 function montarShell() {
   const items = esStaff()
-    ? [['grupos', '/grupos', 'Bandas'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
+    ? [['grupos', '/grupos', 'Bandas'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['pre', '/preproduccion', 'Preprod.'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
     : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
   setHTML($('#app'), h`
     <header class="cab">
@@ -186,6 +191,8 @@ function vistaMas(_, __, main) {
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
+    puedePre() && ['lugares', '/lugares', 'Lugares', 'Recintos, hoteles, restaurantes y parkings con mapa'],
+    puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],
     veRecursos() && ['camion', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
@@ -215,6 +222,21 @@ function pantalla(contenido) {
 function botonEntrar() {
   const b = $('#btn-entrar');
   if (b) b.onclick = async () => { try { await entrar(); } catch (e) { toast('No se pudo iniciar sesión: ' + (e.code || e.message), 'error'); } };
+}
+
+// Responsable y editores de oficina: «Preproducción» ocupa el sitio de «Lugares» (que pasa a Más). El resto ve Lugares.
+let pendientesVistos = -1;
+function ajustarNav() {
+  const pre = puedePre();
+  const a = $('.nav a[data-nav="pre"]'), l = $('.nav a[data-nav="lugares"]');
+  if (a) a.hidden = !pre;
+  if (l) l.hidden = !!(pre && a);
+  if (!a) return;
+  const n = pre ? pendientesRevisar() : 0;
+  a.querySelector('.contador')?.remove();
+  if (n) { const c = document.createElement('span'); c.className = 'contador'; c.textContent = n; c.setAttribute('aria-label', n === 1 ? 'Un promotor ha contestado' : `${n} promotores han contestado`); a.querySelector('span')?.after(c); }
+  if (pendientesVistos >= 0 && n > pendientesVistos) toast('Un promotor ha enviado sus datos. Revísalos en Preproducción.');
+  pendientesVistos = pre ? n : -1;
 }
 
 // Aviso al administrador cuando llega una solicitud de oficina nueva

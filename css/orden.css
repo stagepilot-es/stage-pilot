@@ -420,3 +420,85 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .h-orden li.vacio-h span { color: var(--muted); font-weight: 400; }
 .h-orden li.oculto-h { opacity: .55; }
 .h-orden li.oculto-h span { text-decoration: line-through; }
+
+/* v3.22 — formulario del promotor y preproducción */
+/* Plantilla */
+.fp-atajos { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.fp-grupo { margin-bottom: 12px; }
+.fp-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+.fp-fila > span { flex: 1 1 200px; min-width: 0; }
+.fp-modo { flex: none; }
+.fp-modo label, .pm-sino label { cursor: pointer; padding: 6px 10px; display: inline-flex; align-items: center; }
+.fp-modo input, .pm-sino input { position: absolute; opacity: 0; pointer-events: none; }
+.fp-modo label.on, .pm-sino label.on { background: var(--acento); color: var(--tinta, #111); font-weight: 600; }
+.fp-pre { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
+/* Bloque en la fecha */
+.pf-caja { border: 1px solid var(--borde); border-radius: var(--radio, 10px); padding: 12px 14px; margin-bottom: 14px; background: var(--card); }
+.pf-caja.pf-nuevo { border-color: var(--aviso); box-shadow: 0 0 0 2px color-mix(in srgb, var(--aviso) 30%, transparent); }
+.pf-cab { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.pf-cab h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.pf-enlace { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+.pf-enlace input { flex: 1 1 220px; min-width: 0; font-size: .85rem; }
+.pf-envio { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; margin: 8px 0; }
+.pf-envio .campo { flex: 1 1 240px; margin: 0; }
+.pf-envio .btn { white-space: normal; }
+.pf-resp { margin-top: 12px; border-top: 1px solid var(--borde); padding-top: 10px; }
+.pf-resp h4 { margin: 0 0 6px; }
+.pf-cambios { display: grid; gap: 6px; margin: 8px 0; }
+.pf-cambio { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--borde); border-radius: 8px; background: var(--card-2); cursor: pointer; }
+.pf-cambio input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.pf-cambio > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.pf-antes { color: var(--muted); text-decoration: line-through; white-space: pre-line; font-size: .88rem; }
+.pf-ahora { white-space: pre-line; font-weight: 600; }
+.pf-pre { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.pf-pre li { padding: 6px 8px; border-left: 3px solid var(--borde); overflow-wrap: anywhere; }
+.badge.b-ok { color: var(--ok); border-color: var(--ok); }
+.badge.b-no { color: var(--muted); }
+.badge.b-aviso { color: var(--aviso); border-color: var(--aviso); font-weight: 600; }
+.pf-mas { margin-top: 10px; }
+.pf-mas summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+/* Pantalla Preproducción */
+.pp-lista { display: grid; gap: 8px; margin-top: 10px; }
+.pp-item { display: flex; gap: 12px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: var(--radio, 10px); background: var(--card); align-items: flex-start; }
+.pp-item.pp-nuevo { border-color: var(--aviso); }
+.pp-fecha { flex: none; width: 52px; text-align: center; border-radius: 8px; background: var(--card-2); padding: 6px 0; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+.pp-fecha strong { font-size: 1.3rem; line-height: 1; }
+.pp-fecha span { font-size: .75rem; text-transform: uppercase; color: var(--muted); }
+.pp-cuerpo { flex: 1; min-width: 0; }
+.pp-tit { color: inherit; text-decoration: none; display: block; overflow-wrap: anywhere; }
+.pp-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; font-size: .85rem; }
+.pp-avance { display: inline-flex; align-items: center; gap: 6px; }
+.pp-avance .barra-progreso { width: 70px; margin: 0; }
+.pp-contacto { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .9rem; color: var(--muted); }
+/* Página del promotor */
+.pagina-promotor { margin: 0; background: var(--bg); color: var(--texto, inherit); }
+.pm { max-width: 760px; margin: 0 auto; padding: 16px 14px 40px; }
+.pm-cab { display: flex; align-items: center; gap: 12px; padding: 10px 0 14px; border-bottom: 3px solid var(--pm-acento, var(--acento)); }
+.pm-cab small { display: block; color: var(--muted); font-size: .85rem; }
+.pm-logo { width: 52px; height: 52px; object-fit: contain; border-radius: 8px; background: #fff; }
+.pm-evento { padding: 16px 0 6px; }
+.pm-eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; color: var(--pm-acento, var(--acento)); font-weight: 700; }
+.pm-evento h1 { margin: 4px 0; font-size: 1.7rem; overflow-wrap: anywhere; }
+.pm-fecha { margin: 0; color: var(--muted); }
+.pm-intro { background: var(--card); border-radius: 10px; padding: 10px 12px; white-space: pre-line; }
+.pm-ok, .pm-cerrado { border-radius: 10px; padding: 10px 12px; margin: 10px 0; border: 1px solid var(--ok); }
+.pm-cerrado { border-color: var(--aviso); }
+.pm-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 14px; }
+.pm-campos .full, .pm-campos .campo.full { grid-column: 1 / -1; }
+.pm-form .campo { margin: 0; }
+.pm-form .campo input, .pm-form .campo select, .pm-form .campo textarea { width: 100%; font-size: 16px; }
+.pm-ver span { display: block; font-size: .8rem; color: var(--muted); }
+.pm-ver .pre { white-space: pre-line; font-weight: 500; overflow-wrap: anywhere; }
+.pm-fila { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.pm-fila input { flex: 1 1 110px; min-width: 0; font-size: 16px; }
+.pm-preguntas { display: grid; gap: 12px; }
+.pm-pre { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); }
+.pm-pre .pm-sino { justify-self: start; }
+.pm-nota { width: 100%; font-size: 16px; }
+.pm-enviar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: grid; gap: 6px; }
+.pm-enviar .btn { width: 100%; min-height: 48px; font-size: 1.05rem; }
+.pm-error { color: var(--error); margin: 0; font-weight: 600; }
+.pm-aviso { text-align: center; padding: 60px 10px; }
+.pm-check { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 2rem; display: grid; place-items: center; }
+.pm-pie { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
+.pm-cargando { text-align: center; padding: 60px 0; color: var(--muted); }

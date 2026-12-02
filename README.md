@@ -47,6 +47,8 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Seguridad y RGPD:** registro de actividad, borrado protegido, enlaces que caducan, dispositivo compartido, descargar mis datos y darse de baja.
 - **Permisos económicos:** el responsable decide qué datos de dinero ve cada banda.
 - **Simulación** para el administrador (se crea y se borra con un botón).
+- **Formulario del promotor:** enlace por Gmail (con hilo) para que el promotor rellene los datos de la fecha sin registrarse; la oficina decide qué ve y qué rellena (nunca dinero), revisa y aplica a la hoja y a la preproducción, y le manda la copia.
+- **Pestaña Preproducción** (responsable y editores): todas las fechas por cerrar con su checklist y el estado del formulario.
 - **Hoja impresa a medida:** orden de los bloques y cuáles se incluyen (de serie, todos los que tienen datos); vale también para el PDF, el tour book y el texto para WhatsApp.
 - **Tiempo del día del concierto** en la hoja de ruta y en la impresa: cielo, temperaturas, lluvia, viento, puesta de sol y el tiempo a la hora del concierto (Open-Meteo, gratis, hasta 16 días antes).
 - **Vehículos y Material** (dos pantallas): flota con avisos de ITV y seguro e inventario. Cada ficha es de la oficina o de uso exclusivo de una banda (solo la ven esa banda y la oficina). Asignación a cada fecha con aviso de choques y lista de carga para la banda.

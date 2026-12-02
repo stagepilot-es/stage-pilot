@@ -128,6 +128,11 @@ for (const of of oficinas) {
     }
   }
 }
+// Formularios de promotores contestados desde la última vuelta (solo responsable y editores de esa oficina)
+for (const d of (await db.collection('formularios').where('estado', '==', 'respondido').get()).docs) {
+  const f = d.data(); const t = f.respondidoAt?.toDate?.(); if (!t || t <= desde || !f.oficinaId) continue;
+  avisar(await gestores(f.oficinaId), 'preproduccion', { titulo: 'Un promotor ha contestado', cuerpo: `${f.respuesta?.nombre || 'El promotor'} ha enviado los datos de ${f.evento?.banda || 'una fecha'}${f.evento?.ciudad ? ' en ' + f.evento.ciudad : ''}. Revísalos en Preproducción.`, url: `#/evento/${f.eventoId}?tab=pre`, tag: 'form-' + d.id });
+}
 // Solicitudes de oficina nuevas
 for (const d of (await db.collection('solicitudes').where('estado', '==', 'pendiente').get()).docs) {
   const s = d.data(); const t = s.creadaEn?.toDate?.(); if (!t || t <= desde) continue;

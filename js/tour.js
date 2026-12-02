@@ -140,6 +140,14 @@ function capitulos() {
     con(dir, '/directorio')(`/directorio/${dir?.id}`, '.ficha-cab', 'Una ficha', 'Desde aquí abres el lugar en Google Maps, creas una hoja de ruta con él y añades notas. Las notas guardan quién las escribió y cuándo.');
   }
 
+  // 4b. Preproducción y formulario del promotor (responsable y editores)
+  if (edita) {
+    p = cap('preproduccion', 'Preproducción', 'Todas las fechas por cerrar y el formulario que rellena el promotor');
+    p('/preproduccion', '#pp-filtro', 'La pestaña Preproducción', 'Ocupa el sitio de «Lugares» (que pasa a Más) y solo la ven el responsable y los editores. Cada fecha con su checklist, el contacto del promotor y en qué punto está su formulario. «Por revisar» junta las respuestas nuevas.');
+    p('/formulario-promotor', '#f-plantilla', 'Formulario del promotor', 'La plantilla de la oficina, igual para todos los eventos: en cada dato de la hoja eliges «No», «Solo ver» o «Pedir»; qué tareas de la preproducción se le preguntan; preguntas propias y el texto del correo. Nunca se incluye nada de dinero.');
+    con(ev, '/preproduccion')(`/evento/${ev?.id}?tab=pre`, '#pre-form', 'Pedir los datos', 'En cada fecha escribes el correo del promotor y pulsas «Crear enlace y enviar por Gmail»: sale desde tu Gmail y queda un hilo. El promotor rellena sin registrarse; cuando contesta te avisa, ves lo que propone al lado de lo que hay, marcas lo que quieres y se pasa a la hoja y a la preproducción. Puedes mandarle la copia de lo que rellenó en el mismo hilo.');
+  }
+
   // 5. Vehículos y material
   if (oficina) {
     p = cap('recursos', 'Vehículos y material', 'Dos bases de datos: de la oficina y de cada banda');
@@ -201,7 +209,7 @@ function capitulos() {
   p('/eventos', null, '¡Listo!', 'Ya conoces Stage Pilot. Toda la banda, en una mano. Si dudas en algo, pulsa «?».');
 
   // Mismo orden que el menú: bandas antes que hojas de ruta
-  const orden = ['inicio', 'bandas', 'hojas', 'pre', 'riders', 'viajes', 'directorio', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];
+  const orden = ['inicio', 'bandas', 'hojas', 'pre', 'riders', 'viajes', 'directorio', 'preproduccion', 'recursos', 'lugares', 'gmail', 'oficina', 'ajustes'];
   return C.filter((c) => c.pasos.length).sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id));
 }
 
