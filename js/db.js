@@ -590,8 +590,8 @@ export async function leerPlantillaForm(oid) {
 }
 export async function guardarPlantillaForm(oid, p) {
   if (!editaOf(oid)) throw new Error('No tienes permiso');
-  const { campos, pre, preguntas, intro, asunto, cuerpo, dias } = p;
-  await escribir(F.setDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario'), { campos, pre, preguntas, intro, asunto, cuerpo, dias, ...firma() }));
+  const { campos, pre, preguntas, intro, asunto, cuerpo, dias, remitente = '' } = p;
+  await escribir(F.setDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario'), { campos, pre, preguntas, intro, asunto, cuerpo, dias, remitente, ...firma() }));
 }
 export async function crearFormulario(datos) {
   if (!editaOf(datos.oficinaId)) throw new Error('No tienes permiso');

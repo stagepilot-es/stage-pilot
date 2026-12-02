@@ -66,7 +66,8 @@ export const PLANTILLA_FORM = {
   intro: 'Hola. Para preparar la hoja de ruta de este concierto necesitamos estos datos. Rellena lo que sepas; puedes volver al enlace y cambiarlo hasta que lo revisemos. Gracias.',
   asunto: '{banda} · {fecha} · {ciudad} — datos para la hoja de ruta',
   cuerpo: 'Hola{promotor}:\n\nPara preparar la hoja de ruta de {banda} el {fecha} en {ciudad} necesitamos algunos datos. Puedes rellenarlos aquí, sin registrarte:\n\n{enlace}\n\nEl enlace caduca el {caduca}.\n\nGracias,\n{oficina}',
-  dias: 30
+  dias: 30,
+  remitente: ''
 };
 export function plantillaCompleta(p = {}) {
   const base = structuredClone(PLANTILLA_FORM);

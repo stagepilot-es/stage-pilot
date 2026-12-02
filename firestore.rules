@@ -178,7 +178,8 @@ service cloud.firestore {
           && (!('correos' in nuevo()) || (nuevo().correos is list && nuevo().correos.size() <= 10))
           && (!('busqueda' in nuevo()) || (nuevo().busqueda is string && nuevo().busqueda.size() <= 500)))
           // Plantilla del formulario del promotor
-          || (doc == 'formulario' && nuevo().keys().hasOnly(['campos', 'pre', 'preguntas', 'intro', 'asunto', 'cuerpo', 'dias', 'updatedAt', 'updatedBy'])
+          || (doc == 'formulario' && nuevo().keys().hasOnly(['campos', 'pre', 'preguntas', 'intro', 'asunto', 'cuerpo', 'dias', 'remitente', 'updatedAt', 'updatedBy'])
+          && (!('remitente' in nuevo()) || (nuevo().remitente is string && nuevo().remitente.size() <= 120))
           && nuevo().campos is map && nuevo().campos.size() <= 100 && nuevo().pre is list && nuevo().pre.size() <= 60
           && nuevo().preguntas is list && nuevo().preguntas.size() <= 30 && nuevo().cuerpo is string && nuevo().cuerpo.size() <= 4000));
         allow delete: if respOf(oid);

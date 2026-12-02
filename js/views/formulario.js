@@ -51,6 +51,10 @@ export async function vistaPlantilla(_, __, main) {
         <p class="muted mini">Lo que quieras preguntar con tus palabras (una por línea). Las respuestas se guardan en la preproducción.</p>
         <label class="campo full"><span>Preguntas</span><textarea name="preguntas" rows="4" placeholder="¿Hay restricción de horario para la prueba?&#10;¿Quién recibe a la banda?">${p.preguntas.join('\n')}</textarea></label>
       </fieldset>
+      <fieldset data-sin-estado><legend>Desde qué correo se envía</legend>
+        <label class="campo full"><span>Cuenta de Gmail de la oficina</span><input type="email" name="remitente" value="${p.remitente || ''}" placeholder="Vacío = desde el Gmail de quien lo envía" autocomplete="off"></label>
+        <p class="muted mini">Así el promotor ve el correo de la oficina y no el personal de cada uno. La primera vez Google pedirá entrar en esa cuenta y dar permiso para enviar. Las respuestas del promotor llegan a esa cuenta.</p>
+      </fieldset>
       <fieldset data-sin-estado><legend>Mensajes</legend>
         <label class="campo full"><span>Texto de bienvenida en el formulario</span><textarea name="intro" rows="3">${p.intro}</textarea></label>
         <label class="campo full"><span>Asunto del correo</span><input name="asunto" value="${p.asunto}"></label>
@@ -75,7 +79,9 @@ export async function vistaPlantilla(_, __, main) {
     const datos = { campos, pre: fd.getAll('pre').filter((t) => PLANTILLA_PRE.some(([, x]) => x === t)),
       preguntas: String(fd.get('preguntas') || '').split('\n').map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, 30),
       intro: String(fd.get('intro') || '').slice(0, 1500), asunto: String(fd.get('asunto') || '').slice(0, 200), cuerpo: String(fd.get('cuerpo') || '').slice(0, 4000),
-      dias: Math.min(Math.max(parseInt(fd.get('dias'), 10) || 30, 1), 120) };
+      dias: Math.min(Math.max(parseInt(fd.get('dias'), 10) || 30, 1), 120),
+      remitente: String(fd.get('remitente') || '').trim().toLowerCase().slice(0, 120) };
+    if (datos.remitente && !correoValido(datos.remitente)) { toast('El correo de la oficina no es válido', 'error'); return; }
     try {
       await guardarPlantillaForm(oid, datos);
       // Los enlaces ya enviados (sin revisar ni caducar) pasan a usar la plantilla nueva
@@ -116,9 +122,10 @@ function datosCorreo(ev, f) {
   return { banda: f.evento?.banda || nombresGrupos(ev), fecha: fechaLarga(ev.fecha), ciudad: ev.ciudad || '', recinto: ev.venue?.nombre || '', promotor: ev.promotor?.nombre ? ' ' + ev.promotor.nombre : '',
     enlace: urlFormulario(f.id), caduca: f.caduca ? fmtFecha(new Date(segs(f.caduca)).toISOString().slice(0, 10), { day: 'numeric', month: 'long' }) : '', oficina: mh.nombre || oficinaActiva()?.nombre || '' };
 }
-async function conGmail(fn) {
-  try { return await fn(await tokenGmail(false, '', true)); }
-  catch (e) { if (e.caducado) return fn(await tokenGmail(true, '', true)); throw e; }
+// cuenta = Gmail desde el que se envía (el de la oficina si está en la plantilla; si no, el de quien pulsa)
+async function conGmail(fn, cuenta = '') {
+  try { return await fn(await tokenGmail(false, cuenta, true)); }
+  catch (e) { if (e.caducado) return fn(await tokenGmail(true, cuenta, true)); throw e; }
 }
 
 // ---------- Bloque dentro de la pestaña Preproducción de una fecha ----------
@@ -193,6 +200,7 @@ export function pintarBloqueForm(box, ev, alAplicar) {
   };
   // Antes de enviar se enseña el correo para cambiar lo que haga falta (destinatario, asunto y texto)
   const revisarCorreo = (titulo, datos) => modal({ titulo, cuerpo: h`<div class="form pf-correo">
+      <p class="muted mini">Desde: <strong>${datos.desde || state.email}</strong></p>
       <label class="campo full"><span>Para</span><input type="email" id="mc-para" value="${datos.para}" autocomplete="off"></label>
       <label class="campo full"><span>Asunto</span><input id="mc-asunto" value="${datos.asunto}" maxlength="200"></label>
       <label class="campo full"><span>Mensaje</span><textarea id="mc-texto" rows="12">${datos.texto}</textarea></label>
@@ -201,13 +209,15 @@ export function pintarBloqueForm(box, ev, alAplicar) {
   const enviar = async (f, para, respuesta = null) => {
     const p = await plant(); const dc = datosCorreo(evActual(), f);
     const asunto0 = respuesta ? 'Re: ' + rellenar(p.asunto, dc) : (f.gmail?.threadId ? 'Re: ' : '') + rellenar(p.asunto, dc);
-    const elegido = await revisarCorreo(respuesta ? 'Copia para el promotor' : 'Correo para el promotor', { para, asunto: asunto0, texto: respuesta || rellenar(p.cuerpo, dc), enlace: !respuesta && dc.enlace });
+    // El hilo sigue en la cuenta desde la que se envió la primera vez
+    const desde = f.gmail?.threadId ? (f.gmail.desde || '') : (p.remitente || '');
+    const elegido = await revisarCorreo(respuesta ? 'Copia para el promotor' : 'Correo para el promotor', { para, desde, asunto: asunto0, texto: respuesta || rellenar(p.cuerpo, dc), enlace: !respuesta && dc.enlace });
     if (!elegido) return false;
     if (!correoValido(elegido.para)) { toast('Escribe un correo válido del promotor', 'error'); return false; }
     if (!respuesta && !elegido.texto.includes(dc.enlace) && !await confirmar('El mensaje no lleva el enlace', 'Sin el enlace el promotor no podrá rellenar el formulario. ¿Enviar igualmente?', 'Enviar')) return false;
     para = elegido.para; const asunto = elegido.asunto, texto = elegido.texto;
-    const res = await conGmail((t) => enviarCorreo(t, { para, asunto, texto, threadId: f.gmail?.threadId || '' }));
-    await actualizarFormulario(f, { gmail: { threadId: res.threadId || f.gmail?.threadId || '', para, enviado: new Date().toISOString(), veces: (f.gmail?.veces || 0) + 1 } });
+    const res = await conGmail((t) => enviarCorreo(t, { para, asunto, texto, threadId: f.gmail?.threadId || '' }), desde);
+    await actualizarFormulario(f, { gmail: { threadId: res.threadId || f.gmail?.threadId || '', para, desde, enviado: new Date().toISOString(), veces: (f.gmail?.veces || 0) + 1 } });
     return true;
   };
   const ocupado = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn(); } catch (e) { toast(e.message || 'No se pudo', 'error'); } finally { if (btn) btn.disabled = false; } };

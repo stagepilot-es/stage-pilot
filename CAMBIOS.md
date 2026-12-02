@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.26.0 — 02/12/2026 — Enviar desde el Gmail de la oficina
+- Plantilla del formulario del promotor: nuevo campo **«Desde qué correo se envía»**. Los correos a promotores salen desde la cuenta de Gmail de la oficina y no desde la personal de cada uno. El hilo sigue siempre en esa cuenta.
+- El correo antes de enviarse indica desde qué cuenta sale.
+- La política de privacidad usa el correo de la oficina (stagepilot.produccion@gmail.com) como contacto.
+
 ## v3.25.0 — 02/12/2026 — Formulario del promotor más flexible y repaso del modo oscuro
 - **Arreglado:** los cambios de la plantilla no llegaban a los enlaces ya enviados. Ahora, al guardar la plantilla, se actualizan todos los enlaces abiertos (sin revisar ni caducados).
 - **Horario a elegir:** al crear el enlace (y en «Más opciones») se marca qué horas ve el promotor. La salida de la banda, los viajes y similares vienen quitados de serie. Al aplicar sus cambios, lo que no vio se mantiene y todo se ordena por hora.
