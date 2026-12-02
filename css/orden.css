@@ -413,3 +413,10 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .r-orden { grid-template-columns: minmax(0, 1fr); }
 .fila-btn { flex-wrap: wrap; min-width: 0; }
 .fila-btn > .btn { white-space: normal; text-align: center; min-width: 0; max-width: 100%; }
+
+/* v3.21 — orden y bloques de la hoja impresa */
+.h-orden li .chk { flex: none; display: flex; align-items: center; }
+.h-orden li .chk input { width: 20px; height: 20px; margin: 0; }
+.h-orden li.vacio-h span { color: var(--muted); font-weight: 400; }
+.h-orden li.oculto-h { opacity: .55; }
+.h-orden li.oculto-h span { text-decoration: line-through; }

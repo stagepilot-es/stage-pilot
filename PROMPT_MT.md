@@ -98,6 +98,9 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
 - Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
 
+### 5.9a Orden y bloques de la hoja impresa
+`ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
+
 ### 5.9b Tiempo previsto
 En la ficha de la hoja de ruta (y en la impresa, con lo último consultado): Open-Meteo sin clave, hasta 16 días. Usa las coordenadas del recinto o, si faltan, geocodifica la ciudad. Muestra cielo, mín./máx., lluvia (% y mm), viento y rachas, puesta de sol, el tiempo a la hora del concierto (según el horario) y avisos (lluvia, viento, calor, helada).
 

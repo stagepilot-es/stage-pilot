@@ -10,7 +10,7 @@ import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCE
 import { bloqueVentas, montarVentas } from './merch.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas, leerMarcas, campoMarcas } from '../form.js';
 import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
-import { textoHoja, icsEvento, imprimir } from '../export.js';
+import { textoHoja, icsEvento, imprimir, APARTADOS_HOJA, ordenHoja, apartadosConDatos } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import * as Rec from './recursos.js';
@@ -452,6 +452,10 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Plan de evacuación / punto de encuentro', 'emergencias.notas', ev.emergencias?.notas, { full: true, ph: 'Salidas, extintores, punto de encuentro…' })}
       </div><p class="muted mini">En caso de emergencia, llama al 112.</p></fieldset>
       <fieldset><legend>Notas</legend>${campo('Notas generales', 'notas', ev.notas, { type: 'textarea', full: true, rows: 4 })}</fieldset>
+      <fieldset data-sin-estado id="hoja-bloques"><legend>Hoja impresa: orden y bloques</legend>
+        <p class="muted mini">Así sale la hoja de ruta al imprimirla, en PDF y en el texto para WhatsApp. De serie salen todos los bloques que tienen datos. Quita la marca de los que no quieras enviar y usa las flechas para cambiar el orden.</p>
+        <ol class="r-orden h-orden" id="h-orden"></ol>
+        <p><button type="button" class="btn sm ghost" id="h-orden-serie">Volver al orden de serie</button></p></fieldset>
 
       ${verFz ? h`<fieldset class="privado"><legend>🔒 Finanzas — solo producción (los grupos no lo ven)</legend><div class="campos">
         ${campo('Caché (€)', 'fz.cache', fz.cache ?? '', { type: 'number' })}
@@ -528,10 +532,37 @@ export async function editar(id, params = {}, main = $('#vista')) {
     } catch (e) { $('#loc-txt').textContent = e.message; }
   };
 
+  // Orden y bloques de la hoja impresa
+  let hOrden = ordenHoja(ev), hOcultos = new Set(Array.isArray(ev.hojaOcultos) ? ev.hojaOcultos : []);
+  const pintarHOrden = () => {
+    let llenos; try { llenos = apartadosConDatos({ ...ev, ...leerFormulario(form) }); } catch { llenos = apartadosConDatos(ev); }
+    setHTML($('#h-orden'), h`${hOrden.map((k, i) => h`<li data-k="${k}" class="${llenos.has(k) ? '' : 'vacio-h'} ${hOcultos.has(k) ? 'oculto-h' : ''}">
+      <label class="chk"><input type="checkbox" data-ver="${k}" ${hOcultos.has(k) ? '' : 'checked'} aria-label="Incluir ${APARTADOS_HOJA[k]}"></label>
+      <span>${APARTADOS_HOJA[k]}${llenos.has(k) ? '' : h` <small class="muted">· sin datos, no sale</small>`}</span>
+      <button type="button" class="ico-btn" data-ord="-1" aria-label="Subir ${APARTADOS_HOJA[k]}" ${i ? '' : 'disabled'}>↑</button><button type="button" class="ico-btn" data-ord="1" aria-label="Bajar ${APARTADOS_HOJA[k]}" ${i < hOrden.length - 1 ? '' : 'disabled'}>↓</button></li>`)}`);
+  };
+  pintarHOrden();
+  $('#hoja-bloques').addEventListener('focusin', () => pintarHOrden(), { once: true });
+  $('#hoja-bloques > legend')?.addEventListener('click', () => setTimeout(pintarHOrden, 0));
+  $('#h-orden').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ord]'); if (!b) return;
+    const k = b.closest('li').dataset.k, i = hOrden.indexOf(k), j = i + Number(b.dataset.ord);
+    if (j < 0 || j >= hOrden.length) return;
+    [hOrden[i], hOrden[j]] = [hOrden[j], hOrden[i]]; pintarHOrden();
+    $(`#h-orden [data-k="${k}"] [data-ord="${b.dataset.ord}"]`)?.focus();
+  });
+  $('#h-orden').addEventListener('change', (e) => {
+    const c = e.target.closest('[data-ver]'); if (!c) return;
+    if (c.checked) hOcultos.delete(c.dataset.ver); else hOcultos.add(c.dataset.ver);
+    c.closest('li').classList.toggle('oculto-h', !c.checked);
+  });
+  $('#h-orden-serie').onclick = () => { hOrden = Object.keys(APARTADOS_HOJA); hOcultos = new Set(); pintarHOrden(); };
+
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
     d.bloquesOk = leerMarcas(d.bloquesOk);
+    d.hojaOrden = [...hOrden]; d.hojaOcultos = [...hOcultos];
     if (!d.grupoId) return toast('Elige la banda', 'error');
     if (!d.titulo) d.titulo = ([d.venue?.nombre, d.ciudad].filter(Boolean).join(' · ') || 'Sin título').slice(0, 200);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
@@ -540,7 +571,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
+    const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
     if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
     if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });

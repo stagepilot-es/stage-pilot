@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.21.0 — 02/12/2026 — Hoja de ruta: orden y bloques a elegir
+- Nuevo bloque al editar la hoja de ruta: **«Hoja impresa: orden y bloques»**. Lista los 23 bloques (recinto, horario, hotel, contactos…) con flechas para cambiar el orden y una marca para incluirlos o no.
+- De serie salen todos los bloques que tienen datos; los vacíos se indican («sin datos, no sale»).
+- El orden y los bloques quitados se respetan en la hoja impresa, el PDF, el tour book y el texto para WhatsApp.
+- Botón «Volver al orden de serie».
+
 ## v3.20.1 — 02/12/2026 — Repaso completo de la app
 - Recorrido automático por las 40 pantallas con las 5 personas de la demo, en ordenador, móvil vertical y móvil horizontal: ningún error de programa.
 - **Rider en el móvil:** el botón del editor de stage plot y la lista para ordenar apartados ya no se salen de la pantalla.
