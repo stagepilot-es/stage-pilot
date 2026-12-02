@@ -9,7 +9,7 @@ import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../aut
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
 import { bloqueVentas, montarVentas } from './merch.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas, leerMarcas, campoMarcas } from '../form.js';
-import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempo } from '../geo.js';
+import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
@@ -123,7 +123,8 @@ export async function detalle(id, _p, main = $('#vista')) {
     </header>
 
     ${cambiada ? h`<div class="aviso-cambio">🔔 ${cambiada === 'Nueva' ? 'Hoja de ruta nueva' : 'Esta hoja de ruta ha cambiado desde tu última visita'} · ${ev.updatedBy || ''}${ev.updatedAt?.toDate ? ', ' + ev.updatedAt.toDate().toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</div>` : ''}
-    ${v.lat && dias >= 0 && dias <= 15 ? h`<div class="tiempo" id="tiempo">Consultando el tiempo…</div>` : ''}
+    ${(v.lat || ev.ciudad || v.direccion) && dias >= 0 ? (dias <= 15 ? h`<div class="tiempo" id="tiempo"><span class="t-icono">🌡️</span><div><span>Consultando el tiempo…</span></div></div>`
+      : h`<div class="tiempo tiempo-lejos" id="tiempo"><span class="t-icono">🗓️</span><div><span><strong>Tiempo${ev.ciudad ? ` en ${ev.ciudad}` : ''}</strong></span><small>La previsión aparece 16 días antes del concierto (faltan ${dias}).</small></div></div>`) : ''}
     <div class="acciones">
       ${puedeEditar(ev) ? h`<a class="btn primary" href="#/evento/${ev.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       <button class="btn" data-acc="compartir" type="button">${ico('compartir')}<span>Compartir</span></button>
@@ -255,10 +256,20 @@ export async function detalle(id, _p, main = $('#vista')) {
   };
 
   montarVentas($('#ventas-merch'), ev);
-  if (v.lat && dias >= 0 && dias <= 15) {
-    tiempo(v.lat, v.lng, ev.fecha).then((t) => {
+  if ((v.lat || ev.ciudad || v.direccion) && dias >= 0 && dias <= 15) {
+    tiempoHoja(ev).then((t) => {
       const box = $('#tiempo'); if (!box) return;
-      setHTML(box, h`<span class="t-icono">${t.icono}</span><div><span><strong>${t.texto}</strong> · ${Math.round(t.min)}° / ${Math.round(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}</span><small>Previsión para ${v.nombre || ev.ciudad || 'el recinto'} · Datos: Open-Meteo</small></div>`);
+      if (!t) { box.remove(); return; }
+      recordarTiempo(ev, t);
+      const r = (x) => Math.round(+x);
+      const datos = [`${r(t.min)}° / ${r(t.max)}°`, t.lluvia != null ? `lluvia ${t.lluvia} %${+t.mm >= 0.1 ? ` (${(+t.mm).toFixed(1).replace('.', ',')} mm)` : ''}` : '',
+        t.viento != null ? `viento ${r(t.viento)} km/h${t.rachas ? `, rachas ${r(t.rachas)}` : ''}` : '', t.pone ? `se pone el sol a las ${t.pone}` : ''].filter(Boolean);
+      const alerta = [+t.lluvia >= 50 && 'Probabilidad alta de lluvia', +t.rachas >= 50 && 'Rachas fuertes de viento', +t.max >= 33 && 'Mucho calor', +t.min <= 2 && 'Riesgo de helada'].filter(Boolean);
+      setHTML(box, h`<span class="t-icono">${t.icono}</span><div>
+        <span><strong>${t.texto}${t.sitio ? ` en ${t.sitio}` : ''}</strong> · ${datos.join(' · ')}</span>
+        ${t.hHora ? h`<span class="t-show">A la hora del concierto (${t.hHora}): <strong>${r(t.hTemp)}°</strong>${t.hTexto ? `, ${t.hTexto.toLowerCase()}` : ''}${t.hLluvia != null ? `, lluvia ${t.hLluvia} %` : ''}${t.hViento != null ? `, viento ${r(t.hViento)} km/h` : ''}</span>` : ''}
+        ${alerta.length ? h`<span class="t-alerta">⚠ ${alerta.join(' · ')}${v.cubierto === 'no' ? ' — el escenario es descubierto' : ''}</span>` : ''}
+        <small>Previsión de Open-Meteo${dias > 7 ? ' (a más de una semana puede cambiar bastante)' : ''}. Se actualiza al abrir la hoja.</small></div>`);
     }).catch(() => { $('#tiempo')?.remove(); });
   }
   if (gestiona(ev)) {

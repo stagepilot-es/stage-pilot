@@ -2,6 +2,7 @@
 import { imgSrc, SIMBOLO, resolver } from './marca.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
+import { tiempoGuardado } from './geo.js';
 import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from './catalogos.js';
 const dur = (a, b) => { const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const i = m(a), f = m(b); return i === null || f === null ? 0 : (f - i + 1440) % 1440; };
 const durOk = (a, b) => { const d = dur(a, b); return d > 0 && d <= 360 ? d : 0; }; // más de 6 h suele ser una hora mal puesta
@@ -139,6 +140,8 @@ function htmlHoja(ev) {
       </div>
       ${isNaN(dia) ? '' : h`<div class="p2-dia"><span>${dia.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</span><strong>${dia.getDate()}</strong><span>${dia.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</span></div>`}
     </section>
+    ${(() => { const t = tiempoGuardado(ev); if (!t) return ''; const r = (x) => Math.round(+x);
+      return h`<div class="p2-tiempo"><strong>${t.icono} ${t.texto}${t.sitio ? ` en ${t.sitio}` : ''}</strong> · ${r(t.min)}° / ${r(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}${t.viento != null ? ` · viento ${r(t.viento)} km/h` : ''}${t.hHora ? ` · a las ${t.hHora}: ${r(t.hTemp)}°` : ''}${t.pone ? ` · puesta de sol ${t.pone}` : ''}</div>`; })()}
     ${resumen.length ? h`<div class="p-resumen">${resumen.map((x) => h`<div><strong>${x.hora}</strong><span>${x.actividad}</span></div>`)}</div>` : ''}
     ${sec('Recinto', kv([['Nombre', ev.venue?.nombre], ['Dirección', ev.venue?.direccion], ['Descarga', ev.venue?.descarga], ['Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''], ['Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''], ['Personal de carga', ev.venue?.personalCarga],
       ['Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')],

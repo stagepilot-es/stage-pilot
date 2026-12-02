@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.20.0 — 02/12/2026 — El tiempo del día del concierto en la hoja de ruta
+- **La previsión sale siempre que la hoja tenga ciudad** (antes solo si el recinto tenía coordenadas guardadas). Si no hay coordenadas, se busca la ciudad.
+- Más datos: cielo, mínima y máxima, probabilidad de lluvia y litros, viento y rachas, y hora de la puesta de sol.
+- **A la hora del concierto** (la del horario: «Concierto», «Show», «Actuación»…): temperatura, cielo, lluvia y viento.
+- Avisos destacados: lluvia probable, rachas fuertes, mucho calor o helada (y si el escenario es descubierto).
+- Si faltan más de 15 días, dice que la previsión aparecerá 16 días antes.
+- **La hoja impresa lleva el tiempo** consultado al abrir la hoja (se guarda un día en el dispositivo).
+- Fuente: Open-Meteo, gratis y sin claves.
+
 ## v3.19.0 — 02/12/2026 — Vehículos y Material por separado; de la oficina o de una banda
 - **Dos entradas en «Más»:** «Vehículos» y «Material», cada una con su pantalla (antes compartían una con pestañas). Desde cada una hay un enlace a la otra.
 - **Cada ficha tiene dueño:** la oficina (la pueden usar todas sus bandas) o **una banda en exclusiva** (etiqueta «Solo …»). Se elige en «De quién es» al crearla y se puede cambiar después.

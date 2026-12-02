@@ -241,23 +241,68 @@ const WMO = { 0: ['☀️', 'Despejado'], 1: ['🌤️', 'Casi despejado'], 2: [
   66: ['🌧️', 'Lluvia helada'], 67: ['🌧️', 'Lluvia helada'], 71: ['🌨️', 'Nieve débil'], 73: ['🌨️', 'Nieve'], 75: ['❄️', 'Nieve fuerte'], 77: ['🌨️', 'Granizo fino'],
   80: ['🌦️', 'Chubascos'], 81: ['🌧️', 'Chubascos'], 82: ['⛈️', 'Chubascos fuertes'], 85: ['🌨️', 'Chubascos de nieve'], 86: ['🌨️', 'Chubascos de nieve'], 95: ['⛈️', 'Tormenta'], 96: ['⛈️', 'Tormenta con granizo'], 99: ['⛈️', 'Tormenta con granizo'] };
 const cacheTiempo = new Map();
-export async function tiempo(lat, lng, fecha) {
-  const clave = `${lat.toFixed(2)},${lng.toFixed(2)},${fecha}`;
+const LS_T = 'mt.tiempo:', VIVE = 3 * 3600e3; // se guarda 3 horas en el dispositivo (sirve también para imprimir)
+const leerLS = (k) => { try { const x = JSON.parse(localStorage.getItem(LS_T + k)); return x && Date.now() - x.t < VIVE ? x.d : null; } catch { return null; } };
+const guardarLS = (k, d) => { try { localStorage.setItem(LS_T + k, JSON.stringify({ t: Date.now(), d })); } catch {} };
+const hhmm = (iso) => (iso ? String(iso).slice(11, 16) : '');
+// hora = 'HH:MM' del concierto (opcional): añade temperatura, lluvia y viento a esa hora
+export async function tiempo(lat, lng, fecha, hora = '') {
+  const clave = `${(+lat).toFixed(2)},${(+lng).toFixed(2)},${fecha},${hora}`;
   if (cacheTiempo.has(clave)) return cacheTiempo.get(clave);
-  let d;
-  if (DEMO) {
+  let d = leerLS(clave);
+  if (!d && DEMO) {
     const n = Math.abs(Math.round(lat * 10 + lng * 10 + Number(fecha.slice(-2)))) % 5;
-    d = { codigo: [0, 2, 3, 61, 80][n], max: 14 + n * 2, min: 4 + n, lluvia: [5, 15, 30, 70, 55][n] };
-  } else {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&start_date=${fecha}&end_date=${fecha}`;
-    const r = await fetch(url);
+    d = { codigo: [0, 2, 3, 61, 80][n], max: 14 + n * 2, min: 4 + n, lluvia: [5, 15, 30, 70, 55][n], mm: [0, 0, 0.4, 6, 3][n], viento: 10 + n * 6, rachas: 20 + n * 9,
+      sale: '08:12', pone: '18:05', ...(hora ? { hHora: hora, hTemp: 10 + n * 2, hLluvia: [0, 10, 20, 60, 40][n], hViento: 8 + n * 5, hCodigo: [0, 2, 3, 61, 80][n] } : {}) };
+  } else if (!d) {
+    const q = new URLSearchParams({ latitude: lat, longitude: lng, timezone: 'auto', start_date: fecha, end_date: fecha, wind_speed_unit: 'kmh',
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset',
+      ...(hora ? { hourly: 'temperature_2m,precipitation_probability,wind_speed_10m,weather_code' } : {}) });
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
     if (!r.ok) throw new Error('Previsión no disponible');
-    const j = await r.json();
-    const dd = j.daily || {};
-    d = { codigo: dd.weather_code?.[0], max: dd.temperature_2m_max?.[0], min: dd.temperature_2m_min?.[0], lluvia: dd.precipitation_probability_max?.[0] };
+    const j = await r.json(); const dd = j.daily || {};
+    d = { codigo: dd.weather_code?.[0], max: dd.temperature_2m_max?.[0], min: dd.temperature_2m_min?.[0], lluvia: dd.precipitation_probability_max?.[0],
+      mm: dd.precipitation_sum?.[0], viento: dd.wind_speed_10m_max?.[0], rachas: dd.wind_gusts_10m_max?.[0], sale: hhmm(dd.sunrise?.[0]), pone: hhmm(dd.sunset?.[0]) };
+    if (hora && j.hourly?.time) {
+      const k = j.hourly.time.findIndex((t) => t.slice(11, 13) === hora.slice(0, 2));
+      if (k >= 0) Object.assign(d, { hHora: hora, hTemp: j.hourly.temperature_2m[k], hLluvia: j.hourly.precipitation_probability[k], hViento: j.hourly.wind_speed_10m[k], hCodigo: j.hourly.weather_code[k] });
+    }
+    if (d.max == null) throw new Error('Previsión no disponible');
+    guardarLS(clave, d);
   }
   const [icono, texto] = WMO[d.codigo] || ['🌡️', 'Previsión'];
-  const res = { ...d, icono, texto };
+  const res = { ...d, icono, texto, hTexto: d.hCodigo != null ? (WMO[d.hCodigo] || [])[1] || '' : '' };
   cacheTiempo.set(clave, res);
   return res;
 }
+// Coordenadas de una hoja: las del recinto o, si no hay, las de su ciudad (se guardan en el dispositivo)
+export async function coordsHoja(ev) {
+  const v = ev.venue || {};
+  if (v.lat != null && v.lat !== '' && v.lng != null && v.lng !== '') return { lat: +v.lat, lng: +v.lng, sitio: ev.ciudad || v.nombre || '' };
+  const texto = [v.direccion, ev.ciudad].filter(Boolean).join(', ') || ev.ciudad || '';
+  if (!texto) return null;
+  const k = 'mt.coords:' + texto.toLowerCase();
+  try { const c = JSON.parse(localStorage.getItem(k)); if (c) return c; } catch {}
+  const r = (await geocodificar(texto, 1))[0] || (v.direccion && ev.ciudad ? (await geocodificar(ev.ciudad, 1))[0] : null);
+  if (!r) return null;
+  const c = { lat: r.lat, lng: r.lng, sitio: ev.ciudad || r.ciudad || '' };
+  try { localStorage.setItem(k, JSON.stringify(c)); } catch {}
+  return c;
+}
+// Hora del concierto según el horario de la hoja
+export function horaShow(ev) {
+  const fila = (ev.horario || []).find((x) => x.hora && /concierto|show|actuaci|bolo|directo|salida a escena/i.test(x.actividad || ''));
+  return fila?.hora || ev.show?.hora || '';
+}
+// Días que faltan (0 = hoy). La previsión existe de hoy a 15 días.
+export const diasHasta = (fecha) => Math.round((new Date(fecha + 'T12:00:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00')) / 864e5);
+export async function tiempoHoja(ev) {
+  const c = await coordsHoja(ev); if (!c) return null;
+  return { ...(await tiempo(c.lat, c.lng, ev.fecha, horaShow(ev))), sitio: c.sitio };
+}
+// Sin red: lo último consultado de esa hoja (para imprimir)
+export function tiempoGuardado(ev) {
+  const id = 'mt.tiempoHoja:' + (ev.id || '') + ':' + ev.fecha;
+  try { const x = JSON.parse(localStorage.getItem(id)); return x && Date.now() - x.t < 24 * 3600e3 ? x.d : null; } catch { return null; }
+}
+export function recordarTiempo(ev, d) { try { localStorage.setItem('mt.tiempoHoja:' + (ev.id || '') + ':' + ev.fecha, JSON.stringify({ t: Date.now(), d })); } catch {} }

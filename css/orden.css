@@ -402,3 +402,9 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .r-intro { margin: -.25rem 0 .75rem; max-width: 70ch; }
 .r-intro a { white-space: nowrap; margin-left: .25rem; }
 #r-de { margin-bottom: .5rem; }
+
+/* v3.20 — tiempo previsto */
+.tiempo .t-show { font-size: .9rem; margin-top: 2px; }
+.tiempo .t-alerta { color: var(--aviso); font-weight: 600; font-size: .88rem; margin-top: 2px; }
+.tiempo-lejos { opacity: .85; }
+.p2-tiempo { margin: 0 0 4mm; padding: 2mm 3mm; border: 1px solid var(--pr, #ccc); border-radius: 2mm; font-size: 9pt; break-inside: avoid; }

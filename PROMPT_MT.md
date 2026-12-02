@@ -98,6 +98,9 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
 - Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
 
+### 5.9b Tiempo previsto
+En la ficha de la hoja de ruta (y en la impresa, con lo último consultado): Open-Meteo sin clave, hasta 16 días. Usa las coordenadas del recinto o, si faltan, geocodifica la ciudad. Muestra cielo, mín./máx., lluvia (% y mm), viento y rachas, puesta de sol, el tiempo a la hora del concierto (según el horario) y avisos (lluvia, viento, calor, helada).
+
 ### 5.10 Vehículos y material
 Dos pantallas en «Más» (`#/vehiculos`, `#/material`). Cada ficha es de la oficina (`oficinas/{oid}/vehiculos|material`) o de uso exclusivo de una banda (`oficinas/{oid}/grupos/{gid}/vehiculos|material`, la leen la oficina y los miembros de la banda; la escribe quien edita la banda). Filtros por dueño; en la hoja de ruta solo se ofrece lo de la oficina y lo de esa banda. Base de datos de vehículos (matrícula, plazas, carga, consumo, propiedad o alquiler, ITV, seguro y revisión con avisos a 30 días, estado) y de material (categoría, marca, modelo, serie, cantidad, flight case, peso, valor, ubicación, estado). Se asignan a cada hoja de ruta con cantidades; avisa de choques el mismo día. La banda ve el vehículo y una lista de carga por flight case. Se integra con la calculadora de viajes y exporta a CSV.
 
