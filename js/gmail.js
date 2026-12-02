@@ -3,10 +3,18 @@
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
+// Un 403 puede ser «la API de Gmail no está activada en el proyecto» o «no se dio el permiso»: se distinguen
+async function error403(r, faltaPermiso) {
+  let j = {}; try { j = await r.json(); } catch { /* sin cuerpo */ }
+  const txt = JSON.stringify(j);
+  if (/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(txt)) return new Error('La API de Gmail no está activada en el proyecto de Google Cloud. Pide al administrador que la active (es gratis).');
+  const e = new Error(faltaPermiso); e.caducado = true; return e;
+}
 async function g(token, ruta) {
   const r = await fetch(API + ruta, { headers: { Authorization: 'Bearer ' + token } });
   if (r.status === 401) { const e = new Error('Permiso de Gmail caducado'); e.caducado = true; throw e; }
-  if (!r.ok) throw new Error('Gmail respondió ' + r.status + (r.status === 403 ? ' (¿Gmail API activada en Google Cloud?)' : ''));
+  if (r.status === 403) throw await error403(r, 'Gmail no ha dado permiso para leer. Vuelve a intentarlo y marca la casilla de consultar el correo.');
+  if (!r.ok) throw new Error('Gmail respondió ' + r.status);
   return r.json();
 }
 
@@ -133,7 +141,7 @@ export async function enviarCorreo(token, { para, asunto, texto, threadId = '' }
   const raw = [`To: ${sinSaltos(para)}`, `Subject: ${cab(sinSaltos(asunto))}`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', String(texto || '')].join('\r\n');
   const r = await fetch(API + '/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: b64url(raw), ...(threadId ? { threadId } : {}) }) });
   if (r.status === 401) { const e = new Error('Permiso de Gmail caducado'); e.caducado = true; throw e; }
-  if (r.status === 403) { const e = new Error('Gmail no ha dado permiso para enviar. Vuelve a intentarlo y acepta «Enviar correo electrónico en tu nombre».'); e.caducado = true; throw e; }
+  if (r.status === 403) throw await error403(r, 'Gmail no ha dado permiso para enviar. Vuelve a intentarlo y marca la casilla «Enviar correo electrónico en tu nombre».');
   if (!r.ok) throw new Error('Gmail respondió ' + r.status);
   return r.json();
 }

@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.24.1 — 02/12/2026 — Mensaje claro si la API de Gmail está desactivada
+- Al enviar el formulario del promotor (o leer Gmail) la app distingue si falta tu permiso o si la API de Gmail no está activada en Google Cloud, y lo dice tal cual.
+
 ## v3.24.0 — 02/12/2026 — Refuerzos de seguridad, copias de seguridad y medidor de espacio
 - **App Check con reCAPTCHA** (invisible, gratis hasta 10.000 comprobaciones al mes): cada petición a la base de datos lleva una prueba de que viene de la app, también desde el formulario del promotor. Sin claves secretas. De momento en modo «observar».
 - **Quitado «localhost»** de los dominios autorizados de inicio de sesión.
