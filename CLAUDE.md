@@ -28,6 +28,7 @@ Dueño y administrador: **Guille** (martinezmartinguillermo@gmail.com). Habla co
 - Firebase 10.14.1 desde gstatic: Auth (Google), Firestore (`persistentLocalCache`), Cloud Messaging. Proyecto `stage-pilot-91387` (eur3).
 - Publicada en GitHub Pages con dominio propio: **https://app.stagepilot.es** (archivo `CNAME`; HTTPS forzado). La dirección antigua `…github.io/stage-pilot/` redirige sola. Rama `main`, se despliega sola en ~1 min.
 - Dominio `stagepilot.es` comprado en OVHcloud con stagepilot.produccion@gmail.com (DNS en OVH, renovación **manual** antes del 2/12/2028, sin renovación automática). `stagepilot.es` queda libre para una web pública.
+- **Web pública** (stagepilot.es): carpeta `web/` de este repositorio (HTML/CSS sin JavaScript). La publica el repositorio `stagepilot-web` con su GitHub Action «Publicar web» (cada push allí, cada 6 h o a mano). Mientras no cambien los DNS del dominio raíz, se ve en https://martinezmartinguillermo-cmyk.github.io/stagepilot-web/.
 - `sw.js`: red primero para código propio, caché para el CDN. **Cambia `VERSION` en cada publicación** y añade los archivos nuevos a `BASE`.
 - Versión visible: `APP_VERSION` en `js/config.js` (súbela siempre junto con `sw.js`).
 - CSP en `index.html` (meta). Si se añade un origen externo (iframe, fetch, script), hay que permitirlo ahí.

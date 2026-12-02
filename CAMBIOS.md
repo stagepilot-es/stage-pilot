@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## 02/12/2026 — Web pública
+- Nueva web de presentación de Stage Pilot (carpeta `web/`), con la estética de la app y capturas reales de la demo. Se publica desde el repositorio `stagepilot-web`.
+
 ## v3.27.0 — 02/12/2026 — Invitaciones por correo, ver como cada rol, colores y tour party
 - **Invitaciones por correo**: la oficina manda una invitación a cada compañero y a cada persona de la banda, por separado. El acceso queda preparado con su rol y unido a su nombre de la banda. Solo entra quien use la cuenta de Google de ese correo. La oficina ve si ya ha entrado y puede reenviarla.
 - El enlace general de la banda sigue disponible, plegado debajo.
