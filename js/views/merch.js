@@ -46,7 +46,7 @@ export async function montarResumenMerch(caja, g) {
 const filtros = store.get('filtrosMerch', { cat: '', texto: '' });
 export async function lista(gid, main = $('#vista')) {
   const g = state.grupos[gid];
-  if (!g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado o sin permiso para verlo.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return; }
   setHTML(main, h`<div class="pagina"><a href="#/grupo/${g.id}" class="volver">${ico('atras')} ${g.nombre}</a><h1 class="titulo">Merchandising</h1><div class="vacio">Cargando…</div></div>`);
   let items;
   try { items = await leerMerch(g); } catch (e) { setHTML($('.vacio', main), h`No se pudo cargar: ${e.message}`); return; }
@@ -123,7 +123,7 @@ async function fotoPequeña(archivo) {
 }
 export async function editar(gid, mid, main = $('#vista')) {
   const g = state.grupos[gid];
-  if (!g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado o sin permiso para verlo.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return; }
   if (!editaMerch(g)) { setHTML(main, h`<div class="pagina"><div class="vacio">No tienes permiso para editar el merchandising de esta banda.</div></div>`); return; }
   let it = { nombre: '', categoria: 'camiseta', precio: '', variantes: [], umbral: 3, notas: '', foto: '' }, priv = {};
   if (mid) {
@@ -230,7 +230,7 @@ export async function montarVentas(caja, ev) {
 
 export async function ventas(eid, main = $('#vista')) {
   const ev = state.eventos.find((e) => e.id === eid); const g = ev && state.grupos[ev.grupoId];
-  if (!ev || !g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  if (!ev || !g) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado o sin permiso para verlo.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return; }
   setHTML(main, h`<div class="pagina"><div class="vacio">Cargando…</div></div>`);
   let items, venta;
   try { [items, venta] = await Promise.all([leerMerch(g, false), F().getDoc(refVenta(g, eid)).then((s) => s.data() || null)]); }

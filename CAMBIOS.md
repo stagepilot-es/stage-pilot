@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.20.1 — 02/12/2026 — Repaso completo de la app
+- Recorrido automático por las 40 pantallas con las 5 personas de la demo, en ordenador, móvil vertical y móvil horizontal: ningún error de programa.
+- **Rider en el móvil:** el botón del editor de stage plot y la lista para ordenar apartados ya no se salen de la pantalla.
+- **Fichas que no existen o que no puedes ver** (vehículo, material, banda, merch): ahora lo dice con un enlace para volver, en lugar de quedarse en «Cargando…».
+- «Vehículos» tiene icono propio en «Más» (antes era el mismo que «Viajes»).
+- El botón de buscar dirección en «Lugares» tiene nombre para los lectores de pantalla.
+
 ## v3.20.0 — 02/12/2026 — El tiempo del día del concierto en la hoja de ruta
 - **La previsión sale siempre que la hoja tenga ciudad** (antes solo si el recinto tenía coordenadas guardadas). Si no hay coordenadas, se busca la ciudad.
 - Más datos: cielo, mínima y máxima, probabilidad de lluvia y litros, viento y rachas, y hora de la puesta de sol.

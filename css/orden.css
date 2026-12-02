@@ -408,3 +408,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .tiempo .t-alerta { color: var(--aviso); font-weight: 600; font-size: .88rem; margin-top: 2px; }
 .tiempo-lejos { opacity: .85; }
 .p2-tiempo { margin: 0 0 4mm; padding: 2mm 3mm; border: 1px solid var(--pr, #ccc); border-radius: 2mm; font-size: 9pt; break-inside: avoid; }
+
+/* v3.20.1 — repaso en móvil: nada se sale de la pantalla */
+.r-orden { grid-template-columns: minmax(0, 1fr); }
+.fila-btn { flex-wrap: wrap; min-width: 0; }
+.fila-btn > .btn { white-space: normal; text-align: center; min-width: 0; max-width: 100%; }

@@ -189,7 +189,7 @@ export async function detalle(id, _p, main = $('#vista')) {
 
 export function editar(id, _p, main = $('#vista')) {
   const g = id ? state.grupos[id] : { color: '#ff5a1f', oficinaId: state.vista };
-  if (!g) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  if (!g) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado o sin permiso para verlo.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return; }
   const permitido = id ? puedeEditar(g) : (state.oficinas[g.oficinaId] && editaOf(g.oficinaId));
   if (!permitido) { setHTML(main, h`<div class="vacio">${id ? 'No tienes permiso para editar esta banda.' : 'Elige una oficina en la que puedas crear bandas (selector de arriba).'}</div>`); return; }
   setHTML(main, h`<div class="pagina">

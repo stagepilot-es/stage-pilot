@@ -11,7 +11,7 @@ import { campo } from '../form.js';
 // ---------- Catálogos ----------
 export const TIPOS = {
   vehiculos: {
-    titulo: 'Vehículos', uno: 'vehículo', icono: 'viajes',
+    titulo: 'Vehículos', uno: 'vehículo', icono: 'camion',
     cats: { furgoneta: 'Furgoneta', coche: 'Coche', camion: 'Camión', autobus: 'Autobús / nightliner', remolque: 'Remolque', otro: 'Otro' },
     estados: { disponible: 'Disponible', taller: 'En taller', baja: 'De baja' }
   },
@@ -186,7 +186,7 @@ export function editar(tipo, id, main = $('#vista')) {
   if (!opciones.length) return ir('/' + tipo);
   const pref = filtros.de && filtros.de !== 'of' ? filtros.de : '';
   const f = id ? recursosDe(state.vista, tipo).find((x) => x.id === id) : { categoria: tipo === 'vehiculos' ? 'furgoneta' : 'sonido', estado: tipo === 'vehiculos' ? 'disponible' : 'ok', propiedad: 'propio', cantidad: 1, grupoId: opciones.some((o) => o.gid === pref) ? pref : opciones[0].gid };
-  if (!f) { setHTML(main, h`<div class="vacio">Cargando…</div>`); return; }
+  if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'Ficha no encontrada o sin permiso para verla.' : 'Cargando…'} <a href="#/${tipo}">Volver</a></div>`); return; }
   if (id && !puedeFicha(f)) return ir(`/recurso/${tipo}/${id}`);
   // Fichas antiguas «De una banda» guardadas en la oficina: se proponen como exclusivas de esa banda
   const dueno = f.grupoId || (!f.grupoId && f.propiedad === 'banda' && opciones.some((o) => o.gid === f.banda) ? f.banda : '');
