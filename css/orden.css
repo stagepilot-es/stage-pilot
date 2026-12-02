@@ -230,7 +230,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .cab-txt strong { font-size: .7rem; letter-spacing: .14em; opacity: .7; }
 #cab-sub select { font-size: 1.12rem; font-weight: 800; min-height: 34px; padding: 0 26px 0 0; background-color: transparent; border: 0; color: #fff; max-width: min(100%, 420px); background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; }
 #cab-sub select:focus { box-shadow: none; outline: 2px solid var(--cinta); outline-offset: 2px; }
-#cab-sub select option { color: #111; font-weight: 500; }
+#cab-sub select option { color: var(--txt); background-color: var(--card); font-weight: 500; }
 #cab-sub small { font-size: 1.08rem; font-weight: 800; color: #fff; letter-spacing: 0; }
 @media (orientation: landscape) and (max-height: 540px) { .cab .logo { width: 36px; height: 36px; } #cab-sub select, #cab-sub small { font-size: 1rem; } }
 /* Cabecera grande de la oficina en Bandas y Hojas de ruta */
@@ -524,3 +524,25 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .grecaptcha-badge { visibility: hidden !important; }
 .aviso-recaptcha { font-size: .72rem; color: var(--muted); margin-top: 6px; }
 .aviso-recaptcha a { color: inherit; }
+
+/* v3.25 — formulario del promotor: opciones del enlace */
+.fp-gcab { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.fp-gbotones { display: flex; gap: 4px; flex-wrap: wrap; }
+.pf-opciones { display: grid; gap: 10px; margin: 10px 0; }
+.pf-caduca { max-width: 260px; margin: 0; }
+.pf-horario { border: 1px solid var(--borde); border-radius: 8px; padding: 8px 12px; margin: 0; }
+.pf-horario legend { font-weight: 600; padding: 0 4px; }
+.pf-horario .chk { display: flex; gap: 8px; padding: 3px 0; }
+.pf-correo textarea { min-height: 220px; font-family: inherit; }
+
+/* v3.25 — repaso del modo oscuro */
+.pagina .rol.rol-admin, .contactos li .rol.rol-admin { color: var(--tinta); }
+[data-tema="oscuro"] .badge.b-cancelado, [data-tema="oscuro"] .txt-error { color: #FF8A80; }
+[data-tema="oscuro"] .badge.b-cancelado { border-color: color-mix(in srgb, #FF8A80 45%, transparent); }
+[data-tema="oscuro"] select option { color: var(--txt); background-color: var(--card); }
+[data-tema="oscuro"] input::placeholder, [data-tema="oscuro"] textarea::placeholder { color: #8C96A0; opacity: 1; }
+/* Modo claro: textos amarillos y de colores un poco más oscuros para que se lean sobre blanco */
+[data-tema="claro"] .badge.b-provisional, [data-tema="claro"] .badge.b-aviso, [data-tema="claro"] .tiempo .t-alerta, [data-tema="claro"] .esp-aviso { color: #8A6200; }
+[data-tema="claro"] .badge.b-banda { color: var(--acento-txt, #8A6A00); }
+[data-tema="claro"] .estrellas { color: #A67600; }
+[data-tema="claro"] .entrada .ver a { color: inherit; text-decoration: underline; }

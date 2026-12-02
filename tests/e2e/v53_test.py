@@ -42,18 +42,38 @@ async def main():
         ok(await pg.locator('.pp-item').count() >= 1 and 'Formulario sin enviar' in await pg.inner_text('.preprod'), 'Preproducción: fechas próximas con su estado')
         await pg.screenshot(path='v53_01_preproduccion.png')
         # --- Enviar por Gmail desde la fecha ---
+        await pg.evaluate("""async () => { const F = await import('./js/demo/firebase-firestore.js');
+          await F.updateDoc(F.doc({}, 'oficinas', 'o_mt', 'grupos', 'g_acoples', 'eventos', 'e1'), { horario: [{ hora: '12:00', actividad: 'Salida de la banda desde Palencia' }, { hora: '17:00', actividad: 'Carga' }, { hora: '21:00', actividad: 'Concierto' }] }); }""")
         await pg.goto(APP + '#/evento/e1?tab=pre'); await pg.wait_for_selector('#pf-para')
+        ok(not await pg.is_checked('[data-fila="12:00|Salida de la banda desde Palencia"]') and await pg.is_checked('[data-fila="17:00|Carga"]'), 'Horario: la salida de la banda viene quitada de serie; lo demás marcado')
+        import datetime
+        en10 = (datetime.date.today() + datetime.timedelta(days=10)).isoformat()
+        await pg.fill('#pf-caduca', en10)
         await pg.fill('#pf-para', 'promo@sala.demo')
-        await pg.click('#pf-crear'); await pg.wait_for_selector('#pf-url', timeout=5000)
+        await pg.click('#pf-crear'); await pg.wait_for_selector('.modal #mc-texto')
+        ok('formulario.html#' in await pg.input_value('.modal #mc-texto'), 'Antes de enviar se ve el correo, con el enlace')
+        await pg.fill('.modal #mc-asunto', (await pg.input_value('.modal #mc-asunto')) + ' (prueba)')
+        await pg.click('.modal .btn.primary'); await pg.wait_for_selector('#pf-url', timeout=5000)
         enviados = await pg.evaluate('window.__correosDemo || []')
         ok(len(enviados) == 1 and enviados[0]['para'] == 'promo@sala.demo' and 'formulario.html#' in enviados[0]['texto'], 'Se envía por Gmail con el enlace')
+        ok(enviados and enviados[0]['asunto'].endswith('(prueba)'), 'El correo se puede cambiar antes de enviarlo')
         url = await pg.input_value('#pf-url')
         db = await pg.evaluate("Object.fromEntries(window.__db)")
         fid = url.split('#')[1]; f = db.get('formularios/' + fid, {})
         ok(f.get('gmail', {}).get('threadId', '').startswith('hilo-demo'), 'Se guarda el hilo de Gmail')
+        import time
+        ok(abs(f.get('caduca', {}).get('seconds', 0) - time.mktime(time.strptime(en10 + ' 23:59', '%Y-%m-%d %H:%M'))) < 7200, 'Caduca el día elegido')
+        hv = next((c['valor'] for c in f.get('campos', []) if c['k'] == 'horario'), [])
+        ok(len(hv) == 2 and not any('Salida' in x.get('actividad', '') for x in hv), 'El enlace solo lleva las horas elegidas')
         claves = [c['k'] for c in f.get('campos', [])]
         ok('hotel.nombre' not in claves and not any(re.search(r'fz|cache|precio|buyout|comision', k) for k in claves), 'El enlace no lleva lo quitado ni nada de dinero')
         await pg.screenshot(path='v53_02_enviado.png', clip=await pg.locator('#pre-form').bounding_box())
+        # Cambiar la plantilla actualiza los enlaces abiertos
+        await pg.goto(APP + '#/formulario-promotor'); await pg.wait_for_selector('#f-plantilla')
+        await pg.click('#f-plantilla [data-grupo="Seguridad"][data-m="no"]')
+        await pg.click('#f-plantilla [type=submit]'); await pg.wait_for_timeout(700)
+        db = await pg.evaluate("Object.fromEntries(window.__db)")
+        ok(not any(c['k'].startswith('emergencias.') for c in db['formularios/' + fid]['campos']), 'Al guardar la plantilla, el enlace ya enviado se actualiza («Todo: No» en un bloque)')
 
         # --- Promotor (sin sesión) ---
         await cambiar()
@@ -70,6 +90,8 @@ async def main():
         await pm.locator('.pm-lista[data-k="contactos"] .pm-fila').last.locator('[data-col=telefono]').fill('600 111 222')
         await pm.click('.pm-pre[data-pre="0"] label:has-text("Sí")')
         await pm.fill('[data-preg="0"]', 'Lo recibe Marta en la puerta de carga')
+        ok(await pm.locator('.pm-lista[data-k="horario"] .pm-fila').count() == 2 and 'Salida de la banda' not in await pm.inner_text('#pm'), 'El promotor no ve la salida de la banda')
+        await pm.locator('.pm-lista[data-k="horario"] .pm-fila').first.locator('[data-col=hora]').fill('17:30')
         await pm.fill('#pm-nombre', 'Marta Promo')
         await pm.screenshot(path='v53_03_promotor.png', full_page=True)
         ok(await pm.evaluate('document.documentElement.scrollWidth') <= 392, 'Formulario del promotor sin desbordar en el móvil')
@@ -96,12 +118,14 @@ async def main():
         ev = db['oficinas/o_mt/grupos/g_acoples/eventos/e1']
         ok(ev['venue']['parking'].startswith('Parking trasero') and ev['venue']['corriente'] == 'Trifásica 32 A' and ev['venue'].get('nombre'), 'Se aplica a la hoja sin borrar lo demás del recinto')
         ok(any(c.get('nombre') == 'Marta' for c in ev.get('contactos', [])), 'Contactos aplicados')
+        hs = [x.get('hora') + ' ' + x.get('actividad', '') for x in ev.get('horario', [])]
+        ok('12:00 Salida de la banda desde Palencia' in hs and any(h.startswith('17:30') for h in hs) and hs == sorted(hs), f'Horario aplicado sin perder lo que no vio y ordenado ({hs})')
         prod = db.get('oficinas/o_mt/grupos/g_acoples/eventos/e1/privado/produccion', {})
         its = {i['texto']: i for i in prod.get('items', [])}
         ok(its.get('Rider aceptado por la sala / proveedor', {}).get('hecho') and '¿Quién recibe a la banda?' in its, 'Se marca en la preproducción con sus respuestas')
         ok(db['formularios/' + fid]['estado'] == 'revisado', 'Queda como revisado')
         # Copia al promotor en el mismo hilo
-        await pg.click('#pf-copia'); await pg.wait_for_timeout(500)
+        await pg.click('#pf-copia'); await pg.wait_for_selector('.modal #mc-texto'); await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(500)
         enviados = await pg.evaluate('window.__correosDemo || []')
         ok(enviados and enviados[-1]['threadId'].startswith('hilo-demo') and 'Trifásica 32 A' in enviados[-1]['texto'], 'Copia de lo rellenado en el mismo hilo de Gmail')
         # Ya revisado: el enlace no admite cambios

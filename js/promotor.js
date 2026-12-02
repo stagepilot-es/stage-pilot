@@ -11,7 +11,8 @@ const V = '10.14.1';
 const DEMO = !!window.__SP_DEMO;
 const fuente = (m) => (DEMO ? `./demo/firebase-${m}.js` : `https://www.gstatic.com/firebasejs/${V}/firebase-${m}.js`);
 const main = $('#pm');
-const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
+let temaGuardado = 'auto'; try { temaGuardado = JSON.parse(localStorage.getItem('mt.tema') || '"auto"'); } catch { /* */ }
+const oscuro = temaGuardado === 'oscuro' || (temaGuardado !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
 document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro';
 try { if (window.top !== window.self && !DEMO) { document.documentElement.style.display = 'none'; window.top.location = location.href; } } catch { document.documentElement.style.display = 'none'; }
 

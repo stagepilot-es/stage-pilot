@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.25.0 — 02/12/2026 — Formulario del promotor más flexible y repaso del modo oscuro
+- **Arreglado:** los cambios de la plantilla no llegaban a los enlaces ya enviados. Ahora, al guardar la plantilla, se actualizan todos los enlaces abiertos (sin revisar ni caducados).
+- **Horario a elegir:** al crear el enlace (y en «Más opciones») se marca qué horas ve el promotor. La salida de la banda, los viajes y similares vienen quitados de serie. Al aplicar sus cambios, lo que no vio se mantiene y todo se ordena por hora.
+- **Fecha de caducidad** del enlace a elegir (hasta 120 días), y se puede cambiar después.
+- **El correo se puede editar antes de enviarlo:** destinatario, asunto y texto (también la copia de lo que rellenó). Avisa si se quita el enlace.
+- Plantilla: botones «Todo: No / Solo ver / Pedir» en cada bloque (por ejemplo, todo el Hotel de golpe).
+- **Modo oscuro:** arreglado el selector de oficina (las opciones salían negras sobre fondo oscuro) y repasadas todas las pantallas con un control automático de contraste: etiquetas «Administrador» y «caducada», listas desplegables y textos de ejemplo. La página de privacidad y la del promotor siguen el tema elegido.
+- Modo claro: textos amarillos un poco más oscuros para que se lean mejor.
+
 ## v3.24.1 — 02/12/2026 — Mensaje claro si la API de Gmail está desactivada
 - Al enviar el formulario del promotor (o leer Gmail) la app distingue si falta tu permiso o si la API de Gmail no está activada en Google Cloud, y lo dice tal cual.
 

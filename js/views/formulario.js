@@ -5,7 +5,7 @@
 // Nunca hay dinero: el catálogo (js/formcampos.js) no lo incluye.
 import { state, onChange, editaOf, enVistaLector, oficinaActiva, eventosVisibles, leerPlantillaForm, guardarPlantillaForm, crearFormulario, actualizarFormulario,
   borrarFormulario, urlFormulario, caducaEn, tokenGmail, actualizarEvento, leerProduccion, guardarProduccion } from '../db.js';
-import { h, raw, setHTML, $, $$, toast, confirmar, fmtFecha, todayISO, ir } from '../util.js';
+import { h, raw, setHTML, $, $$, toast, confirmar, modal, fmtFecha, todayISO, ir } from '../util.js';
 import { CAMPOS_FORM, CAMPO, MODOS, plantillaCompleta, leer, vacio, mismo, textoValor, rellenar, limpiarValor } from '../formcampos.js';
 import { PLANTILLA_PRE as PRE_TODAS, FASES } from './preproduccion.js';
 // Las tareas de dinero (condiciones, anticipo, liquidación…) nunca se preguntan al promotor
@@ -38,7 +38,7 @@ export async function vistaPlantilla(_, __, main) {
       <fieldset data-sin-estado><legend>Datos de la hoja de ruta</legend>
         <p class="muted mini">«Solo ver»: lo ve pero no lo cambia. «Pedir»: lo ve (si ya hay algo) y puede rellenarlo o corregirlo. Lo que conteste no entra en la hoja hasta que lo revises.</p>
         <div class="fp-atajos"><button type="button" class="btn sm ghost" data-todo="pedir">Pedir todo</button><button type="button" class="btn sm ghost" data-todo="ver">Todo solo ver</button><button type="button" class="btn sm ghost" data-todo="no">Nada</button></div>
-        ${grupos.map((g) => h`<div class="fp-grupo"><h3 class="sub3">${g}</h3>
+        ${grupos.map((g) => h`<div class="fp-grupo"><div class="fp-gcab"><h3 class="sub3">${g}</h3><span class="fp-gbotones" aria-label="Todo el bloque ${g}">${Object.entries(MODOS).map(([m, t]) => h`<button type="button" class="btn sm ghost" data-grupo="${g}" data-m="${m}">Todo: ${t}</button>`)}</span></div>
           ${CAMPOS_FORM.filter((c) => c.g === g).map((c) => h`<div class="fp-fila"><span>${c.l}</span>
             <div class="segmentado fp-modo" role="radiogroup" aria-label="${c.l}">${Object.entries(MODOS).map(([m, t]) => h`<label class="${p.campos[c.k] === m ? 'on' : ''}"><input type="radio" name="c:${c.k}" value="${m}" ${p.campos[c.k] === m ? 'checked' : ''}>${t}</label>`)}</div></div>`)}</div>`)}
       </fieldset>
@@ -63,6 +63,8 @@ export async function vistaPlantilla(_, __, main) {
   const form = $('#f-plantilla');
   form.addEventListener('change', (e) => { const r = e.target.closest('.fp-modo input'); if (r) $$('label', r.closest('.fp-modo')).forEach((l) => l.classList.toggle('on', l.contains(r))); });
   form.addEventListener('click', (e) => {
+    const gb = e.target.closest('[data-grupo]');
+    if (gb) { CAMPOS_FORM.filter((c) => c.g === gb.dataset.grupo).forEach((c) => { const r = form.querySelector(`input[name="c:${c.k}"][value="${gb.dataset.m}"]`); if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); } }); return; }
     const b = e.target.closest('[data-todo]'); if (!b) return;
     $$(`.fp-modo input[value="${b.dataset.todo}"]`, form).forEach((r) => { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
   });
@@ -74,14 +76,32 @@ export async function vistaPlantilla(_, __, main) {
       preguntas: String(fd.get('preguntas') || '').split('\n').map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, 30),
       intro: String(fd.get('intro') || '').slice(0, 1500), asunto: String(fd.get('asunto') || '').slice(0, 200), cuerpo: String(fd.get('cuerpo') || '').slice(0, 4000),
       dias: Math.min(Math.max(parseInt(fd.get('dias'), 10) || 30, 1), 120) };
-    try { await guardarPlantillaForm(oid, datos); toast('Plantilla guardada'); } catch (er) { toast(er.message, 'error'); }
+    try {
+      await guardarPlantillaForm(oid, datos);
+      // Los enlaces ya enviados (sin revisar ni caducar) pasan a usar la plantilla nueva
+      const p = plantillaCompleta(datos);
+      const abiertos = (state.formularios[oid] || []).filter((f) => f.estado !== 'revisado' && !caducado(f));
+      let n = 0;
+      for (const f of abiertos) {
+        const ev = state.eventos.find((x) => x.id === f.eventoId); if (!ev) continue;
+        const d = contenidoFormulario(ev, p, f.ocultasHorario || []);
+        await actualizarFormulario(f, { campos: d.campos, pre: d.pre, preguntas: d.preguntas, intro: d.intro }); n++;
+      }
+      toast(n ? `Plantilla guardada. ${n === 1 ? 'El enlace abierto ya la usa' : `Los ${n} enlaces abiertos ya la usan`}.` : 'Plantilla guardada');
+    } catch (er) { toast(er.message, 'error'); }
   };
 }
 
 // ---------- Contenido del enlace para una fecha ----------
-function contenidoFormulario(ev, p) {
+// Horario: filas que el promotor no ve (salida de la banda, viajes…). Se guardan como «hora|actividad».
+const claveFila = (x) => `${x?.hora || ''}|${x?.actividad || ''}`;
+const PRIVADAS = /salida|sale la banda|viaje|regreso|vuelta|vuelo|tren|aeropuerto|estaci[oó]n|furgo|recogida|desayuno|check-?out|hotel/i;
+export const filasOcultasDeSerie = (ev) => (ev.horario || []).filter((x) => PRIVADAS.test(x.actividad || '')).map(claveFila);
+const horarioVisible = (ev, ocultas) => (ev.horario || []).filter((x) => !ocultas.includes(claveFila(x)));
+function contenidoFormulario(ev, p, ocultas = []) {
   const mh = marcaHoja(ev);
-  const campos = CAMPOS_FORM.filter((c) => p.campos[c.k] && p.campos[c.k] !== 'no').map((c) => ({ k: c.k, modo: p.campos[c.k], valor: limpiarValor(c, leer(ev, c.k) ?? '') }))
+  const valorDe = (c) => (c.k === 'horario' ? horarioVisible(ev, ocultas) : leer(ev, c.k));
+  const campos = CAMPOS_FORM.filter((c) => p.campos[c.k] && p.campos[c.k] !== 'no').map((c) => ({ k: c.k, modo: p.campos[c.k], valor: limpiarValor(c, valorDe(c) ?? '') }))
     .filter((c) => c.modo === 'pedir' || !vacio(c.valor));
   return {
     oficinaId: ev.oficinaId, grupoId: ev.grupoId, eventoId: ev.id,
@@ -115,7 +135,7 @@ export function pintarBloqueForm(box, ev, alAplicar) {
       <div class="pf-cab"><div><h3>📨 Formulario del promotor</h3>
         <p class="muted mini">${f ? h`${ESTADOS[f.estado] || f.estado}${caducado(f) ? ' · enlace caducado' : f.caduca ? ` · caduca el ${fmtFecha(new Date(segs(f.caduca)).toISOString().slice(0, 10), { day: 'numeric', month: 'short' })}` : ''}${f.gmail?.threadId ? ' · enviado por Gmail' : ''}` : 'Manda al promotor un enlace para que rellene los datos de esta fecha. Lo que se enseña y lo que se pide se decide en Más → Formulario del promotor.'}</p></div>
         <a class="btn sm ghost" href="#/formulario-promotor">Plantilla</a></div>
-      ${!f ? h`<div class="pf-envio">
+      ${!f ? h`${opcionesEnlace(null)}<div class="pf-envio">
           <label class="campo"><span>Correo del promotor</span><input type="email" id="pf-para" value="${para}" placeholder="promotor@ejemplo.com" autocomplete="off"></label>
           <button type="button" class="btn primary" id="pf-crear">${ico('mail')}<span>Crear enlace y enviar por Gmail</span></button>
           <button type="button" class="btn" id="pf-solo">Solo crear el enlace</button></div>`
@@ -138,21 +158,54 @@ export function pintarBloqueForm(box, ev, alAplicar) {
               <button type="button" class="btn primary" id="pf-aplicar">${f.estado === 'revisado' ? 'Volver a aplicar lo marcado' : 'Aplicar a la hoja y a la preproducción'}</button>
               <button type="button" class="btn" id="pf-copia">${ico('mail')}<span>Mandarle copia de lo que rellenó</span></button>
             </div>` : h`<p class="muted">Lo ha enviado vacío.</p>`}</div>` : ''}
-        <details class="pf-mas" ${abierta ? 'open' : ''}><summary>Más opciones</summary><div class="acciones">
-          <button type="button" class="btn sm" id="pf-actualizar">Actualizar el enlace con los datos y la plantilla de ahora</button>
-          <button type="button" class="btn sm" id="pf-alargar">Alargar ${plantilla?.dias || 30} días más</button>
+        <details class="pf-mas" ${abierta ? 'open' : ''}><summary>Más opciones</summary>
+          ${opcionesEnlace(f)}
+          <div class="acciones">
+          <button type="button" class="btn sm primary" id="pf-actualizar">Guardar cambios del enlace</button>
           <button type="button" class="btn sm" id="pf-nuevo">Hacer un enlace nuevo</button>
           <button type="button" class="btn sm danger" id="pf-borrar">Borrar el enlace</button></div></details>`}
     </section>`);
   };
+  // Caducidad y filas del horario que verá el promotor (al crear el enlace y en «Más opciones»)
+  const isoEn = (dias) => { const d = new Date(); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); };
+  function opcionesEnlace(f) {
+    const evA = evActual();
+    const ocultas = f ? (f.ocultasHorario || []) : filasOcultasDeSerie(evA);
+    const caduca = f?.caduca ? new Date(segs(f.caduca)).toISOString().slice(0, 10) : isoEn(plantilla?.dias || 30);
+    const verHorario = (plantilla?.campos?.horario || 'pedir') !== 'no' && (evA.horario || []).length;
+    return h`<div class="pf-opciones">
+      <label class="campo pf-caduca"><span>El enlace caduca el</span><input type="date" id="pf-caduca" value="${caduca}" min="${isoEn(1)}" max="${isoEn(120)}"></label>
+      ${verHorario ? h`<fieldset class="pf-horario" data-sin-estado><legend>Horario que verá el promotor</legend>
+        <p class="muted mini">Quita lo que no le incumbe, como la salida de la banda o los viajes. Lo que quites no se toca cuando apliques sus cambios.</p>
+        ${(evA.horario || []).map((x) => h`<label class="chk"><input type="checkbox" data-fila="${claveFila(x)}" ${ocultas.includes(claveFila(x)) ? '' : 'checked'}> <span><strong>${x.hora || '—'}</strong> ${x.actividad || ''}</span></label>`)}
+      </fieldset>` : ''}</div>`;
+  }
+  const leerOpciones = () => {
+    const iso = $('#pf-caduca', box)?.value || isoEn(plantilla?.dias || 30);
+    const dias = Math.min(Math.max(Math.round((new Date(iso + 'T23:59:00') - Date.now()) / 864e5), 1), 120);
+    return { ocultas: $$('[data-fila]', box).filter((x) => !x.checked).map((x) => x.dataset.fila), dias, caducaIso: iso };
+  };
   const plant = async () => (plantilla ||= plantillaCompleta(await leerPlantillaForm(ev.oficinaId) || {}));
   const evActual = () => state.eventos.find((x) => x.id === ev.id) || ev;
-  const crear = async () => { const p = await plant(); const datos = contenidoFormulario(evActual(), p); const id = await crearFormulario({ ...datos, dias: p.dias }); return { id, ...datos, caduca: caducaEn(p.dias) }; };
+  const crear = async (op = leerOpciones()) => {
+    const p = await plant(); const datos = { ...contenidoFormulario(evActual(), p, op.ocultas), ocultasHorario: op.ocultas };
+    const id = await crearFormulario({ ...datos, dias: op.dias, caducaIso: op.caducaIso }); return { id, ...datos, caduca: caducaEn(op.dias) };
+  };
+  // Antes de enviar se enseña el correo para cambiar lo que haga falta (destinatario, asunto y texto)
+  const revisarCorreo = (titulo, datos) => modal({ titulo, cuerpo: h`<div class="form pf-correo">
+      <label class="campo full"><span>Para</span><input type="email" id="mc-para" value="${datos.para}" autocomplete="off"></label>
+      <label class="campo full"><span>Asunto</span><input id="mc-asunto" value="${datos.asunto}" maxlength="200"></label>
+      <label class="campo full"><span>Mensaje</span><textarea id="mc-texto" rows="12">${datos.texto}</textarea></label>
+      ${datos.enlace ? h`<p class="muted mini">Deja el enlace en el mensaje: es por donde entra el promotor.</p>` : ''}</div>`,
+    botones: [{ txt: 'Cancelar', val: null }, { txt: 'Enviar por Gmail', val: (w) => ({ para: w.querySelector('#mc-para').value.trim(), asunto: w.querySelector('#mc-asunto').value.trim().slice(0, 200), texto: w.querySelector('#mc-texto').value.slice(0, 20000) }) }] });
   const enviar = async (f, para, respuesta = null) => {
-    if (!correoValido(para)) { toast('Escribe un correo válido del promotor', 'error'); $('#pf-para')?.focus(); return false; }
     const p = await plant(); const dc = datosCorreo(evActual(), f);
-    const asunto = respuesta ? 'Re: ' + rellenar(p.asunto, dc) : (f.gmail?.threadId ? 'Re: ' : '') + rellenar(p.asunto, dc);
-    const texto = respuesta || rellenar(p.cuerpo, dc);
+    const asunto0 = respuesta ? 'Re: ' + rellenar(p.asunto, dc) : (f.gmail?.threadId ? 'Re: ' : '') + rellenar(p.asunto, dc);
+    const elegido = await revisarCorreo(respuesta ? 'Copia para el promotor' : 'Correo para el promotor', { para, asunto: asunto0, texto: respuesta || rellenar(p.cuerpo, dc), enlace: !respuesta && dc.enlace });
+    if (!elegido) return false;
+    if (!correoValido(elegido.para)) { toast('Escribe un correo válido del promotor', 'error'); return false; }
+    if (!respuesta && !elegido.texto.includes(dc.enlace) && !await confirmar('El mensaje no lleva el enlace', 'Sin el enlace el promotor no podrá rellenar el formulario. ¿Enviar igualmente?', 'Enviar')) return false;
+    para = elegido.para; const asunto = elegido.asunto, texto = elegido.texto;
     const res = await conGmail((t) => enviarCorreo(t, { para, asunto, texto, threadId: f.gmail?.threadId || '' }));
     await actualizarFormulario(f, { gmail: { threadId: res.threadId || f.gmail?.threadId || '', para, enviado: new Date().toISOString(), veces: (f.gmail?.veces || 0) + 1 } });
     return true;
@@ -162,9 +215,8 @@ export function pintarBloqueForm(box, ev, alAplicar) {
     const f = formulariosDe(ev)[0]; const b = e.target.closest('button'); if (!b) return;
     const para = () => ($('#pf-para')?.value || '').trim();
     if (b.id === 'pf-crear') ocupado(b, async () => {
-      const destino = para();
-      if (!correoValido(destino)) { toast('Escribe un correo válido del promotor', 'error'); return; }
-      const nf = await crear(); if (await enviar(nf, destino)) toast('Enlace enviado por Gmail');
+      const destino = para(); const op = leerOpciones();
+      const nf = await crear(op); if (await enviar(nf, destino)) toast('Enlace enviado por Gmail'); else toast('Enlace creado sin enviar. Puedes enviarlo cuando quieras.');
     });
     if (b.id === 'pf-solo') ocupado(b, async () => { await crear(); toast('Enlace creado'); });
     if (b.id === 'pf-copiar') { navigator.clipboard?.writeText(urlFormulario(f.id)).then(() => toast('Enlace copiado'), () => { $('#pf-url').select(); }); }
@@ -179,8 +231,13 @@ export function pintarBloqueForm(box, ev, alAplicar) {
       const marcados = $$('[data-cambio]:checked', box).map((x) => +x.dataset.cambio);
       await aplicar(evActual(), f, marcados); toast('Aplicado'); alAplicar && alAplicar();
     });
-    if (b.id === 'pf-actualizar') ocupado(b, async () => { plantilla = null; const p = await plant(); const d = contenidoFormulario(evActual(), p); await actualizarFormulario(f, { marca: d.marca, evento: d.evento, intro: d.intro, campos: d.campos, pre: d.pre, preguntas: d.preguntas }); toast('Enlace actualizado'); });
-    if (b.id === 'pf-alargar') ocupado(b, async () => { const p = await plant(); await actualizarFormulario(f, { caduca: caducaEn(p.dias), ...(f.estado === 'revisado' ? { estado: 'respondido' } : {}) }); toast('Enlace alargado'); });
+    if (b.id === 'pf-actualizar') ocupado(b, async () => {
+      const op = leerOpciones(); plantilla = null; const p = await plant(); const d = contenidoFormulario(evActual(), p, op.ocultas);
+      const alarga = caducaEn(op.dias);
+      await actualizarFormulario(f, { marca: d.marca, evento: d.evento, intro: d.intro, campos: d.campos, pre: d.pre, preguntas: d.preguntas, ocultasHorario: op.ocultas, caduca: alarga,
+        ...(f.estado === 'revisado' && segs(alarga) > segs(f.caduca) && caducado(f) ? { estado: 'respondido' } : {}) });
+      toast('Enlace actualizado');
+    });
     if (b.id === 'pf-nuevo') ocupado(b, async () => { if (!await confirmar('Enlace nuevo', 'El enlace anterior deja de funcionar y se pierde su respuesta (lo ya aplicado se queda).', 'Hacer enlace nuevo')) return; await borrarFormulario(f); await crear(); toast('Enlace nuevo creado. Recuerda enviarlo.'); });
     if (b.id === 'pf-borrar') ocupado(b, async () => { if (!await confirmar('Borrar el enlace', 'El promotor ya no podrá abrirlo y se pierde su respuesta (lo ya aplicado se queda en la hoja).', 'Borrar', 'danger')) return; await borrarFormulario(f); toast('Enlace borrado'); });
   };
@@ -192,14 +249,14 @@ export function pintarBloqueForm(box, ev, alAplicar) {
   const quitar = onChange((q) => {
     if (!box.isConnected) { quitar(); return; }
     if (q !== 'formularios') return;
-    const f = formulariosDe(ev)[0]; const nueva = JSON.stringify([f?.id, f?.estado, f?.respondidoAt, f?.gmail?.threadId, f?.caduca]);
+    const f = formulariosDe(ev)[0]; const nueva = JSON.stringify([f?.id, f?.estado, f?.respondidoAt, f?.gmail?.threadId, f?.caduca, f?.ocultasHorario]);
     if (nueva !== firma) { firma = nueva; const para = $('#pf-para')?.value; pintar(); if (para && $('#pf-para')) $('#pf-para').value = para; }
   });
 }
 
 function listaCambios(ev, f) {
   const rc = f.respuesta?.campos || {};
-  return (f.campos || []).filter((x) => x.modo === 'pedir' && CAMPO[x.k]).map((x) => ({ c: CAMPO[x.k], k: x.k, antes: leer(ev, x.k), nuevo: limpiarValor(CAMPO[x.k], rc[x.k]) }))
+  return (f.campos || []).filter((x) => x.modo === 'pedir' && CAMPO[x.k]).map((x) => ({ c: CAMPO[x.k], k: x.k, antes: x.k === 'horario' ? limpiarValor(CAMPO.horario, horarioVisible(ev, f.ocultasHorario || [])) : leer(ev, x.k), nuevo: limpiarValor(CAMPO[x.k], rc[x.k]) }))
     .filter((x) => !vacio(x.nuevo) && !mismo(x.nuevo, x.antes));
 }
 function respuestasPre(f) {
@@ -225,6 +282,8 @@ async function aplicar(ev, f, marcados) {
   for (const c of cambios) {
     const [a, b] = c.k.split('.');
     let v = c.nuevo; if (NUMEROS.has(c.k) && v !== '' && !isNaN(+String(v).replace(',', '.'))) v = +String(v).replace(',', '.');
+    // Horario: lo que no vio el promotor se mantiene y todo se ordena por hora
+    if (c.k === 'horario') { const ocultas = f.ocultasHorario || []; v = [...v, ...(ev.horario || []).filter((x) => ocultas.includes(claveFila(x)))].sort((a, b) => String(a.hora || '99').localeCompare(String(b.hora || '99'))); }
     if (b) parcial[a] = { ...(parcial[a] || ev[a] || {}), [b]: v }; else parcial[a] = v;
   }
   if (Object.keys(parcial).length) await actualizarEvento(ev, parcial);

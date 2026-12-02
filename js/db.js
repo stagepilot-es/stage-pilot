@@ -596,8 +596,11 @@ export async function guardarPlantillaForm(oid, p) {
 export async function crearFormulario(datos) {
   if (!editaOf(datos.oficinaId)) throw new Error('No tienes permiso');
   const id = tokenAleatorio() + tokenAleatorio().slice(0, 8);
-  const caduca = F.Timestamp.fromMillis(Date.now() + (Math.min(Math.max(+datos.dias || 30, 1), 120)) * 864e5);
-  const { dias, ...resto } = datos;
+  // Caduca al final del día elegido (o a los N días); nunca más de 120 días
+  const finDia = datos.caducaIso ? new Date(datos.caducaIso + 'T23:59:00').getTime() : NaN;
+  const ms = Math.min(isNaN(finDia) ? Date.now() + (Math.min(Math.max(+datos.dias || 30, 1), 120)) * 864e5 : finDia, Date.now() + 120 * 864e5);
+  const caduca = F.Timestamp.fromMillis(Math.max(ms, Date.now() + 3600e3));
+  const { dias, caducaIso, ...resto } = datos;
   await escribir(F.setDoc(F.doc(db, 'formularios', id), { ...resto, caduca, estado: 'enviado', createdAt: F.serverTimestamp(), creadoPor: state.email, ...firma() }));
   return id;
 }
@@ -606,7 +609,7 @@ export async function actualizarFormulario(f, parcial) {
   await escribir(F.updateDoc(F.doc(db, 'formularios', f.id), { ...parcial, ...firma() }));
 }
 export async function borrarFormulario(f) { await escribir(F.deleteDoc(F.doc(db, 'formularios', f.id))); }
-export const caducaEn = (dias) => F.Timestamp.fromMillis(Date.now() + dias * 864e5);
+export const caducaEn = (dias) => F.Timestamp.fromMillis(Math.min(Date.now() + dias * 864e5, Date.now() + 120 * 864e5));
 export function urlFormulario(id) { return location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'formulario.html#' + id; }
 
 // ---------- Enlaces de invitación ----------
