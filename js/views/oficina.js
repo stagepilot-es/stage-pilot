@@ -7,6 +7,7 @@ import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
 import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
 import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
+import { bloqueMigrar, montarMigrar } from '../migrar.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
@@ -44,6 +45,7 @@ export function vista(_, __, main) {
       <a class="btn" href="#/usuarios">${ico('usuarios')}<span>Todos los usuarios y roles</span></a></div>
     </section>
     ${bloquePerfiles()}
+    ${bloqueMigrar()}
     <section class="caja simulacion" id="simulacion"><h2>Simulación</h2>
       <p class="mini">Rellena la app con oficinas, bandas, hojas de ruta, finanzas, vehículos y material de ejemplo para probarla como si estuviera en uso. <strong>Solo la ves tú:</strong> las personas de la simulación usan correos inventados con los que nadie puede entrar. Las oficinas empiezan por «SIM ·».</p>
       ${haySimulacion() ? h`<p><strong>${oficinas.filter((o) => o.simulacion).length} oficinas de simulación</strong> activas.</p>
@@ -141,6 +143,7 @@ export function vista(_, __, main) {
     }
   };
   montarPerfiles();
+  montarMigrar();
   $('#staff')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
     const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;

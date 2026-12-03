@@ -3,6 +3,9 @@
 ## 02/12/2026 — Acceso de prueba para invitados
 - Dos enlaces personales para probar la app como editor en stagepilot.es/prueba/, hasta el 9 de diciembre. Es la demo: lo que hagan solo se guarda en su dispositivo y no llega a la app real. Al caducar se borra y no se puede volver a entrar.
 
+## v3.30.0 — 03/12/2026 — Pasar roles a otro correo
+- En *Oficinas y personal* (administrador): «Pasar roles a otro correo» cambia un correo por otro en todas las oficinas y bandas, con el mismo rol. Enseña antes qué va a cambiar. Pensado para pasar todo de martinezmartinguillermo@gmail.com a stagepilot.produccion@gmail.com.
+
 ## v3.29.0 — 03/12/2026 — Comentarios y sugerencias, nuevo administrador
 - Nuevo apartado **Más → Comentarios y sugerencias**: cualquiera con sesión escribe una sugerencia, un fallo o un comentario. El administrador los lee en el buzón de esa misma pantalla (marcar como leída, borrar) y le llega un aviso al móvil.
 - El administrador pasa a ser **stagepilot.produccion@gmail.com** (antes el correo personal de Guille).

@@ -123,6 +123,9 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 ### 5.8f Comentarios y sugerencias (v3.29)
 - Colección `sugerencias/{id}` {texto ≤2000, tipo sugerencia|fallo|otra, email = el de la sesión, nombre, pantalla, version, creadaEn (hora del servidor), estado nueva|leida}. Crear: cualquiera con sesión; leer/borrar/cambiar estado: solo administrador. Aviso push al administrador desde `scripts/avisos.mjs`. Administrador: stagepilot.produccion@gmail.com.
 
+### 5.8g Pasar roles a otro correo (v3.30)
+- `js/migrar.js` (solo administrador): para cada `staff` y `lectores` del correo viejo crea el del nuevo (mismo rol, permisos) con su índice (`staffIdx`/`bandasIdx`) y borra los del viejo, en un solo lote.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

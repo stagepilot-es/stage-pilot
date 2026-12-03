@@ -1,10 +1,10 @@
 // Service worker: la app abre sin conexión (furgoneta, recintos, aviones).
 // Cambia VERSION en cada publicación para que todos los dispositivos se actualicen.
-const VERSION = 'stagepilot-v3.29.0';
+const VERSION = 'stagepilot-v3.30.0';
 const BASE = [
   './', './index.html', './manifest.webmanifest', './css/estilos.css', './css/firma.css', './css/orden.css', './fonts/fira-400.woff', './fonts/fira-500.woff', './fonts/fira-600.woff', './fonts/fira-700.woff', './fonts/anton-400.woff',
   './js/inicio.js', './js/app.js', './js/config.js', './js/db.js', './js/util.js', './js/tema.js', './js/iconos.js',
-  './formulario.html', './privacidad.html', './js/tema-auto.js', './js/promotor.js', './js/formcampos.js', './js/views/formulario.js', './instalar.html', './js/instalar.js', './css/instalar.css', './icons/qr-instalar.svg', './js/correo.js', './js/views/sugerencias.js', './js/invitaciones.js', './js/perfiles.js', './js/pdfsimple.js', './js/tourparty.js',
+  './formulario.html', './privacidad.html', './js/tema-auto.js', './js/promotor.js', './js/formcampos.js', './js/views/formulario.js', './instalar.html', './js/instalar.js', './css/instalar.css', './icons/qr-instalar.svg', './js/correo.js', './js/migrar.js', './js/views/sugerencias.js', './js/invitaciones.js', './js/perfiles.js', './js/pdfsimple.js', './js/tourparty.js',
   './js/catalogos.js', './js/form.js', './js/dni.js', './js/buscalugar.js', './js/geo.js', './js/gmail.js', './js/export.js',
   './js/views/eventos.js', './js/views/grupos.js', './js/views/merch.js', './js/views/viajes.js', './js/views/lugares.js',
   './js/views/gmail.js', './js/views/oficina.js', './js/views/usuarios.js', './js/views/directorio.js', './js/importar.js', './js/liquidacion.js', './js/views/finanzas.js', './js/views/ajustes.js', './js/bloqueo.js', './js/acceso.js', './js/marca.js', './js/tour.js', './js/views/recursos.js', './js/simulacion.js', './js/simulacion-completa.js', './js/views/preproduccion.js', './js/views/riders.js', './js/views/stageplot.js', './js/autorrelleno.js', './js/avisos.js',
