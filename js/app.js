@@ -293,7 +293,7 @@ function onAuth(estado, extra) {
     // La primera vez: aviso de privacidad y, después, la guía (si la app no está bloqueada)
     const arrancarGuia = () => { if (tourPendiente()) setTimeout(() => { if (!document.documentElement.classList.contains('bloqueada')) iniciarTour(); }, 600); };
     const clavePriv = 'privacidad:' + state.email;
-    if (!store.get(clavePriv, false) && !window.__spSinTour) {
+    if (!store.get(clavePriv, false) && !window.__spSinTour && !window.__SP_INVITADO) {
       setTimeout(async () => {
         await modal({ titulo: 'Tu privacidad en Stage Pilot', cuerpo: h`${avisoPrivacidad()}<p class="muted mini">Lo tienes siempre en Más → Ajustes → Privacidad y tus datos.</p>`,
           botones: [{ txt: 'Entendido', val: true }] });
@@ -313,6 +313,14 @@ function onAuth(estado, extra) {
 // ---------- Modo demo: elegir con qué rol entrar ----------
 async function pantallaDemo() {
   const { PERSONAS } = await import('./demo/firebase-auth.js');
+  // Modo invitado (stagepilot.es/invitado/): entra directo como editor de oficina, sin elegir persona
+  const inv = window.__SP_INVITADO;
+  if (inv) {
+    const p = PERSONAS.find((x) => x.email === 'editor@mt.demo');
+    if (p) p.displayName = inv.nombre || 'Invitado';
+    window.__spPersona = 'editor@mt.demo';
+    return entrar();
+  }
   pantalla(h`<p class="acceso">Modo demo</p><p>Datos de ejemplo guardados solo en este navegador. Elige con quién entrar para ver la app con su rol.</p>
     <div class="personas">${PERSONAS.map((p) => h`<button class="persona" type="button" data-p="${p.email}"><strong>${p.rol}</strong><span>${p.displayName}</span><small>${p.desc}</small></button>`)}
       <button class="persona nueva" type="button" data-nuevo="1"><strong>Persona nueva con enlace</strong><span>Abre el enlace de «La Banda del Patio»</span><small>Prueba cómo se une alguien a una banda</small></button>
@@ -333,6 +341,13 @@ function bandaDemo() {
   if ($('#demo-banda')) return;
   const d = document.createElement('div');
   d.id = 'demo-banda';
+  const inv = window.__SP_INVITADO;
+  if (inv) {
+    setHTML(d, h`<span>Invitado hasta el ${inv.hasta}<span class="solo-ancho"> · datos de ejemplo, solo en este dispositivo</span></span><button type="button" id="demo-reset">Reiniciar<span class="solo-ancho"> datos</span></button>`);
+    document.body.appendChild(d); document.body.classList.add('con-demo');
+    $('#demo-reset').onclick = async () => { const m = await import('./demo/firebase-firestore.js'); m.reiniciarDemo(); };
+    return;
+  }
   setHTML(d, h`<span>DEMO<span class="solo-ancho"> · ${state.nombre || state.email}</span></span><button type="button" id="demo-cambiar">Cambiar<span class="solo-ancho"> de usuario</span></button><button type="button" id="demo-reset">Reiniciar<span class="solo-ancho"> datos</span></button>`);
   document.body.appendChild(d); document.body.classList.add('con-demo');
   $('#demo-cambiar').onclick = () => { d.remove(); document.body.classList.remove('con-demo'); salir(); };

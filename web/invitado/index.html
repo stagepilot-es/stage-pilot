@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Stage Pilot (invitado)</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <style>.inv-aviso{max-width:520px;margin:18vh auto;padding:0 24px;font-family:system-ui,sans-serif;color:#ECEEF0}.inv-aviso h1{font-size:1.6rem;margin:0 0 .5em}.inv-aviso a{color:#F4C430}body{background:#24282D}</style>
+  <meta name="description" content="Stage Pilot — Toda la banda, en una mano. Hojas de ruta, bandas, viajes y producción de eventos.">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- Seguridad: solo se carga código propio y de Firebase/Google; nada de scripts de terceros -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#24282D">
+  <meta name="color-scheme" content="light dark">
+  <!-- iPhone / iPad: modo app -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stage Pilot">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="preload" href="fonts/anton-400.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/fira-400.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/firma.css">
+  <link rel="stylesheet" href="css/orden.css">
+</head>
+<body>
+  <!-- Animación de entrada (una vez por sesión; se salta tocando la pantalla) -->
+  <div id="intro" aria-hidden="true"><div class="intro-c"><svg class="intro-simbolo" viewBox="60 50 400 400" aria-hidden="true"><path class="s-ruta" pathLength="1" d="M132 384H292a64 64 0 0 0 0-128H220a64 64 0 0 1 0-128H330" fill="none" stroke="#F4C430" stroke-width="58" stroke-linejoin="round"/><path class="s-flecha" d="M322 70 L420 128 L322 186 Z" fill="#F4C430" stroke="#F4C430" stroke-width="10" stroke-linejoin="round"/><g class="s-origen"><circle cx="132" cy="384" r="40" fill="#fff"/><circle cx="132" cy="384" r="16" fill="#24282D"/></g></svg><div class="intro-marca">Stage Pilot</div><div class="intro-cinta"></div><p class="intro-eslogan">Toda la banda, en una mano.</p></div></div>
+  <div id="app" class="cargando">
+    <div class="entrada"><div class="entrada-box"><div class="laminado"><div class="laminado-cab"><span class="marca">Stage Pilot</span><small>Toda la banda, en una mano.</small></div></div></div></div>
+  </div>
+  <div id="print" aria-hidden="true"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <noscript>Esta app necesita JavaScript activado.</noscript>
+  <script src="js/invitado.js"></script>
+</body>
+</html>

@@ -12,3 +12,5 @@ Es la demo de la app (datos de ejemplo, sin Firebase): todo lo que hagan se guar
 Se entra con un enlace personal `https://stagepilot.es/prueba/#i=CÓDIGO`, como editor de oficina, hasta la fecha
 de caducidad; después se borra lo guardado y ya no se puede volver a entrar. Se genera con
 `scripts/build-prueba.sh FECHA huella1 huella2…` (huella = SHA-256 del código; los códigos no se guardan aquí).
+
+- `invitado/`: modo invitado (lo genera `scripts/build-invitado.sh`; no editar a mano).
