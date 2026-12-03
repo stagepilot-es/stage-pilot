@@ -2,7 +2,7 @@
 
 App privada (PWA) de producción de eventos para oficinas de management y sus bandas: hojas de ruta,
 preproducción, riders con stage plot, viajes, lugares, vehículos y material, notificaciones.
-Dueño: **Guille**. Administrador de la app: **stagepilot.produccion@gmail.com** (desde v3.29; antes martinezmartinguillermo@gmail.com, que sigue siendo dueño del proyecto de Firebase y de GitHub). Habla con él en **español**, sin tecnicismos.
+Dueño: **Guille**. Administrador de la app: **stagepilot.produccion@gmail.com** (desde v3.29; antes martinezmartinguillermo@gmail.com). En Google Cloud/Firebase ambos son propietarios (el personal, de respaldo). GitHub sigue en la cuenta personal `martinezmartinguillermo-cmyk` (también tiene `palmadapp`, así que no se renombra la cuenta). Habla con él en **español**, sin tecnicismos.
 
 ## Reglas de trabajo (las pidió Guille)
 - Todo debe funcionar en **Windows, Mac, Android, iPhone e iPad** (móvil en vertical *y en horizontal*, tablet, escritorio).
