@@ -39,5 +39,11 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://app.stagepilot.es/manifest.webmanifest"
+    }
   ]
 }

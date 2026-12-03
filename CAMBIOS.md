@@ -3,6 +3,10 @@
 ## 02/12/2026 — Acceso de prueba para invitados
 - Dos enlaces personales para probar la app como editor en stagepilot.es/prueba/, hasta el 9 de diciembre. Es la demo: lo que hagan solo se guarda en su dispositivo y no llega a la app real. Al caducar se borra y no se puede volver a entrar.
 
+## v3.28.0 — 03/12/2026 — Instalar con un toque y vídeo
+- Nueva página **app.stagepilot.es/instalar.html**: reconoce el dispositivo. En Android y en Chrome/Edge del ordenador instala con un toque; en iPhone/iPad enseña los tres toques con una flecha al botón Compartir; en Safari de Mac, «Añadir al Dock». Desde el ordenador, un código QR para instalarla en el móvil.
+- La web tiene apartado **Descárgala** y el **vídeo** «Stage Pilot en un minuto» (73 s, la app de verdad con datos de ejemplo).
+
 ## 03/12/2026 — Modo invitado
 - Enlaces para invitados en stagepilot.es/invitado/: la app con datos de ejemplo y rol de editor, solo en su dispositivo (nada llega a la app real). Caducan el 10/12/2026: entonces se borra lo que tengan y no pueden volver a entrar.
 - La web pública ya funciona en https://stagepilot.es con HTTPS.

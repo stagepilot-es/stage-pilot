@@ -116,6 +116,10 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - Colores de la oficina (`marca.colores`: cab, cab2, claro{fondo,tarjeta,borde,texto,texto2,enlace}, oscuro{…}) con aviso de contraste; `--sobre-cab` pone el texto de la cabecera claro u oscuro.
 - Tour party: `grupo.tourParty = {ids, extra}`; PDF propio sin librerías (js/pdfsimple.js) con campos a elegir (contacto, dieta, DNI solo si `veDni`); envío por Gmail con el PDF adjunto. En la hoja, `ev.party` (lista) con «Cargar tour party de la banda» y «Añadir de la banda…»; apartado «Tour party» en la impresión.
 
+### 5.8e Instalar y vídeo (v3.28)
+- `instalar.html` + `js/instalar.js` + `css/instalar.css`: sin sesión; `beforeinstallprompt` (un toque), guía iOS/iPadOS, Safari Mac (Añadir al Dock), Firefox (usar Chrome/Edge), «quizás ya instalada»; QR propio (`scripts/qr.py`, sin librerías) en `icons/qr-instalar.svg`. `manifest.webmanifest` con `related_applications`.
+- Vídeo de la web: `scripts/video/plato.html` (plató 1920×1080) y `scripts/video/rodar.py` (graba con el screencast de Chrome la demo dentro del plató); montaje con ffmpeg (concat con duraciones, 30 fps, H.264) → `web/video/stagepilot.mp4` y `poster.jpg`.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

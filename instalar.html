@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Instalar Stage Pilot</title>
+  <meta name="description" content="Instala Stage Pilot en tu móvil, tablet u ordenador.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#24282D">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Stage Pilot">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/anton-400.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/instalar.css">
+</head>
+<body>
+<main class="ins">
+  <header class="ins-cab">
+    <img src="icons/icon-192.png" alt="" width="72" height="72" class="ins-icono">
+    <div><h1 class="estarcido">Stage Pilot</h1><p class="ins-lema"><span>Toda la banda, en una mano.</span></p></div>
+  </header>
+
+  <!-- Cada bloque se enseña según el dispositivo (js/instalar.js) -->
+  <section class="ins-paso" data-caso="cargando"><p class="ins-txt">Comprobando tu dispositivo…</p></section>
+
+  <section class="ins-paso" data-caso="instalada" hidden>
+    <h2>Ya la tienes instalada</h2>
+    <p class="ins-txt">Búscala en tu pantalla de inicio o en tus aplicaciones con el nombre «Stage Pilot».</p>
+    <a class="btn btn-cinta" href="./#/eventos">Abrir Stage Pilot</a>
+  </section>
+
+  <section class="ins-paso" data-caso="boton" hidden>
+    <h2>Instálala con un toque</h2>
+    <p class="ins-txt">Pulsa el botón y confirma. En unos segundos tendrás el icono de Stage Pilot <span data-donde>en tu pantalla de inicio</span>.</p>
+    <button class="btn btn-cinta btn-enorme" type="button" id="ins-instalar">Instalar Stage Pilot</button>
+  </section>
+
+  <section class="ins-paso" data-caso="hecho" hidden>
+    <h2>¡Instalada!</h2>
+    <p class="ins-txt">Ya tienes Stage Pilot <span data-donde>en tu pantalla de inicio</span>. Ábrela desde ahí y entra con tu cuenta de Google.</p>
+    <a class="btn btn-cinta" href="./#/eventos">Abrir ahora</a>
+  </section>
+
+  <section class="ins-paso" data-caso="ios" hidden>
+    <h2>Añádela a tu pantalla de inicio</h2>
+    <p class="ins-txt">En <span data-equipo>iPhone</span> son tres toques:</p>
+    <ol class="ins-pasos">
+      <li><span class="ins-sim" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <div>Pulsa <strong>Compartir</strong> <span data-sitio>abajo, en la barra de Safari</span>.</div></li>
+      <li><span class="ins-sim" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <div>Baja y elige <strong>Añadir a pantalla de inicio</strong>.</div></li>
+      <li><span class="ins-sim" aria-hidden="true">✓</span><div>Pulsa <strong>Añadir</strong>, arriba a la derecha.</div></li>
+    </ol>
+    <p class="ins-nota" data-otro-navegador hidden>Si no ves la opción, abre esta página en <strong>Safari</strong>: copia la dirección <strong>app.stagepilot.es/instalar.html</strong> y pégala allí.</p>
+    <div class="ins-flecha" aria-hidden="true"></div>
+  </section>
+
+  <section class="ins-paso" data-caso="mac-safari" hidden>
+    <h2>Añádela al Dock</h2>
+    <ol class="ins-pasos">
+      <li><span class="ins-sim" aria-hidden="true">1</span><div>En la barra de menús, abre <strong>Archivo</strong>.</div></li>
+      <li><span class="ins-sim" aria-hidden="true">2</span><div>Elige <strong>Añadir al Dock…</strong> y pulsa <strong>Añadir</strong>.</div></li>
+    </ol>
+  </section>
+
+  <section class="ins-paso" data-caso="quizas" hidden>
+    <h2>¿Ya la tienes instalada?</h2>
+    <p class="ins-txt">El navegador no ofrece instalarla, y eso suele pasar cuando ya está instalada: búscala en tus aplicaciones como «Stage Pilot».</p>
+    <p class="ins-txt">Si no la tienes, busca el icono de instalar <span class="ins-sim mini" aria-hidden="true">⊕</span> a la derecha de la barra de direcciones, o en el menú ⋮ → «Instalar Stage Pilot».</p>
+    <a class="btn btn-cinta" href="./#/eventos">Abrir Stage Pilot</a>
+  </section>
+
+  <section class="ins-paso" data-caso="otro" hidden>
+    <h2>Este navegador no instala apps</h2>
+    <p class="ins-txt">Ábrela con <strong>Chrome</strong> o <strong>Edge</strong> para instalarla con un toque, o úsala aquí mismo, desde el navegador: funciona igual.</p>
+    <a class="btn btn-cinta" href="./#/eventos">Usarla en el navegador</a>
+  </section>
+
+  <section class="ins-qr" data-qr hidden>
+    <img src="icons/qr-instalar.svg" alt="Código QR para instalar Stage Pilot en el móvil" width="148" height="148">
+    <div><h3>¿La quieres en el móvil?</h3><p>Apunta con la cámara a este código y sigue los pasos. Funciona en iPhone, iPad y Android.</p></div>
+  </section>
+
+  <p class="ins-pie">Es la app oficial de Stage Pilot: no ocupa casi espacio, se actualiza sola y funciona sin cobertura. <a href="https://stagepilot.es/">stagepilot.es</a> · <a href="privacidad.html">Privacidad</a></p>
+</main>
+<script src="js/instalar.js"></script>
+</body>
+</html>
