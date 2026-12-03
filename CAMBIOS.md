@@ -3,6 +3,10 @@
 ## 02/12/2026 — Acceso de prueba para invitados
 - Dos enlaces personales para probar la app como editor en stagepilot.es/prueba/, hasta el 9 de diciembre. Es la demo: lo que hagan solo se guarda en su dispositivo y no llega a la app real. Al caducar se borra y no se puede volver a entrar.
 
+## v3.29.0 — 03/12/2026 — Comentarios y sugerencias, nuevo administrador
+- Nuevo apartado **Más → Comentarios y sugerencias**: cualquiera con sesión escribe una sugerencia, un fallo o un comentario. El administrador los lee en el buzón de esa misma pantalla (marcar como leída, borrar) y le llega un aviso al móvil.
+- El administrador pasa a ser **stagepilot.produccion@gmail.com** (antes el correo personal de Guille).
+
 ## 03/12/2026 — Vídeo con voz y música
 - El vídeo de la web lleva voz en español explicando cada parte y una música original compuesta para él (sin derechos de terceros). La música baja sola cuando habla la voz.
 

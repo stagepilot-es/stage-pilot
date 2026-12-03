@@ -2,7 +2,7 @@
 
 App privada (PWA) de producción de eventos para oficinas de management y sus bandas: hojas de ruta,
 preproducción, riders con stage plot, viajes, lugares, vehículos y material, notificaciones.
-Dueño y administrador: **Guille** (martinezmartinguillermo@gmail.com). Habla con él en **español**, sin tecnicismos.
+Dueño: **Guille**. Administrador de la app: **stagepilot.produccion@gmail.com** (desde v3.29; antes martinezmartinguillermo@gmail.com, que sigue siendo dueño del proyecto de Firebase y de GitHub). Habla con él en **español**, sin tecnicismos.
 
 ## Reglas de trabajo (las pidió Guille)
 - Todo debe funcionar en **Windows, Mac, Android, iPhone e iPad** (móvil en vertical *y en horizontal*, tablet, escritorio).
@@ -41,6 +41,7 @@ Dueño y administrador: **Guille** (martinezmartinguillermo@gmail.com). Habla co
 - Vistas en `js/views/`: eventos (hoja de ruta + pestaña preproducción), preproduccion, grupos (bandas y permisos por persona), riders, **stageplot** (catálogo de 117 elementos, `svgPlot`, editor a pantalla completa), recursos (vehículos/material), lugares (Google Maps + OSM, parkings por medidas), viajes, directorio, gmail, oficina, usuarios, ajustes, finanzas.
 - `js/export.js` — impresión/PDF de hojas y tour book (`lanzarImpresion`). `js/autorrelleno.js` — pegar texto/correo y aprender etiquetas por oficina. `js/avisos.js` — notificaciones. `js/marca.js` — estéticas, `SIMBOLO`, `ESLOGAN` («Toda la banda, en una mano.»). `js/tour.js` — guía interactiva.
 - Simulaciones (solo admin): `js/simulacion.js` (3 oficinas) y `js/simulacion-completa.js` (banda con todos los campos). Correos `@simulacion.invalid`.
+- `js/views/sugerencias.js` — comentarios y sugerencias (colección `sugerencias`, solo el administrador la lee; aviso push en `scripts/avisos.mjs`).
 - `firestore.rules` — **la seguridad real**. Todo permiso de la interfaz debe estar también aquí. Tras cambiarlas hay que **publicarlas** (ver abajo).
 - Demo (sin Firebase): `js/demo/` imita Auth y Firestore; `puede()` en `js/demo/firebase-firestore.js` reproduce las reglas — **mantenlo en sintonía con `firestore.rules`**. Datos de ejemplo en `js/demo/datos.js` (sube `VER_DATOS` si añades datos de ejemplo).
 - Notificaciones push: `scripts/avisos.mjs` + `.github/workflows/avisos.yml` (cada 15 min, sin claves: grupo de identidades `github`, proveedor `stage-pilot`, cuenta `firebase-adminsdk-fbsvc`). `VAPID_KEY` en `js/config.js`.

@@ -9,6 +9,7 @@ import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
 import * as Lugares from './views/lugares.js';
 import { vistaPlantilla, vistaPreproduccion, puedePre, pendientesRevisar } from './views/formulario.js';
+import { vistaSugerencias } from './views/sugerencias.js';
 import * as Gmail from './views/gmail.js';
 import * as Oficina from './views/oficina.js';
 import * as Usuarios from './views/usuarios.js';
@@ -80,6 +81,7 @@ const RUTAS = [
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
   { re: /^\/preproduccion$/, v: vistaPreproduccion, nav: 'pre', permiso: puedePre },
   { re: /^\/formulario-promotor$/, v: vistaPlantilla, nav: 'mas', permiso: puedePre },
+  { re: /^\/sugerencias$/, v: vistaSugerencias, nav: 'mas' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
@@ -87,7 +89,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor)$|^\/rider\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias)$|^\/rider\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -201,6 +203,7 @@ function vistaMas(_, __, main) {
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
+    ['documento', '/sugerencias', 'Comentarios y sugerencias', state.esSuper ? 'Lo que os escriben los usuarios, y escribir uno' : '¿Algo no funciona o se te ocurre una mejora? Cuéntanoslo'],
     ['ayuda', '#tour', 'Guía paso a paso', 'Un recorrido por la app adaptado a tu rol']
   ].filter(Boolean);
   setHTML(main, h`<div class="pagina">

@@ -120,6 +120,9 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 - `instalar.html` + `js/instalar.js` + `css/instalar.css`: sin sesión; `beforeinstallprompt` (un toque), guía iOS/iPadOS, Safari Mac (Añadir al Dock), Firefox (usar Chrome/Edge), «quizás ya instalada»; QR propio (`scripts/qr.py`, sin librerías) en `icons/qr-instalar.svg`. `manifest.webmanifest` con `related_applications`.
 - Vídeo de la web: `scripts/video/plato.html` (plató 1920×1080) y `scripts/video/rodar.py` (graba con el screencast de Chrome la demo dentro del plató); montaje con ffmpeg (concat con duraciones, 30 fps, H.264) → `web/video/stagepilot-voz.mp4` y `poster.jpg`. Voz: `scripts/video/voz/` (modelo Piper «es-carlfm-x-low» de las releases de rhasspy/piper, ejecutado con onnxruntime y reglas propias de pronunciación; guion en `guion.py`). Música original sintetizada en `mezcla.py` (con ducking bajo la voz).
 
+### 5.8f Comentarios y sugerencias (v3.29)
+- Colección `sugerencias/{id}` {texto ≤2000, tipo sugerencia|fallo|otra, email = el de la sesión, nombre, pantalla, version, creadaEn (hora del servidor), estado nueva|leida}. Crear: cualquiera con sesión; leer/borrar/cambiar estado: solo administrador. Aviso push al administrador desde `scripts/avisos.mjs`. Administrador: stagepilot.produccion@gmail.com.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

@@ -19,7 +19,7 @@ service cloud.firestore {
 
     function dentro()  { return request.auth != null && request.auth.token.email_verified == true; }
     function correo()  { return request.auth.token.email.lower(); }
-    function esSuper() { return dentro() && correo() in ['martinezmartinguillermo@gmail.com']; }
+    function esSuper() { return dentro() && correo() in ['stagepilot.produccion@gmail.com']; }
     function nuevo()   { return request.resource.data; }
     function firmado() { return nuevo().updatedBy == correo(); }
     // Imágenes incrustadas (logo, portada): tamaño máximo para que nadie llene la base de datos
@@ -105,6 +105,18 @@ service cloud.firestore {
         && nuevo().oficina is string && nuevo().oficina.size() >= 2 && nuevo().oficina.size() <= 120
         && nuevo().nombre is string && nuevo().nombre.size() <= 120
         && (!('nota' in nuevo()) || (nuevo().nota is string && nuevo().nota.size() <= 1000));
+    }
+    // Comentarios y sugerencias: cualquiera con sesión puede mandar una; solo el administrador las lee y las gestiona
+    match /sugerencias/{id} {
+      allow create: if dentro() && nuevo().keys().hasOnly(['texto', 'tipo', 'email', 'nombre', 'pantalla', 'version', 'creadaEn', 'estado'])
+        && nuevo().email == correo() && nuevo().estado == 'nueva' && nuevo().creadaEn == request.time
+        && nuevo().texto is string && nuevo().texto.size() >= 3 && nuevo().texto.size() <= 2000
+        && nuevo().tipo in ['sugerencia', 'fallo', 'otra']
+        && nuevo().nombre is string && nuevo().nombre.size() <= 120
+        && nuevo().pantalla is string && nuevo().pantalla.size() <= 120
+        && nuevo().version is string && nuevo().version.size() <= 20;
+      allow read, delete: if esSuper();
+      allow update: if esSuper() && nuevo().diff(resource.data).affectedKeys().hasOnly(['estado']) && nuevo().estado in ['nueva', 'leida'];
     }
     // Medidor de espacio y estado de las copias de seguridad (lo escribe la copia semanal; solo lo lee el administrador)
     match /sistema/espacio {

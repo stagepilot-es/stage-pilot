@@ -23,6 +23,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 - **Invitaciones por correo (v3.27):** la oficina invita a cada compañero (*Mi oficina → Añadir compañero*) y a cada persona de la banda (*ficha de la banda → Invitaciones y miembros*). Sale un correo por persona desde el Gmail de la oficina. El acceso queda preparado con su rol y unido a su nombre; la persona entra con la cuenta de Google de **ese mismo correo** (con otra no ve nada). La oficina ve si ya ha entrado.
+- **Comentarios y sugerencias:** *Más → Comentarios y sugerencias*. Lo lee el administrador (stagepilot.produccion@gmail.com) en esa pantalla y le llega un aviso al móvil.
 - **Ver como cada rol (solo administrador):** *Oficinas y personal → Ver la app como cada rol* crea 5 perfiles de prueba (`prueba.*@simulacion.invalid`) en una banda y su oficina y deja ver la app con los permisos de cada uno. Se borran con su botón.
 
 ## Qué incluye (v3.16.0)

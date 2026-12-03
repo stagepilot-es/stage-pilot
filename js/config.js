@@ -17,7 +17,7 @@ export const firebaseConfig = {
 
 // Administradores (control total). Correos en minúsculas.
 export const ADMIN_EMAILS = [
-  "martinezmartinguillermo@gmail.com"
+  "stagepilot.produccion@gmail.com"
 ];
 
 // Clave pública de notificaciones push (Firebase → Configuración del proyecto → Cloud Messaging →
@@ -29,7 +29,7 @@ export const VAPID_KEY = "BJf9ju06AmUzaa7kjdnXvKuEUpSTOR3oM6PFeooYiRvQ_B2YTkp2ou
 export const APPCHECK_KEY = "6LctXD0uAAAAALGdxHfqHY8duHBjwBgof_xZIH0i";
 
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.28.0";
+export const APP_VERSION = "3.29.0";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {

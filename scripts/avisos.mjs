@@ -5,11 +5,11 @@
 //   · recordatorios  → víspera a las 20:00 y mismo día a las 9:00 (hora de Madrid)
 //   · preproduccion  → 9:00: tareas sin hacer que vencen hoy o mañana (oficina: responsable y editor)
 //   · vehiculos      → 9:00: ITV, seguro y revisión a 30, 7, 1 y 0 días (oficina: responsable y editor)
-//   · solicitudes    → solicitudes de oficina nuevas (administrador)
+//   · solicitudes    → solicitudes de oficina nuevas y comentarios/sugerencias (administrador)
 import { Firestore, Timestamp } from '@google-cloud/firestore';
 import { GoogleAuth } from 'google-auth-library';
 
-const ADMINS = ['martinezmartinguillermo@gmail.com'];
+const ADMINS = ['stagepilot.produccion@gmail.com'];
 const ZONA = 'Europe/Madrid';
 const PROYECTO = 'stage-pilot-91387';
 const PRUEBA = process.env.AVISOS_PRUEBA === '1'; // solo calcula, no envía
@@ -144,6 +144,13 @@ if (espacio?.porcentaje >= 80 && espacio.medido?.seconds && espacio.medido.secon
 for (const d of (await db.collection('solicitudes').where('estado', '==', 'pendiente').get()).docs) {
   const s = d.data(); const t = s.creadaEn?.toDate?.(); if (!t || t <= desde) continue;
   avisar(ADMINS, 'solicitudes', { titulo: 'Solicitud de oficina', cuerpo: `${s.nombre || s.email} pide crear «${s.oficina}».`, url: '#/oficina', tag: 'sol-' + d.id });
+}
+
+// Comentarios y sugerencias nuevos (administrador)
+for (const d of (await db.collection('sugerencias').where('estado', '==', 'nueva').get()).docs) {
+  const s = d.data(); const t = s.creadaEn?.toDate?.(); if (!t || t <= desde) continue;
+  const tipo = { sugerencia: 'Sugerencia', fallo: 'Fallo', otra: 'Comentario' }[s.tipo] || 'Comentario';
+  avisar(ADMINS, 'solicitudes', { titulo: `${tipo} de ${s.nombre || s.email}`, cuerpo: String(s.texto || '').slice(0, 140), url: '#/sugerencias', tag: 'sug-' + d.id });
 }
 
 // Envío (respetando lo que cada dispositivo ha elegido)

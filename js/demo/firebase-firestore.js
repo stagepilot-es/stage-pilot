@@ -55,6 +55,11 @@ function puede(op, path, data) {
     if (op === 'delete') return respOf(S.get(path)?.oficina) || S.get(path)?.email === e;
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
   }
+  if (p[0] === 'sugerencias') {
+    if (lee || op === 'delete') return sup;
+    if (op === 'update') { const prev = S.get(path) || {}; return sup && Object.keys({ ...prev, ...data }).every((k) => k === 'estado' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
+    return data.email === e && data.estado === 'nueva' && typeof data.texto === 'string' && data.texto.length >= 3 && data.texto.length <= 2000 && ['sugerencia', 'fallo', 'otra'].includes(data.tipo);
+  }
   if (p[0] === 'bandasIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
     if (op === 'delete') return editaOf(S.get(path)?.oficina) || S.get(path)?.email === e;

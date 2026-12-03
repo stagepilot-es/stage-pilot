@@ -601,3 +601,13 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 @media (max-width: 760px) { .tp-extra { grid-template-columns: 1fr 1fr; border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 8px; } .tp-extra button { justify-self: end; } }
 #fs-party .campo.inline { margin: 0; }
 #fs-party .campo.inline select { min-height: 36px; min-width: 220px; padding-right: 34px; text-overflow: ellipsis; }
+
+/* ---------- v3.29: comentarios y sugerencias ---------- */
+.tipos-sug { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.tipos-sug legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.buzon { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.buzon li { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px; background: var(--card); }
+.buzon li.nueva { border-left: 4px solid var(--cinta); }
+.buzon-cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.buzon-cab a { overflow-wrap: anywhere; }
+.buzon-txt { white-space: pre-wrap; margin: 8px 0; overflow-wrap: anywhere; }
