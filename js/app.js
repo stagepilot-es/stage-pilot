@@ -455,7 +455,7 @@ function camposDe(bl) {
 }
 // null = el bloque no tiene nada que rellenar (no lleva tick)
 function estadoBloque(bl) {
-  if (bl.hasAttribute('data-sin-estado')) return null;
+  if (bl.hasAttribute('data-sin-estado') || bl.hasAttribute('data-sin-tick')) return null; // data-sin-tick: sin tick propio, pero sus sub-bloques sí
   const campos = camposDe(bl);
   if (campos.length) return campos.every((el) => !vacio(el));
   const marcas = bl.querySelectorAll('input[type=checkbox], input[type=radio]');

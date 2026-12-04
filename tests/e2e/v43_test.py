@@ -45,11 +45,12 @@ async def main():
             li = pg.locator('#r-orden li[data-k="plot"] [data-ord="-1"]')
             if await li.is_disabled(): break
             await li.click()
-        ok(await pg.locator('#r-orden li').first.get_attribute('data-k') == 'plot', 'Stage plot subido al primer puesto')
+        ok(await pg.locator('#r-orden ol[data-fam="sonido"] li').first.get_attribute('data-k') == 'plot', 'Stage plot subido al primer puesto de Sonido')
         await pg.click('#f-rider [type=submit]'); await pg.wait_for_url(re.compile(r'#/rider/g_acoples/r1$')); await pg.wait_for_timeout(600)
         db = await pg.evaluate(DB)
-        ok(db[RK]['orden'][0] == 'plot' and db[RK]['plot'].get('colorFondo') == '#16324f', 'Se guardan el orden y el color del escenario')
-        h2 = await pg.locator('main section.caja > h2').first.inner_text()
+        o = db[RK]['orden']; son = [o.index('sec:' + s['id']) for s in db[RK]['secciones'] if s.get('familia') == 'sonido' and 'sec:' + s['id'] in o] + [o.index('canales')]
+        ok(o.index('plot') < min(son) and db[RK]['plot'].get('colorFondo') == '#16324f', 'Se guardan el orden (stage plot primero en Sonido) y el color del escenario')
+        h2 = await pg.locator('.rider-cuerpo .r-familia[data-fam="sonido"] .r-fam-cuerpo > section.caja > h2').first.inner_text()
         ok('Stage plot' in h2, f'El rider muestra primero el stage plot ({h2})')
         # ---- Impresión: margen 0 en la página (sin sitio para dirección, fecha ni título) y margen repetido en cada página ----
         await pg.click('[data-acc="imprimir"]') if await pg.locator('[data-acc="imprimir"]').count() else await pg.click('text=Imprimir')

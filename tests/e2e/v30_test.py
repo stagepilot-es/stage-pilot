@@ -69,7 +69,7 @@ async def main():
         await pg.click('#sp-listo'); await pg.wait_for_selector('.sp-editor', state='detached')
         await pg.select_option('#r-adj-tipo', 'luces'); await pg.set_input_files('#r-adj', '/tmp/plano_luces.png')
         ok('Plano de iluminación' in await pg.inner_text('#r-adj-lista'), 'Adjuntar el plano de iluminación (imagen)')
-        await pg.click('#r-add-sec'); await pg.locator('.r-seccion').last.locator('textarea').fill('Hazer de base agua, nunca humo de glicol.')
+        await pg.click('[data-add-sec="luces"]'); await pg.locator('[data-fam-secs="luces"] .r-seccion').last.locator('textarea').fill('Hazer de base agua, nunca humo de glicol.')
         await pg.set_input_files('#r-pdf', '/tmp/prueba_rider.pdf')
         await pg.screenshot(path='v30_03_editor.png', full_page=True)
         await pg.click('#f-rider [type=submit]'); await pg.wait_for_selector('.rider-cuerpo')

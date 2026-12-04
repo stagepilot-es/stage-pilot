@@ -579,7 +579,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .marca-colores { margin: 12px 0; border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 8px 12px 12px; }
 .marca-colores summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .marca-colores h4 { margin: 12px 0 6px; font-size: .85rem; text-transform: uppercase; letter-spacing: .04em; color: var(--txt-2); }
-.mc-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.mc-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
 .mc-color { display: flex; align-items: center; gap: 8px; border: 1px dashed var(--borde); border-radius: var(--radio-s); padding: 6px 8px; min-height: 44px; }
 .mc-color.propio { border-style: solid; border-color: var(--acento-txt, var(--borde)); }
 .mc-color input[type=color] { width: 36px; height: 30px; padding: 0; border: 1px solid var(--borde); border-radius: 4px; background: none; flex: none; }
@@ -681,3 +681,37 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 @media (min-width: 900px) { .pq-form { bottom: 12px; } }
 @media (max-width: 420px) { .pq-bloque dl > div { grid-template-columns: minmax(52px, 30%) 1fr; gap: 8px; } }
 .pq-msg { scroll-margin-top: calc(80px + var(--safe-t)); }
+/* Código de color junto a cada muestra (v3.35) */
+.hex-txt { width: 6.6em; flex: none; min-height: 32px; padding: 3px 6px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; text-transform: uppercase; }
+.hex-txt.mal { border-color: var(--rojo, #d33); outline-color: var(--rojo, #d33); }
+.con-btn .hex-txt { flex: none; }
+.mc-color .hex-txt { order: 0; }
+/* Rider por familias: sonido, luces, vídeo, hospitality y general (v3.35) */
+.rider-cuerpo, .tec-cuerpo { display: grid; gap: 14px; }
+.r-familia { padding: 0; overflow: hidden; }
+.r-familia > .r-fam-tit { margin: 0; padding: 10px 14px; font-size: 1.15rem; background: var(--asfalto, #24282D); color: var(--sobre-cab, #fff); border-bottom: 3px solid var(--cinta, #F4C430); }
+.r-familia > .r-fam-cuerpo { display: grid; gap: 10px; padding: 12px; }
+.r-familia .r-fam-cuerpo > .caja { margin: 0; box-shadow: none; }
+.r-familia .r-fam-cuerpo > .caja > h2 { font-size: 1rem; }
+.r-familia.plegado > .r-fam-cuerpo { display: none; }
+.r-fam-ed > legend { font-size: 1.1rem; }
+.r-fam-ed { border-left: 4px solid var(--cinta, #F4C430); }
+.r-fam-ed .r-secciones { display: grid; gap: 10px; margin-bottom: 8px; }
+.r-seccion select[data-s="familia"] { width: auto; flex: none; max-width: 9.5em; }
+#r-orden h4 { margin: 10px 0 4px; font-size: .9rem; }
+.r-orden-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; counter-reset: ord; }
+.r-orden-lista li { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--borde); border-radius: var(--radio-s); }
+.r-orden-lista li span { flex: 1; }
+@media print {
+  #print .p-rider .caja.r-familia { border: 0; overflow: visible; padding: 0; margin: 0; break-inside: auto; }
+  #print .r-familia > .r-fam-tit { background: none; color: #000; border-bottom: 2px solid #000; padding: 4px 0; margin-top: 10px; font-size: 13pt; break-after: avoid; }
+  #print .r-familia > .r-fam-cuerpo { padding: 6px 0 0; gap: 0; }
+}
+/* Página del técnico de la sala (rider.html, v3.35): como la app, solo lectura */
+.pagina-tecnico .tec-barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.pagina-tecnico .tec-barra .logo { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.08); }
+.pagina-tecnico .tec-barra .logo img { width: 100%; height: 100%; object-fit: contain; }
+.pagina-tecnico .tec-ini { font-weight: 700; color: var(--sobre-cab, #fff); }
+.pagina-tecnico .pm.tec { max-width: 1000px; }
+.pagina-tecnico .tec-cuerpo .r-familia > .r-fam-tit { cursor: default; }
+@media print { .pagina-tecnico .tec-barra { position: static; } .pagina-tecnico .caja { break-inside: avoid; } .pagina-tecnico .caja.r-familia { break-inside: auto; border: 0; } }

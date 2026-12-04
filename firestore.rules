@@ -180,6 +180,33 @@ service cloud.firestore {
       }
     }
 
+    // Rider para el técnico de la sala (v3.35): copia de solo lectura del rider, con la imagen de la oficina.
+    // El id (aleatorio, ≥ 24 caracteres) es la llave del enlace. Sin sesión solo se lee ESA copia y sus planos
+    // mientras el enlace esté activo. La crea y la cambia quien puede editar los riders de la banda.
+    function puedeRP(d) { return permisoBanda(d.oficinaId, d.grupoId, 'riders'); }
+    function veRP(d)    { return veOficina(d.oficinaId) || enBanda(d.oficinaId, d.grupoId); }
+    function riderPubOk() {
+      return nuevo().oficinaId is string && nuevo().grupoId is string && nuevo().riderId is string && nuevo().publico is bool
+        && nuevo().rider is map && nuevo().get('oficina', {}) is map && nuevo().get('banda', {}) is map
+        && nuevo().rider.get('plot', {}).get('items', []).size() <= 400 && nuevo().rider.get('canales', []).size() <= 128
+        && nuevo().rider.get('adjuntos', []).size() <= 8
+        && (!('logo' in nuevo().get('oficina', {})) || (nuevo().oficina.logo is string && nuevo().oficina.logo.size() <= 200000));
+    }
+    match /riders_publicos/{t} {
+      allow get: if resource.data.publico == true || veRP(resource.data);
+      allow create: if t.size() >= 24 && puedeRP(nuevo()) && firmado() && riderPubOk();
+      allow update: if puedeRP(resource.data) && firmado() && riderPubOk()
+        && nuevo().oficinaId == resource.data.oficinaId && nuevo().grupoId == resource.data.grupoId && nuevo().riderId == resource.data.riderId;
+      allow delete: if puedeRP(resource.data);
+      match /trozos/{id} {
+        allow get: if get(/databases/$(database)/documents/riders_publicos/$(t)).data.publico == true
+          || veRP(get(/databases/$(database)/documents/riders_publicos/$(t)).data);
+        allow create, update: if puedeRP(get(/databases/$(database)/documents/riders_publicos/$(t)).data) && firmado()
+          && nuevo().d is string && nuevo().d.size() <= 900000;
+        allow delete: if puedeRP(get(/databases/$(database)/documents/riders_publicos/$(t)).data);
+      }
+    }
+
     match /solicitudes/{mail} {
       allow read: if esSuper() || (dentro() && correo() == mail);
       allow create: if dentro() && correo() == mail && solicitudValida(mail);

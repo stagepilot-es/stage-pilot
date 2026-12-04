@@ -122,12 +122,13 @@ function capitulos() {
   if (edita || (g && puedeEditar(g))) {
     const pR = con(g, '/riders');
     pR(`/rider/${g?.id}/nuevo`, '#r-nombre', 'El formulario del rider', 'Nombre y versión, introducción, y los tiempos de montaje, prueba y show. Todos los bloques salen plegados, como en el resto de la app.');
-    pR(`/rider/${g?.id}/nuevo`, '#r-secciones', 'Secciones del rider', 'Sonido, luces, escenario, backline, hospitality, camerino, merch… Cámbiales el título, reordénalas o añade las tuyas.');
+    pR(`/rider/${g?.id}/nuevo`, '.r-fam-ed[data-fam="sonido"]', 'Familias del rider', 'El rider va en cinco familias: sonido (con la lista de canales y el stage plot), luces, vídeo, hospitality y general. Dentro de cada una, sus apartados: cámbiales el nombre, pásalos a otra familia con su selector o añade los tuyos con «+ Añadir apartado».');
     pR(`/rider/${g?.id}/nuevo`, '#r-canales', 'Lista de canales', 'Canal, instrumento, micro, posición, soporte y notas. Puedes pegarla desde Excel. Hasta 32 canales caben en una hoja al imprimir.');
     pR(`/rider/${g?.id}/nuevo`, '#r-plot-abrir', 'Stage plot a pantalla completa', 'Dibuja el escenario con 117 elementos (batería, amplis, micros, monitores, tarimas, luces, personas…). Gira, cambia el tamaño, colorea y etiqueta cada pieza (la etiqueta gira con ella), elige el color del escenario y el número de cada elemento en la leyenda, usa plantillas y descárgalo en PNG o SVG. Funciona con el dedo y con el ratón.');
-    pR(`/rider/${g?.id}/nuevo`, '#f-rider fieldset:has(#r-orden)', 'Orden de los apartados', 'Elige en qué orden salen los apartados del rider (tiempos, cada sección, canales, stage plot, adjuntos, miembros y contacto), en pantalla y al imprimir. Sube o baja cada uno con sus flechas.');
+    pR(`/rider/${g?.id}/nuevo`, '#f-rider fieldset:has(#r-orden)', 'Orden de los apartados', 'Elige en qué orden salen los apartados dentro de cada familia, con las flechas. Así salen en el rider y al imprimirlo.');
     pR(`/rider/${g?.id}/nuevo`, '#r-adj', 'Plano de luces y otros adjuntos', 'Sube el plano de iluminación, el plano de escenario, el patch o cualquier documento en imagen o PDF. Salen dentro del rider impreso.');
     pR(`/rider/${g?.id}/nuevo`, '#r-pdf', 'Rider en PDF', 'Si ya tienes el rider en PDF, súbelo y quedará junto al de la app.');
+    pR(`/rider/${g?.id}/nuevo`, null, 'Enlace para el técnico de la sala', 'En la ficha de cada rider, «Crear enlace para el técnico» genera un enlace que se abre sin cuenta, como en la app y solo para leer, con la imagen de tu oficina. Se actualiza solo cada vez que guardas el rider y lo puedes desactivar o cambiar por uno nuevo.');
   }
 
   // 4. Directorio

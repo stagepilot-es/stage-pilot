@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.35.0 — 05/12/2026 — Código de color, rider por familias y enlace para el técnico de la sala
+- **Código de color**: en *Mi oficina* (y en la imagen de cada banda), junto a cada color hay una casilla para **escribir o pegar el código** (`#401115`). La casilla y la muestra van a la par, y si el código está mal escrito se marca en rojo.
+- **Rider por familias**: los apartados del rider van agrupados en **Sonido** (sistema de audio, control, monitores, escenario, lista de canales y stage plot), **Luces**, **Vídeo** (nuevo), **Hospitality** y **General** (montaje, prueba y show, requisitos especiales, miembros y contactos). Igual al editar, al verlo y en el PDF.
+  - Cada apartado se puede pasar a otra familia con su selector, y cada familia tiene su «+ Añadir apartado». El orden se elige dentro de cada familia.
+  - Los planos salen en su familia (iluminación y patch en luces, escenario e input list en sonido, vídeo en vídeo). Tipo de adjunto nuevo: «Plano de vídeo / pantallas».
+  - Los riders que ya existían se reparten solos por el nombre de cada apartado, sin perder nada.
+- **Enlace para el técnico de la sala**: en la ficha de cada rider, «Crear enlace para el técnico». Se abre **sin cuenta**, como en la app y **solo para leer**, con el nombre, el logo y los colores de la oficina, y con los planos. **Se actualiza solo** cada vez que se guarda el rider. Botones para mandarlo, copiarlo, verlo como el técnico, desactivarlo o cambiarlo por uno nuevo. Página nueva `rider.html`; reglas nuevas `riders_publicos`.
+- Pruebas: nueva `v66`; ajustadas `v30` y `v43`.
+
 ## v3.34.2 — 05/12/2026 — Arreglo: «Quitar» la portada o el logo de la oficina
 - En *Mi oficina*, al pulsar **«Quitar»** en la portada (o en el logo) salía por error la ventana «Quitar de la oficina», la que sirve para quitar a una persona del equipo, y la portada no se quitaba. Ya no sale: la imagen desaparece y se queda quitada al pulsar **«Guardar imagen y estética»**.
 - La prueba `v65` lo comprueba.

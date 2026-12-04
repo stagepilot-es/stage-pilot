@@ -218,6 +218,7 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     const ml = raiz.querySelector('.mv-logo');
     ml.innerHTML = ''; if (v.logo) { const i = document.createElement('img'); i.src = v.logo; i.alt = ''; ml.appendChild(i); } else ml.innerHTML = String(SIMBOLO.s ?? SIMBOLO);
     raiz.querySelector('.marca-vista').classList.toggle('titulos-sobrios', v.marca.titulos === 'sobria');
+    raiz.querySelectorAll('input[type=color]').forEach((c) => { const t = c.nextElementSibling; if (t?.classList.contains('hex-txt') && document.activeElement !== t) t.value = c.value.toUpperCase(); });
   };
   const pintarImg = (tipo) => {
     const p = raiz.querySelector(`.${tipo}-prev`); if (!p) return;
@@ -264,6 +265,21 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     try { v[tipo] = await comprimirImagen(f, tipo, { aviso: (t) => import('./util.js').then((u) => u.toast(t, 'aviso', 6000)) }); pintarImg(tipo); }
     catch (er) { const { toast } = await import('./util.js'); toast(er.message, 'error'); }
   }));
+  // Casilla con el código de cada color (#RRGGBB), para poner exactamente los colores de la marca
+  raiz.querySelectorAll('input[type=color]').forEach((col) => {
+    const t = document.createElement('input');
+    t.type = 'text'; t.className = 'hex-txt'; t.maxLength = 7; t.spellcheck = false; t.autocomplete = 'off';
+    t.setAttribute('aria-label', 'Código del color'); t.placeholder = '#RRGGBB'; t.value = col.value.toUpperCase();
+    col.after(t);
+    t.addEventListener('input', () => {
+      let s = t.value.trim(); if (s && s[0] !== '#') s = '#' + s;
+      if (/^#[0-9a-f]{3}$/i.test(s)) s = '#' + s.slice(1).replace(/./g, (x) => x + x);
+      const bien = /^#[0-9a-f]{6}$/i.test(s);
+      t.classList.toggle('mal', !bien && t.value.trim() !== ''); t.setAttribute('aria-invalid', bien ? 'false' : 'true');
+      if (bien && s.toLowerCase() !== col.value.toLowerCase()) { col.value = s.toLowerCase(); col.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    t.addEventListener('blur', () => { t.value = col.value.toUpperCase(); t.classList.remove('mal'); });
+  });
   vista(false);
   return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos, ...(conColores ? { colores: limpiarColores() } : marca.colores ? { colores: marca.colores } : {}) }, logo: v.logo, portada: v.portada });
 }

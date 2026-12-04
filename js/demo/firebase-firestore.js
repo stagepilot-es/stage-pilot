@@ -112,6 +112,26 @@ function puede(op, path, data) {
     }
     return false;
   }
+  // Rider para el técnico de la sala (como en firestore.rules: riders_publicos)
+  if (p[0] === 'riders_publicos') {
+    const rpPuede = (d) => !!d && permiso(d.oficinaId, d.grupoId, 'riders');
+    const rpVe = (d) => !!d && (veOf(d.oficinaId) || enBanda(d.oficinaId, d.grupoId));
+    const padre = S.get(`riders_publicos/${p[1]}`);
+    if (p.length === 2) {
+      if (lee) return !!padre && (padre.publico === true || rpVe(padre));
+      if (op === 'delete') return rpPuede(padre);
+      const ok = (d) => typeof d.oficinaId === 'string' && typeof d.grupoId === 'string' && typeof d.riderId === 'string' && typeof d.publico === 'boolean'
+        && !!d.rider && typeof d.rider === 'object' && d.updatedBy === e && (!d.oficina?.logo || d.oficina.logo.length <= 200000);
+      if (op === 'create') return p[1].length >= 24 && rpPuede(data) && ok(data);
+      return rpPuede(padre) && ok(data) && data.oficinaId === padre.oficinaId && data.grupoId === padre.grupoId && data.riderId === padre.riderId;
+    }
+    if (p[2] === 'trozos') {
+      if (lee) return !!padre && (padre.publico === true || rpVe(padre));
+      if (op === 'delete') return rpPuede(padre);
+      return rpPuede(padre) && data.updatedBy === e && typeof data.d === 'string' && data.d.length <= 900000;
+    }
+    return false;
+  }
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
