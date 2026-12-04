@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## 04/12/2026 — App Check ya bloquea y dominio verificado en GitHub
+- **App Check aplicado en la base de datos** (Cloud Firestore): ya no solo observa, ahora rechaza lo que no venga de la app. Antes de activarlo, 210 de 210 peticiones de la última semana venían verificadas.
+- En el inicio de sesión (Authentication) sigue solo observando: el botón de leer el Gmail de otra cuenta de la oficina abre un segundo inicio de sesión sin App Check y dejaría de funcionar.
+- **stagepilot.es verificado** en la organización `stagepilot-es` de GitHub (registro TXT nuevo en OVH).
+
 ## v3.31.0 — 04/12/2026 — Presskit para el promotor y pestaña de merchandising
 - **Presskit** de la oficina (en *Mi oficina*) y de cada banda (en su ficha): título, subtítulo, biografía, contacto, enlaces (web, Spotify, YouTube…), **fotos y archivos** (fotos de prensa, logos, rider, dossier en PDF; hasta 15 MB por archivo y 150 MB por presskit, sin perder calidad).
 - **Enlace para el promotor**: abre una página con todo, sin cuenta, y puede bajar cada archivo o **«Descargar todo»** en un ZIP. Botón **«Mandar al promotor»** (correo con el enlace) y «Copiar enlace». Se puede **desactivar** o cambiar por un **enlace nuevo** en cualquier momento.
