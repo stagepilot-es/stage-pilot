@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## 04/12/2026 — Música en el vídeo de la web
+- El vídeo de stagepilot.es ya tiene música: «Pop Rock Commercial», de Twisterium (Pixabay, licencia de Pixabay: gratis, también para promoción). Con fundido al final; las imágenes no cambian. Archivo nuevo `web/video/stagepilot-v4.mp4` (sustituye al v3, que no tenía sonido).
+- Aviso: la canción está registrada en Content ID de YouTube; si se sube el vídeo a YouTube o Instagram puede salir un aviso de derechos (no lo quita).
+
 ## 04/12/2026 — App Check ya bloquea y dominio verificado en GitHub
 - **App Check aplicado en la base de datos** (Cloud Firestore): ya no solo observa, ahora rechaza lo que no venga de la app. Antes de activarlo, 210 de 210 peticiones de la última semana venían verificadas.
 - En el inicio de sesión (Authentication) sigue solo observando: el botón de leer el Gmail de otra cuenta de la oficina abre un segundo inicio de sesión sin App Check y dejaría de funcionar.
