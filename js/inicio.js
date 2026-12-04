@@ -27,9 +27,36 @@
   // (este script va en <head>: el HTML de la animación aún no existe, se engancha al terminar de leer la página)
   var appLista = false;
   window.__spIntroFin = function () { appLista = true; };
+  window.__spTitulo = document.title;
+  // Marca blanca: quien ya entró alguna vez ve la animación con el logo y los colores de su oficina
+  // (lo guarda la app al entrar en «mt.introMarca»; al cerrar sesión se borra y vuelve la de Stage Pilot)
+  function introOficina(intro) {
+    var m = null;
+    try { m = JSON.parse(localStorage.getItem('mt.introMarca') || 'null'); } catch (e) { /* */ }
+    if (!m || !m.nombre || typeof m.nombre !== 'string') return;
+    var color = function (c, d) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : d; };
+    var logo = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(m.logo || '') || /^https:\/\//i.test(m.logo || '') ? m.logo : '';
+    var mk = function (tag, cls, txt) { var e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
+    var c = mk('div', 'intro-c intro-of');
+    var caja = mk('div', 'intro-logo' + (logo ? '' : ' sin-img'));
+    if (logo) { var img = document.createElement('img'); img.src = logo; img.alt = ''; caja.appendChild(img); }
+    else caja.textContent = m.nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join('').toUpperCase() || '★';
+    var acento = color(m.acento, '#F4C430');
+    caja.style.setProperty('--intro-acento', acento);
+    c.appendChild(caja);
+    c.appendChild(mk('div', 'intro-marca', m.nombre.slice(0, 60)));
+    var cinta = mk('div', 'intro-cinta'); cinta.style.background = acento; c.appendChild(cinta);
+    if (m.sub && typeof m.sub === 'string') c.appendChild(mk('p', 'intro-eslogan', m.sub.slice(0, 80)));
+    intro.textContent = ''; intro.appendChild(c);
+    intro.style.background = color(m.cab, '#24282D'); intro.style.color = color(m.tinta, '#ffffff');
+    if (m.nombre.length > 16) intro.classList.add('largo');
+    document.title = m.nombre;
+    var th = document.querySelector('meta[name=theme-color]'); if (th) th.setAttribute('content', color(m.cab, '#24282D'));
+  }
   document.addEventListener('DOMContentLoaded', function () {
     var intro = document.getElementById('intro');
     if (!intro) return;
+    try { introOficina(intro); } catch (e) { /* se queda la de Stage Pilot */ }
     var visto = false;
     try { visto = sessionStorage.getItem('sp.intro') === '1'; sessionStorage.setItem('sp.intro', '1'); } catch (e) { /* */ }
     if (visto || window.__spSinIntro) { intro.parentNode.removeChild(intro); window.__spIntroFin = function () {}; return; }

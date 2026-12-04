@@ -28,7 +28,7 @@ import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
-import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
+import { aplicarGlobal, imgSrc, resolver, variables, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
 import { gruposVisibles, leerEspacio, verComo } from './db.js';
 import { iniciarAvisos } from './avisos.js';
@@ -170,7 +170,7 @@ function pintarCabecera() {
 }
 // Marca blanca: la app lleva el nombre, el logo y la estética de la oficina activa.
 // Los miembros de banda ven la de la oficina que lleva su banda (no la de la banda).
-const TITULO_BASE = document.title;
+const TITULO_BASE = window.__spTitulo || document.title;
 function identidadActiva() {
   if (enVistaLector()) {
     const g = gruposVisibles()[0];
@@ -190,6 +190,19 @@ function aplicarMarcaActiva(id = identidadActiva()) {
   }
   if (document.title !== id.nombre) document.title = id.nombre;
   aplicarIconoPestana(src);
+  guardarIntro(id, src);
+}
+// Lo que necesita la animación de entrada de la próxima vez (js/inicio.js la pinta antes de cargar nada).
+// No se guarda en dispositivos compartidos ni mientras el administrador «ve como» otra persona.
+function guardarIntro(id, src) {
+  if (state.como) return;
+  if (id.nombre === APP_NAME) return; // aún cargando o sin oficina: se deja la última
+  if (dispositivoCompartido()) { if (localStorage.getItem('mt.introMarca') !== null) localStorage.removeItem('mt.introMarca'); return; }
+  const r = resolver(id.marca);
+  const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
+  const v = { nombre: id.nombre, logo: src, cab: r.cab, acento: r.acento, tinta: variables(id.marca)['--sobre-cab'], sub: bandas.length === 1 ? bandas[0] : '' };
+  const antes = store.get('introMarca', null);
+  if (JSON.stringify(antes) !== JSON.stringify(v)) store.set('introMarca', v);
 }
 // Icono de la pestaña (y el de «Añadir a pantalla de inicio» en iPhone): el logo de la oficina si lo tiene
 function aplicarIconoPestana(src) {
