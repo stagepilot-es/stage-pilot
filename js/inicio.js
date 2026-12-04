@@ -30,6 +30,27 @@
   window.__spTitulo = document.title;
   // Marca blanca: quien ya entró alguna vez ve la animación con el logo y los colores de su oficina
   // (lo guarda la app al entrar en «mt.introMarca»; al cerrar sesión se borra y vuelve la de Stage Pilot)
+  // Si el color de la oficina casi no se ve sobre el fondo, se aclara (u oscurece) hasta que se distinga
+  function rgb(c) { c = c.replace('#', ''); if (c.length < 6) c = c.replace(/./g, function (x) { return x + x; }); return [0, 2, 4].map(function (i) { return parseInt(c.substr(i, 2), 16); }); }
+  function lum(v) { var a = v.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; }
+  // Mismo tono y saturación; solo cambia la luz (más clara sobre fondo oscuro, más oscura sobre fondo claro)
+  function hsl2rgb(hh, s, l) {
+    var k = function (n) { return (n + hh / 30) % 12; }, a = s * Math.min(l, 1 - l);
+    return [0, 8, 4].map(function (n) { return Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))); });
+  }
+  function visible(ac, fondo) {
+    var f = rgb(fondo), a = rgb(ac), lf = lum(f), claro = lf > 0.4;
+    var r0 = a[0] / 255, g0 = a[1] / 255, b0 = a[2] / 255, mx = Math.max(r0, g0, b0), mn = Math.min(r0, g0, b0), d = mx - mn;
+    var l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, hh = 0;
+    if (d) hh = mx === r0 ? 60 * (((g0 - b0) / d) % 6) : mx === g0 ? 60 * ((b0 - r0) / d + 2) : 60 * ((r0 - g0) / d + 4);
+    if (hh < 0) hh += 360;
+    for (var i = 0; i <= 40; i++) {
+      var v = hsl2rgb(hh, Math.min(s, 0.85), Math.max(0, Math.min(1, l + (claro ? -1 : 1) * i * 0.02)));
+      var lv = lum(v);
+      if ((Math.max(lv, lf) + 0.05) / (Math.min(lv, lf) + 0.05) >= 3) return 'rgb(' + v.join(',') + ')';
+    }
+    return claro ? '#000000' : '#ffffff';
+  }
   function introOficina(intro) {
     var m = null;
     try { m = JSON.parse(localStorage.getItem('mt.introMarca') || 'null'); } catch (e) { /* */ }
@@ -41,7 +62,7 @@
     var caja = mk('div', 'intro-logo' + (logo ? '' : ' sin-img'));
     if (logo) { var img = document.createElement('img'); img.src = logo; img.alt = ''; caja.appendChild(img); }
     else caja.textContent = m.nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p[0]; }).join('').toUpperCase() || '★';
-    var acento = color(m.acento, '#F4C430');
+    var acento = visible(color(m.acento, '#F4C430'), color(m.cab, '#24282D'));
     caja.style.setProperty('--intro-acento', acento);
     c.appendChild(caja);
     c.appendChild(mk('div', 'intro-marca', m.nombre.slice(0, 60)));

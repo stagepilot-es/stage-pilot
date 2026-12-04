@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.34.1 — 04/12/2026 — La línea y el aro de la animación se ven siempre
+- Si el color de la oficina casi no se distingue sobre el fondo de la animación (por ejemplo, granate oscuro sobre gris oscuro), la línea bajo el nombre y el aro del logo se aclaran manteniendo el mismo tono, hasta que se vean bien.
+
 ## v3.34.0 — 04/12/2026 — Animación de entrada con el logo de la oficina
 - La **primera vez** que alguien entra (para registrarse) sale la animación de Stage Pilot, como siempre.
 - A partir de ahí, **cada vez que abre la app** ve una animación con el **logo, el nombre y los colores de su oficina** (los miembros de banda, además, con el nombre de su banda debajo). Si la oficina no tiene logo, salen sus iniciales.
