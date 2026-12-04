@@ -2,7 +2,7 @@
 
 App privada (PWA) de producción de eventos para oficinas de management y sus bandas: hojas de ruta,
 preproducción, riders con stage plot, viajes, lugares, vehículos y material, notificaciones.
-Dueño: **Guille**. Administrador de la app: **stagepilot.produccion@gmail.com** (desde v3.29; antes martinezmartinguillermo@gmail.com). En Google Cloud/Firebase ambos son propietarios (el personal, de respaldo). GitHub sigue en la cuenta personal `martinezmartinguillermo-cmyk` (también tiene `palmadapp`, así que no se renombra la cuenta). Habla con él en **español**, sin tecnicismos.
+Dueño: **Guille**. Administrador de la app: **stagepilot.produccion@gmail.com** (desde v3.29; antes martinezmartinguillermo@gmail.com). En Google Cloud/Firebase ambos son propietarios (el personal, de respaldo). GitHub: los repositorios `stage-pilot` y `stagepilot-web` están en la **organización `stagepilot-es`** (desde el 4/12/2026; la dueña es la cuenta personal `martinezmartinguillermo-cmyk`, que también tiene `palmadapp` y **no se toca**). En la cuenta personal queda un repositorio `stage-pilot` nuevo que solo reenvía la dirección antigua `martinezmartinguillermo-cmyk.github.io/stage-pilot/…` a app.stagepilot.es.
 
 ## Reglas de trabajo (las pidió Guille)
 - Todo debe funcionar en **Windows, Mac, Android, iPhone e iPad** (móvil en vertical *y en horizontal*, tablet, escritorio).
@@ -62,7 +62,7 @@ node --check js/archivo.js     # comprobar sintaxis antes de probar
 2. `scripts/test.sh` en verde.
 3. Entrada en `CAMBIOS.md` (arriba, en español llano, con viñetas), y lo que toque en README y PROMPT_MT.
 4. `git -c user.name="Guille" -c user.email="martinezmartinguillermo-cmyk@users.noreply.github.com" commit` y `git push` a `main`.
-5. Si cambiaron las reglas: consola de Firebase → Firestore → Reglas. Se pega el contenido de `https://raw.githubusercontent.com/martinezmartinguillermo-cmyk/stage-pilot/<commit>/firestore.rules` en el editor (CodeMirror 6: `document.querySelector('.cm-content').cmView.view.dispatch(...)`), se pulsa **Publicar** y se comprueba tras recargar.
+5. Si cambiaron las reglas: consola de Firebase → Firestore → Reglas. Se pega el contenido de `https://raw.githubusercontent.com/stagepilot-es/stage-pilot/<commit>/firestore.rules` en el editor (CodeMirror 6: `document.querySelector('.cm-content').cmView.view.dispatch(...)`), se pulsa **Publicar** y se comprueba tras recargar.
 6. Vuelve a publicar la demo (artefacto «Stage Pilot (demo)», slug `372135b1-5947-4c77-b92e-f52143fb27a9`) con los archivos cambiados de `.demo/`.
 
 ## Convenciones
