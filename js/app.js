@@ -20,8 +20,10 @@ import { avisoPrivacidad } from './views/ajustes.js';
 import { modal, store, avisarTrasGuardar } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
+import { bandasMerch } from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
+import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
@@ -59,6 +61,8 @@ const RUTAS = [
   { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)\/merch$/, v: (p, m, main) => Merch.lista(m[1], main), nav: 'grupos' },
+  { re: /^\/grupo\/([^/]+)\/merch-pedido\/nuevo$/, v: (p, m, main) => Merch.editarPedido(m[1], null, main), nav: 'mas' },
+  { re: /^\/grupo\/([^/]+)\/merch-pedido\/([^/]+)$/, v: (p, m, main) => Merch.editarPedido(m[1], m[2], main), nav: 'mas' },
   { re: /^\/grupo\/([^/]+)\/merch\/nuevo$/, v: (p, m, main) => Merch.editar(m[1], null, main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)\/merch\/([^/]+)$/, v: (p, m, main) => Merch.editar(m[1], m[2], main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
@@ -73,6 +77,8 @@ const RUTAS = [
   { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
   { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
+  { re: /^\/presskit\/([A-Za-z0-9_-]{24,64})$/, v: (p, m, main) => Presskit.editar(m[1], main), nav: 'mas' },
+  { re: /^\/merch$/, v: (p, m, main) => Merch.portada(p, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/(vehiculos|material)$/, v: (p, m, main) => Recursos.lista({ ...p, t: m[1] }, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/recurso\/(vehiculos|material)\/nuevo$/, v: (p, m) => Recursos.editar(m[1], null), nav: 'mas', permiso: veRecursos },
   { re: /^\/recurso\/(vehiculos|material)\/([^/]+)\/editar$/, v: (p, m) => Recursos.editar(m[1], m[2]), nav: 'mas', permiso: veRecursos },
@@ -89,7 +95,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias)$|^\/rider\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$|-pedido)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias)$|^\/rider\/|^\/presskit\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -200,6 +206,7 @@ function vistaMas(_, __, main) {
     puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],
     veRecursos() && ['camion', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
+    veRecursos() && bandasMerch().length && ['material', '/merch', 'Merchandising', 'Productos, stock por talla, ventas en cada concierto y pedidos al proveedor'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],

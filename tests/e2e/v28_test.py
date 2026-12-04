@@ -30,7 +30,7 @@ async def main():
         av = await pg.inner_text('.avisos-rec')
         ok('ITV vence en' in av and 'Seguro caducad' in av, 'Avisa de ITV próxima y seguro caducado')
         await pg.screenshot(path='v28_01_vehiculos.png', full_page=True)
-        await pg.click('.r-intro a'); await pg.wait_for_timeout(300)
+        await pg.click('.pestanas-rec a[href="#/material"]'); await pg.wait_for_timeout(300)
         ok(await pg.locator('.tarjeta.rec').count() == 7, 'Pestaña Material con 7 fichas')
         ok('Valor del inventario' in await pg.inner_text('#vista'), 'Muestra el valor del inventario')
         await pg.fill('#r-texto', 'shure'); await pg.wait_for_timeout(600)

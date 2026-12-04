@@ -32,6 +32,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Stage plot a medida** (color del escenario, número de leyenda propio, etiquetas que giran), **orden de los apartados del rider** e **impresión sin la dirección ni la fecha del navegador**.
 - **Oficina protagonista**: cabecera con su logo y nombre, portada y cabecera grande en Bandas y Hojas. **Ticks marcables a mano** en todos los bloques.
 - **Stage plot como plano técnico** (cotas, orientación desde el público, escala, leyenda) y **medidas recomendadas** en cada subida de archivo.
+- **Presskit** de la oficina y de cada banda (bio, fotos, archivos, enlaces) con enlace público para el promotor y «Descargar todo» en ZIP. **Merchandising en pestaña propia** (junto a Vehículos y Material) con **pedidos al proveedor** y permisos de merch por persona (v3.31).
 - **Ventas de merch por concierto**: se apuntan en cada hoja de ruta y se descuentan del stock (se pueden corregir).
 - **Rooming de la banda** (se copia al hotel de cada hoja de ruta) y **merchandising** por banda: productos, foto, precio, stock por talla, aviso de stock bajo, valor del stock y CSV. El coste y el margen solo los ven la oficina y los editores.
 - **DNI de los miembros** (número, caducidad y foto de las dos caras): solo lo ven la oficina y quien edita la banda.

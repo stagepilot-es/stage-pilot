@@ -611,3 +611,47 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .buzon-cab { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .buzon-cab a { overflow-wrap: anywhere; }
 .buzon-txt { white-space: pre-wrap; margin: 8px 0; overflow-wrap: anywhere; }
+
+/* Pestañas de Vehículos · Material · Merchandising (v3.31) */
+.pestanas-rec { overflow-x: auto; scrollbar-width: none; }
+.pestanas-rec a { padding: 10px 14px; font-weight: 600; color: var(--txt-2); text-decoration: none; white-space: nowrap;
+  border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: var(--radio-s) var(--radio-s) 0 0; }
+.pestanas-rec a.activa { color: var(--txt); border-bottom-color: var(--acento); }
+.pestanas-rec a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.merch-pedidos .ped-fila { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.merch-pedidos li + li { border-top: 1px solid var(--borde); }
+.merch-pedidos li { padding: 10px 0; }
+.sub-titulo { font-size: 1.15rem; margin: 0; }
+#m-bandas { margin-bottom: 8px; }
+#m-bandas a.chip-btn { text-decoration: none; }
+
+/* Presskit (v3.31): bloque en la app y página pública */
+.pk-tira { display: flex; gap: 6px; overflow-x: auto; margin: 8px 0; }
+.pk-tira img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; flex: none; border: 1px solid var(--borde); }
+.pk-enlace { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.pk-enlace input { flex: 1 1 160px; min-width: 0; }
+.pk-enlace input[data-e="url"] { flex: 2 1 220px; }
+.pk-lista { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 6px; }
+.pk-arch { display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--card); }
+.pk-arch img { width: 52px; height: 52px; object-fit: cover; border-radius: 4px; flex: none; }
+.pk-arch-txt { flex: 1; min-width: 0; display: grid; }
+.pk-arch-txt input { width: 100%; min-width: 0; }
+.pk-ext { width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 4px; background: var(--card-2); font-weight: 700; font-size: .75rem; color: var(--txt-2); }
+.pk { max-width: 920px; }
+.pk-cab { display: flex; align-items: center; gap: 14px; padding: 12px 0 16px; border-bottom: 3px solid var(--pm-acento, var(--acento)); }
+.pk-cab h1 { margin: 2px 0; font-size: clamp(1.6rem, 5vw, 2.4rem); overflow-wrap: anywhere; }
+.pk-cab .pm-logo { width: 72px; height: 72px; }
+.pk-sub { margin: 0; color: var(--muted); }
+.pk-todo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0 4px; }
+.pk-bloque { margin: 22px 0; }
+.pk-bloque h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.pk-bio { white-space: pre-line; line-height: 1.6; max-width: 70ch; }
+.pk-galeria { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+.pk-galeria small { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.pk-foto { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; background: var(--card-2); cursor: pointer; }
+.pk-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pk-foto:focus-visible { outline: 3px solid var(--pm-acento, var(--acento)); outline-offset: 2px; }
+.pk-docs, .pk-enlaces { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pk-docs li { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--borde); border-radius: 8px; background: var(--card); }
+.pk-doc-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; display: grid; }
+.pk-enlaces a { font-weight: 600; overflow-wrap: anywhere; }

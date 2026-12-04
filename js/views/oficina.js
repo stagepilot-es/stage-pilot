@@ -8,6 +8,7 @@ import { editorMarca, activarEditor } from '../marca.js';
 import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
 import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
 import { bloqueMigrar, montarMigrar } from '../migrar.js';
+import { bloquePresskit, montarPresskit } from '../presskit.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
@@ -88,6 +89,7 @@ export function vista(_, __, main) {
         <button class="btn primary sm" type="button" id="b-guardar">${ico('guardar')} Guardar</button>` : ''}
       </section>
     </div>
+    ${bloquePresskit({ oid: of.id, gid: '' })}
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética', colores: true })}
@@ -144,6 +146,7 @@ export function vista(_, __, main) {
   };
   montarPerfiles();
   montarMigrar();
+  montarPresskit($('#presskit-oficina'));
   $('#staff')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
     const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;

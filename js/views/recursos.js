@@ -5,7 +5,7 @@
 // (el mismo vehículo o material en dos sitios el mismo día) y la furgoneta alimenta la calculadora de viajes.
 import { h, setHTML, $, $$, toast, confirmar, ir, normaliza, store, compartirArchivo, fmtFecha, fmtEuro, todayISO, debounce } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, editaOf, editaBanda, permisoBanda, veOficina, oficinaActiva, guardarRecurso, borrarRecurso } from '../db.js';
+import { state, enVistaLector, editaOf, editaBanda, permisoBanda, veOficina, veMerch, oficinaActiva, guardarRecurso, borrarRecurso } from '../db.js';
 import { campo } from '../form.js';
 
 // ---------- Catálogos ----------
@@ -29,6 +29,12 @@ const filtros = store.get('filtrosRec', { t: 'vehiculos', cat: '', texto: '', de
 const porNombre = (a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es');
 export const bandasVista = (oid = state.vista) => Object.values(state.grupos)
   .filter((g) => (!oid || oid === '__lector' ? !!state.rolBanda[g.id] : g.oficinaId === oid)).sort(porNombre);
+// Pestañas comunes de Vehículos, Material y Merchandising (merch solo si alguna banda deja verlo)
+export const bandasMerch = () => bandasVista().filter((g) => veMerch(g.oficinaId, g.id));
+export function pestanasRecursos(activa) {
+  const t = [['vehiculos', 'Vehículos'], ['material', 'Material'], bandasMerch().length && ['merch', 'Merchandising']].filter(Boolean);
+  return h`<nav class="pestanas pestanas-rec" aria-label="Vehículos, material y merchandising">${t.map(([k, txt]) => h`<a href="#/${k}" class="${k === activa ? 'activa' : ''}" ${k === activa ? h`aria-current="page"` : ''}>${txt}</a>`)}</nav>`;
+}
 const deBandas = (tipo, oid) => bandasVista(oid).flatMap((g) => state.recBanda?.[tipo]?.[g.id] || []);
 // Todo lo que se ve de una oficina: lo suyo y lo exclusivo de sus bandas (en la vista de banda, solo lo de las bandas)
 export const recursosDe = (oid, tipo) => (!oid || oid === '__lector' ? deBandas(tipo, oid) : [...(state[tipo]?.[oid] || []), ...deBandas(tipo, oid)]);
@@ -94,9 +100,10 @@ export function lista(params = {}, __, main) {
   setHTML(main, h`<div class="pagina">
     <div class="titulo-fila"><h1 class="titulo">${T.titulo}</h1>
       ${puede() ? h`<a class="btn primary" href="#/recurso/${filtros.t}/nuevo">${ico('mas1')}<span>Nuevo ${T.uno}</span></a>` : ''}</div>
+    ${pestanasRecursos(filtros.t)}
     <p class="muted mini r-intro">${filtros.t === 'vehiculos' ? 'Furgonetas, coches, camiones y remolques.' : 'Inventario de sonido, luces, backline y demás equipo.'}
       ${enVistaLector() ? 'Aquí ves lo de uso exclusivo de tus bandas.' : 'Lo de la oficina lo usan todas sus bandas; lo marcado «Solo …» es exclusivo de esa banda y solo lo ven ella y la oficina.'}
-      <a href="#/${otro}">Ir a ${TIPOS[otro].titulo.toLowerCase()} (${recursosDe(oid, otro).length})</a></p>
+</p>
     ${bandas.length ? h`<div class="chips" id="r-de" aria-label="De quién es"><button type="button" class="chip-btn ${!filtros.de ? 'on' : ''}" data-de="">Todo (${delAmbito.length})</button>
       ${enVistaLector() ? '' : h`<button type="button" class="chip-btn ${filtros.de === 'of' ? 'on' : ''}" data-de="of">Oficina (${delAmbito.filter((f) => !f.grupoId).length})</button>`}
       ${bandas.map((g) => h`<button type="button" class="chip-btn ${filtros.de === g.id ? 'on' : ''}" data-de="${g.id}">${g.nombre} (${delAmbito.filter((f) => f.grupoId === g.id).length})</button>`)}</div>` : ''}

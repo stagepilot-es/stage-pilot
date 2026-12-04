@@ -43,9 +43,14 @@ service cloud.firestore {
       return editaOf(oid) || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get(p, miembro(oid, gid).get('rol', 'lector') == 'editor'));
     }
     function editaBanda(oid, gid)  { return permisoBanda(oid, gid, 'banda'); }
+    // Merchandising: lo gestiona la oficina y quien tenga «merch»; lo ve además quien tenga «merchVer»
+    function gestionaMerch(oid, gid) { return permisoBanda(oid, gid, 'merch'); }
+    // «merchVer» vale sí si no está guardado (la banda ve su merch salvo que la oficina se lo quite a alguien)
+    function veMerch(oid, gid)       { return veOficina(oid) || permisoBanda(oid, gid, 'merch')
+      || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get('merchVer', true) == true); }
     function veEconomia(oid, gid)  { return veOficina(oid) || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get('economia', true) == true); }
     function permisosValidos() {
-      return !('permisos' in nuevo()) || (nuevo().permisos is map && nuevo().permisos.keys().hasOnly(['hojas', 'banda', 'riders', 'economia'])
+      return !('permisos' in nuevo()) || (nuevo().permisos is map && nuevo().permisos.keys().hasOnly(['hojas', 'banda', 'riders', 'economia', 'merch', 'merchVer'])
         && nuevo().permisos.values().hasOnly([true, false]));
     }
 
@@ -146,6 +151,33 @@ service cloud.firestore {
             && nuevo().respuesta.get('nombre', '') is string && nuevo().respuesta.get('nombre', '').size() <= 120
             && nuevo().respuesta.get('comentario', '') is string && nuevo().respuesta.get('comentario', '').size() <= 1000);
       allow delete: if editaOf(resource.data.oficinaId);
+    }
+
+    // Presskit de la oficina (grupoId == '') o de una banda: el id (aleatorio, ≥ 24 caracteres) es la llave del enlace público.
+    // Sin sesión solo se lee ESE presskit y sus archivos mientras el enlace esté activo. Lo cambia la oficina
+    // y, el de la banda, quien edita la ficha de la banda.
+    function puedePK(d) { return d.grupoId == '' ? editaOf(d.oficinaId) : editaBanda(d.oficinaId, d.grupoId); }
+    function vePK(d)    { return veOficina(d.oficinaId) || (d.grupoId != '' && enBanda(d.oficinaId, d.grupoId)); }
+    function presskitOk() {
+      return nuevo().oficinaId is string && nuevo().grupoId is string && nuevo().titulo is string && nuevo().titulo.size() <= 200
+        && nuevo().get('bio', '') is string && nuevo().get('bio', '').size() <= 8000 && nuevo().publico is bool
+        && nuevo().archivos is list && nuevo().archivos.size() <= 60 && nuevo().get('enlaces', []) is list && nuevo().get('enlaces', []).size() <= 20
+        && imagenOk('logo', 200000);
+    }
+    match /presskits/{t} {
+      allow get: if resource.data.publico == true || vePK(resource.data);
+      allow list: if vePK(resource.data);
+      allow create: if t.size() >= 24 && puedePK(nuevo()) && firmado() && presskitOk();
+      allow update: if puedePK(resource.data) && firmado() && presskitOk()
+        && nuevo().oficinaId == resource.data.oficinaId && nuevo().grupoId == resource.data.grupoId;
+      allow delete: if puedePK(resource.data);
+      match /trozos/{id} {
+        allow get: if get(/databases/$(database)/documents/presskits/$(t)).data.publico == true
+          || vePK(get(/databases/$(database)/documents/presskits/$(t)).data);
+        allow create, update: if puedePK(get(/databases/$(database)/documents/presskits/$(t)).data) && firmado()
+          && nuevo().d is string && nuevo().d.size() <= 800000;
+        allow delete: if puedePK(get(/databases/$(database)/documents/presskits/$(t)).data);
+      }
     }
 
     match /solicitudes/{mail} {
@@ -259,19 +291,29 @@ service cloud.firestore {
           allow delete: if editaOf(oid) || (dentro() && correo() == mail);
         }
 
-        // ---------- Merchandising de la banda: lo ve la banda; lo cambia quien edita la banda. El coste, solo oficina y editores ----------
+        // ---------- Merchandising de la banda: lo ve quien tiene permiso de verlo; lo cambia quien lo gestiona.
+        //            El coste, el proveedor y los pedidos solo la oficina y quien lo gestiona ----------
         match /merch/{mid} {
-          allow read: if veOficina(oid) || enBanda(oid, gid);
-          allow create, update: if editaBanda(oid, gid) && firmado()
+          allow read: if veMerch(oid, gid);
+          allow create, update: if gestionaMerch(oid, gid) && firmado()
             && nuevo().keys().hasOnly(['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'])
             && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
             && (!('variantes' in nuevo()) || (nuevo().variantes is list && nuevo().variantes.size() <= 40))
             && imagenOk('foto', 250000);
-          allow delete: if editaBanda(oid, gid);
+          allow delete: if gestionaMerch(oid, gid);
           match /privado/{doc} {
-            allow read: if veOficina(oid) || editaBanda(oid, gid);
-            allow write: if editaBanda(oid, gid) && doc == 'coste';
+            allow read: if veOficina(oid) || gestionaMerch(oid, gid);
+            allow write: if gestionaMerch(oid, gid) && doc == 'coste';
           }
+        }
+        // Pedidos de merch al proveedor (al marcarlos recibidos suman al stock)
+        match /pedidosMerch/{pid} {
+          allow read: if veOficina(oid) || gestionaMerch(oid, gid);
+          allow create, update: if gestionaMerch(oid, gid) && firmado()
+            && nuevo().proveedor is string && nuevo().proveedor.size() <= 200
+            && nuevo().estado in ['pedido', 'recibido', 'cancelado']
+            && nuevo().lineas is list && nuevo().lineas.size() <= 200;
+          allow delete: if gestionaMerch(oid, gid);
         }
 
         // Vehículos y material de uso exclusivo de la banda: los ven sus miembros y la oficina
@@ -284,10 +326,10 @@ service cloud.firestore {
 
         // Ventas de merch por concierto (una ficha por hoja de ruta)
         match /ventasMerch/{eid} {
-          allow read: if veOficina(oid) || enBanda(oid, gid);
-          allow create, update: if editaBanda(oid, gid) && firmado()
+          allow read: if veMerch(oid, gid);
+          allow create, update: if gestionaMerch(oid, gid) && firmado()
             && nuevo().lineas is list && nuevo().lineas.size() <= 400 && nuevo().eventoId == eid;
-          allow delete: if editaBanda(oid, gid);
+          allow delete: if gestionaMerch(oid, gid);
         }
 
         // ---------- DNI de los miembros: solo la oficina (verlo) y quien edita la banda (verlo y cambiarlo) ----------

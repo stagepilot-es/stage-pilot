@@ -129,12 +129,17 @@ export const PERMISOS_BANDA = {
   hojas: 'Crear y editar hojas de ruta',
   banda: 'Editar la ficha de la banda (datos, logo, estética)',
   riders: 'Crear y editar riders y stage plots',
-  economia: 'Ver los datos económicos que comparte la oficina'
+  economia: 'Ver los datos económicos que comparte la oficina',
+  merch: 'Gestionar el merchandising (productos, stock, ventas y pedidos)',
+  merchVer: 'Ver el merchandising'
 };
-export function permisosPorRol(rol) { const ed = rol === 'editor'; return { hojas: ed, banda: ed, riders: ed, economia: true }; }
+export function permisosPorRol(rol) { const ed = rol === 'editor'; return { hojas: ed, banda: ed, riders: ed, economia: true, merch: ed, merchVer: true }; }
 export function permisosDe(m) { return { ...permisosPorRol(m?.rol || 'lector'), ...(m?.permisos || {}) }; }
 export const permisoBanda = (oid, gid, p) => editaOf(oid) || !!(state.permBanda[gid] && permisosDe(state.permBanda[gid])[p]);
 export const editaBanda = (oid, gid) => permisoBanda(oid, gid, 'banda');
+// Merchandising: lo gestiona la oficina y quien tenga el permiso «merch»; lo ve además quien tenga «merchVer»
+export const gestionaMerch = (oid, gid) => permisoBanda(oid, gid, 'merch');
+export const veMerch = (oid, gid) => veOficina(oid) || permisoBanda(oid, gid, 'merch') || (!!state.permBanda[gid] && permisosDe(state.permBanda[gid]).merchVer !== false);
 export const esStaffDe = veOficina;
 export const esStaff = () => state.esSuper || state.staffDe.length > 0;
 // Para eventos (oficinaId + grupoId) y para bandas (oficinaId + id)
@@ -572,6 +577,14 @@ async function borrarRefs(refs) {
     await escribir(b.commit());
   }
 }
+// Presskits de una banda (gid) o de toda la oficina (gid = null), con sus archivos en trozos
+async function borrarPresskits(oid, gid = null) {
+  const filtros = [F.where('oficinaId', '==', oid), ...(gid == null ? [] : [F.where('grupoId', '==', gid)])];
+  const s = await F.getDocs(F.query(F.collection(db, 'presskits'), ...filtros)).catch(() => ({ docs: [] }));
+  for (const d of s.docs) {
+    await borrarRefs([...(d.data().archivos || []).flatMap((a) => Array.from({ length: a.partes || 0 }, (_, i) => F.doc(db, 'presskits', d.id, 'trozos', `${a.id}-${i}`))), d.ref]).catch(() => {});
+  }
+}
 export async function borrarGrupo(g, { registro = true } = {}) {
   const oid = g.oficinaId, gid = g.id;
   // Se leen las hojas de la base de datos (no solo las cargadas) para no dejar nada huérfano
@@ -581,6 +594,7 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   const dnis = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'dni')).catch(() => ({ docs: [] }));
   const merch = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'merch')).catch(() => ({ docs: [] }));
   const ventasM = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'ventasMerch')).catch(() => ({ docs: [] }));
+  const pedidosM = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, 'pedidosMerch')).catch(() => ({ docs: [] }));
   const recs = [];
   for (const t of ['vehiculos', 'material']) recs.push(...(await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos', gid, t)).catch(() => ({ docs: [] }))).docs);
   await borrarRefs([
@@ -589,12 +603,14 @@ export async function borrarGrupo(g, { registro = true } = {}) {
     ...evs.docs.flatMap((d) => [refFinanzas(oid, gid, d.id), refCompartido(oid, gid, d.id), F.doc(db, 'oficinas', oid, 'grupos', gid, 'eventos', d.id, 'privado', 'produccion'), d.ref]),
     ...lectores.docs.map((d) => d.ref),
     ...ventasM.docs.map((d) => d.ref),
+    ...pedidosM.docs.map((d) => d.ref),
     ...recs.map((d) => d.ref),
     ...merch.docs.flatMap((d) => [F.doc(db, 'oficinas', oid, 'grupos', gid, 'merch', d.id, 'privado', 'coste'), d.ref]),
     ...dnis.docs.flatMap((d) => ['anverso', 'reverso'].map((l) => F.doc(db, 'oficinas', oid, 'grupos', gid, 'dni', d.id, 'caras', l)).concat(d.ref)),
     F.doc(db, 'oficinas', oid, 'grupos', gid, 'privado', 'invitacion'),
     refGrupo(oid, gid)
   ]);
+  await borrarPresskits(oid, gid);
   if (registro) registrar(oid, 'borrar-banda', `Banda borrada: ${g.nombre || gid} (${evs.docs.length} hojas)`);
 }
 
@@ -806,6 +822,7 @@ export async function borrarOficina(oid, alAvanzar) {
   const gs = await F.getDocs(F.collection(db, 'oficinas', oid, 'grupos'));
   let k = 0;
   for (const d of gs.docs) { await borrarGrupo({ id: d.id, oficinaId: oid, nombre: d.data().nombre }, { registro: false }); alAvanzar && alAvanzar(++k, gs.size); }
+  await borrarPresskits(oid);
   const staff = await F.getDocs(F.collection(db, 'oficinas', oid, 'staff'));
   const refs = staff.docs.flatMap((d) => [d.ref, F.doc(db, 'staffIdx', `${d.id}__${oid}`)]);
   for (const sub of ['directorio', 'vehiculos', 'material', 'rutas', 'ajustes', 'registro']) {

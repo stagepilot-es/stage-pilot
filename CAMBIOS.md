@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.31.0 — 04/12/2026 — Presskit para el promotor y pestaña de merchandising
+- **Presskit** de la oficina (en *Mi oficina*) y de cada banda (en su ficha): título, subtítulo, biografía, contacto, enlaces (web, Spotify, YouTube…), **fotos y archivos** (fotos de prensa, logos, rider, dossier en PDF; hasta 15 MB por archivo y 150 MB por presskit, sin perder calidad).
+- **Enlace para el promotor**: abre una página con todo, sin cuenta, y puede bajar cada archivo o **«Descargar todo»** en un ZIP. Botón **«Mandar al promotor»** (correo con el enlace) y «Copiar enlace». Se puede **desactivar** o cambiar por un **enlace nuevo** en cualquier momento.
+- Lo prepara la oficina; el de la banda también quien puede editar la ficha de la banda. La banda lo ve.
+- **Merchandising en su propia pestaña**, junto a Vehículos y Material (también en el menú *Más*), con selector de banda.
+- **Pedidos al proveedor**: proveedor, fechas, qué se pide (producto, talla, cantidad, coste). Al marcarlo **«Recibido» se suma solo al stock**; si se deshace, se resta.
+- **Permisos de merch por persona** (ficha de la banda → Miembros): «Gestionar el merchandising» (productos, stock, ventas y pedidos) y «Ver el merchandising». De serie la banda lo ve y lo gestionan los editores, como hasta ahora; la oficina puede dar o quitar cada permiso. El coste y los pedidos solo los ven la oficina y quien lo gestiona.
+- **Reglas de Firestore actualizadas** (presskits, pedidos de merch y permisos nuevos).
+
 ## 02/12/2026 — Acceso de prueba para invitados
 - Dos enlaces personales para probar la app como editor en stagepilot.es/prueba/, hasta el 9 de diciembre. Es la demo: lo que hagan solo se guarda en su dispositivo y no llega a la app real. Al caducar se borra y no se puede volver a entrar.
 
