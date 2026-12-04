@@ -5,7 +5,9 @@ import { ico } from './iconos.js';
 import { svgPlot } from './views/stageplot.js';
 
 export const FAMILIAS = { sonido: 'Sonido', luces: 'Luces', video: 'Vídeo', hospitality: 'Hospitality', general: 'General' };
-export const ICONO_FAMILIA = { sonido: '🔊', luces: '💡', video: '🎬', hospitality: '🍽', general: '📋' };
+// Tipos de letra del rider (v3.36): todos existen, o tienen uno equivalente, en Windows, Mac, Android, iPhone e iPad
+export const LETRAS = { app: 'Fira Sans (la de la app)', neutra: 'Neutra (Helvetica / Arial)', clasica: 'Clásica, con remates (Georgia)', legible: 'Muy legible (Verdana)', estrecha: 'Estrecha (cabe más por línea)' };
+export const letraRider = (r) => (LETRAS[r?.letra] ? r.letra : 'app');
 
 // [título, ayuda, familia]
 export const SECCIONES_BASE = [
@@ -55,7 +57,7 @@ export function cuerpoRider(r, g, opc = {}) {
   const vacio = !r.intro && !tiempos.length && !t.notas && !(r.secciones || []).some((x) => x.texto) && !r.canales?.length && !r.plot?.items?.length && !r.adjuntos?.length && !r.miembros?.length && !r.contactos?.length;
   const secs = Object.fromEntries((r.secciones || []).map((x) => ['sec:' + x.id, x]));
   const adjHtml = (lista) => h`${lista.map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>
-      ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>📎 ${a.nombre} <span class="muted">(${Math.round((a.bytes || 0) / 1024)} KB)</span></p>`}
+      ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>${a.nombre} <span class="muted">(${Math.round((a.bytes || 0) / 1024)} KB)</span></p>`}
       <p class="no-print"><button type="button" class="btn sm" data-adj-abrir="${a.id}">${/^image\//.test(a.mime) ? 'Ver a tamaño completo' : 'Abrir PDF'}</button></p></section>`)}`;
   const apartados = {
     tiempos: tiempos.length || t.notas ? h`<section class="caja"><h2>Montaje, prueba y show</h2><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</section>` : '',
@@ -70,10 +72,13 @@ export function cuerpoRider(r, g, opc = {}) {
   const orden = ordenRider(r);
   const familias = Object.keys(FAMILIAS).map((fam) => {
     const partes = orden.map((k) => (k === 'adjuntos' ? adjHtml((r.adjuntos || []).filter((a) => familiaAdjunto(a) === fam)) : famDe(k) === fam ? apartados[k] || '' : '')).filter((p) => String(p).trim());
-    return partes.length ? h`<section class="caja r-familia" data-fam="${fam}"><h2 class="r-fam-tit"><span aria-hidden="true">${ICONO_FAMILIA[fam]}</span> ${FAMILIAS[fam]}</h2><div class="r-fam-cuerpo">${partes}</div></section>` : '';
+    if (!partes.length) return '';
+    // Al imprimir, el título de la familia va pegado a su primer bloque: nunca se queda solo al final de una página
+    const [primera, ...resto] = partes;
+    return h`<section class="caja r-familia" data-fam="${fam}"><h2 class="r-fam-tit">${FAMILIAS[fam]}</h2><div class="r-fam-cuerpo"><div class="r-fam-ini"><h3 class="r-fam-tit-print">${FAMILIAS[fam]}</h3>${primera}</div>${resto}</div></section>`;
   });
-  return h`
+  return h`<div class="r-texto r-letra-${letraRider(r)}">
     ${vacio ? h`<p class="vacio">Este rider aún está vacío. Pulsa «Editar» para añadir secciones, canales, el stage plot o el plano de iluminación.</p>` : ''}
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
-    ${familias}`;
+    ${familias}</div>`;
 }

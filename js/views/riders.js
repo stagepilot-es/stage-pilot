@@ -7,7 +7,7 @@ import { state, interno, gruposVisibles, permisoBanda, registrar } from '../db.j
 import { estiloInline, imgSrc, SIMBOLO } from '../marca.js';
 import { lanzarImpresion, cabeceraOficinaPrint, estiloImpresion } from '../export.js';
 import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
-import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, ICONO_FAMILIA, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider } from '../rider-cuerpo.js';
+import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, letraRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider } from '../rider-cuerpo.js';
 export { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, ordenRider, cuerpoRider };
 import { montarCajaTecnico, publicarTecnico, borrarCopia } from '../rider-enlace.js';
 export { svgPlot };
@@ -218,10 +218,11 @@ export async function editar(_, m, main = $('#vista')) {
       <fieldset><legend>General</legend><div class="campos">
         <label class="campo full"><span>Nombre del rider *</span><input id="r-nombre" value="${r.nombre}" maxlength="200" required></label>
         <label class="campo"><span>Versión / temporada</span><input id="r-version" value="${r.version || ''}" placeholder="p. ej. 2026–2027"></label>
+        <label class="campo"><span>Tipo de letra</span><select id="r-letra">${Object.entries(LETRAS).map(([k, t]) => h`<option value="${k}" class="r-letra-${k}" ${letraRider(r) === k ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="campo full"><span>Introducción</span><textarea id="r-intro" rows="2" placeholder="Un saludo y agradecimiento al equipo local…">${r.intro || ''}</textarea></label>
       </div></fieldset>
       <p class="muted mini">El rider va por familias (sonido, luces, vídeo, hospitality y general) y dentro de cada una están sus apartados. Cambia el nombre de un apartado, pásalo a otra familia, quítalo o añade los tuyos. Los vacíos no se imprimen.</p>
-      ${Object.keys(FAMILIAS).map((fam) => h`<fieldset class="r-fam-ed" data-fam="${fam}" data-sin-tick><legend><span aria-hidden="true">${ICONO_FAMILIA[fam]}</span> ${FAMILIAS[fam]}</legend>
+      ${Object.keys(FAMILIAS).map((fam) => h`<fieldset class="r-fam-ed" data-fam="${fam}" data-sin-tick><legend>${FAMILIAS[fam]}</legend>
       ${fam === 'general' ? h`
       <fieldset><legend>Montaje, prueba y show</legend><div class="campos">
         ${[['descarga', 'Descarga (min)'], ['montaje', 'Montaje (min)'], ['prueba', 'Prueba de sonido (min)'], ['show', 'Show (min)'], ['desmontaje', 'Desmontaje (min)']].map(([k, l]) => h`<label class="campo"><span>${l}</span><input data-t="${k}" value="${t[k] || ''}" inputmode="numeric"></label>`)}
@@ -290,7 +291,7 @@ export async function editar(_, m, main = $('#vista')) {
     sincronizarOrden();
     const secs = secsDom(), tit = Object.fromEntries(secs.map((x) => ['sec:' + x.id, x.titulo])), fa = famsAdj();
     const deFam = (fam) => orden.filter((k) => (k === 'adjuntos' ? fa.has(fam) : famDe(k, secs) === fam));
-    setHTML($('#r-orden'), h`${Object.keys(FAMILIAS).map((fam) => { const ks = deFam(fam); return ks.length ? h`<h4>${ICONO_FAMILIA[fam]} ${FAMILIAS[fam]}</h4><ol class="r-orden-lista" data-fam="${fam}">${ks.map((k, i) => h`<li data-k="${k}"><span>${tit[k] || FIJOS_RIDER[k] || k}</span>
+    setHTML($('#r-orden'), h`${Object.keys(FAMILIAS).map((fam) => { const ks = deFam(fam); return ks.length ? h`<h4>${FAMILIAS[fam]}</h4><ol class="r-orden-lista" data-fam="${fam}">${ks.map((k, i) => h`<li data-k="${k}"><span>${tit[k] || FIJOS_RIDER[k] || k}</span>
       <button type="button" class="ico-btn" data-ord="-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" class="ico-btn" data-ord="1" aria-label="Bajar" ${i < ks.length - 1 ? '' : 'disabled'}>↓</button></li>`)}</ol>` : ''; })}`);
   };
   $('#r-orden').addEventListener('click', (e) => {
@@ -367,6 +368,7 @@ export async function editar(_, m, main = $('#vista')) {
     const leer = (row) => Object.fromEntries($$('[data-c]', row).map((i) => [i.dataset.c, i.value.trim().slice(0, 300)]));
     const datos = {
       nombre: nombre.slice(0, 200), version: $('#r-version').value.trim().slice(0, 60), intro: $('#r-intro').value.trim().slice(0, 3000),
+      letra: LETRAS[$('#r-letra').value] ? $('#r-letra').value : 'app',
       tiempos: Object.fromEntries($$('[data-t]', form).map((i) => [i.dataset.t, i.value.trim().slice(0, 1000)])),
       secciones: $$('.r-seccion', form).map((s) => ({ id: s.dataset.sec, titulo: $('[data-s="titulo"]', s).value.trim().slice(0, 120) || 'Apartado', familia: FAMILIAS[$('[data-s="familia"]', s).value] ? $('[data-s="familia"]', s).value : 'general', texto: $('[data-s="texto"]', s).value.trim().slice(0, 8000) })),
       canales: $$('#r-canales tr').map(leer).filter((c) => c.instrumento || c.micro).slice(0, 128),

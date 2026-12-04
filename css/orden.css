@@ -688,12 +688,24 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .mc-color .hex-txt { order: 0; }
 /* Rider por familias: sonido, luces, vídeo, hospitality y general (v3.35) */
 .rider-cuerpo, .tec-cuerpo { display: grid; gap: 14px; }
-.r-familia { padding: 0; overflow: hidden; }
-.r-familia > .r-fam-tit { margin: 0; padding: 10px 14px; font-size: 1.15rem; background: var(--asfalto, #24282D); color: var(--sobre-cab, #fff); border-bottom: 3px solid var(--cinta, #F4C430); }
+/* Familias del rider (v3.36): cabecera de borde a borde con el color de la oficina, sin iconos */
+.r-familia, .r-familia.plegado { padding: 0; overflow: hidden; border-color: color-mix(in srgb, var(--cinta, #F4C430) 40%, var(--borde)); }
+.r-familia > .r-fam-tit, .r-familia.plegado > .r-fam-tit { margin: 0; padding: 12px 16px; font-size: 1.08rem; font-weight: 600; letter-spacing: .01em; background: var(--cinta, #F4C430); color: var(--tinta, #111); border: 0; }
+.r-familia > .r-fam-tit::after { border-color: currentColor; opacity: .8; }
 .r-familia > .r-fam-cuerpo { display: grid; gap: 10px; padding: 12px; }
-.r-familia .r-fam-cuerpo > .caja { margin: 0; box-shadow: none; }
-.r-familia .r-fam-cuerpo > .caja > h2 { font-size: 1rem; }
+.r-familia .r-fam-cuerpo .caja { margin: 0; box-shadow: none; }
+.r-familia .r-fam-cuerpo .caja > h2 { font-size: 1rem; }
 .r-familia.plegado > .r-fam-cuerpo { display: none; }
+.r-fam-ini { display: contents; }
+.r-fam-tit-print { display: none; }
+/* Textos justificados y tipo de letra elegido para el rider */
+.r-texto .pre, .r-texto .rider-intro { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
+.r-letra-neutra { --r-letra: "Helvetica Neue", Helvetica, Arial, Roboto, sans-serif; }
+.r-letra-clasica { --r-letra: Georgia, "Times New Roman", "Noto Serif", serif; }
+.r-letra-legible { --r-letra: Verdana, Tahoma, "DejaVu Sans", sans-serif; }
+.r-letra-estrecha { --r-letra: "Arial Narrow", "Roboto Condensed", "Avenir Next Condensed", "Helvetica Neue", sans-serif; font-stretch: condensed; }
+.r-texto:not(.r-letra-app), .r-texto:not(.r-letra-app) :not(svg, svg *), #print .r-texto:not(.r-letra-app), #print .r-texto:not(.r-letra-app) :not(svg, svg *) { font-family: var(--r-letra); }
+#r-letra option { font-family: var(--r-letra, inherit); }
 .r-fam-ed > legend { font-size: 1.1rem; }
 .r-fam-ed { border-left: 4px solid var(--cinta, #F4C430); }
 .r-fam-ed .r-secciones { display: grid; gap: 10px; margin-bottom: 8px; }
@@ -704,8 +716,11 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .r-orden-lista li span { flex: 1; }
 @media print {
   #print .p-rider .caja.r-familia { border: 0; overflow: visible; padding: 0; margin: 0; break-inside: auto; }
-  #print .r-familia > .r-fam-tit { background: none; color: #000; border-bottom: 2px solid #000; padding: 4px 0; margin-top: 10px; font-size: 13pt; break-after: avoid; }
-  #print .r-familia > .r-fam-cuerpo { padding: 6px 0 0; gap: 0; }
+  .r-familia > .r-fam-tit { display: none !important; }
+  .r-familia > .r-fam-cuerpo { display: block !important; padding: 0; }
+  .r-fam-ini { display: block; break-inside: avoid; page-break-inside: avoid; }
+  .r-fam-tit-print { display: block; margin: 12px 0 6px; padding: 4px 0; font-size: 13pt; font-weight: 700; color: var(--pa, var(--cinta, #000)); border-bottom: 2px solid var(--pa, var(--cinta, #000)); break-after: avoid; page-break-after: avoid; }
+  .r-familia .r-fam-cuerpo .caja { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px; }
 }
 /* Página del técnico de la sala (rider.html, v3.35): como la app, solo lectura */
 .pagina-tecnico .tec-barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 16px; }

@@ -42,7 +42,16 @@ async def main():
         hosp = pg.locator('[data-fam-secs="hospitality"] .r-seccion').first
         await hosp.locator('[data-s="familia"]').select_option('general')
         ok(await pg.locator('[data-fam-secs="general"] .r-seccion').count() >= 1, 'Pasar un apartado a otra familia')
+        await pg.select_option('#r-letra', 'clasica')
         await pg.click('#f-rider [type=submit]'); await pg.wait_for_url(re.compile(r'#/rider/g_acoples/r1$')); await pg.wait_for_selector('.rider-cuerpo')
+        # v3.36: sin emoticonos, cabecera con el color de la oficina, texto justificado y tipo de letra elegido
+        tit = await pg.inner_text('.rider-cuerpo .r-familia[data-fam="sonido"] > .r-fam-tit')
+        ok(tit.strip() == 'Sonido', f'Cabecera de familia sin emoticonos ({tit!r})')
+        bg, cinta = await pg.evaluate("[getComputedStyle(document.querySelector('.rider-cuerpo .r-fam-tit')).backgroundColor, (() => { const d = document.createElement('i'); d.style.color = 'var(--cinta)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()]")
+        ok(bg == cinta, f'La cabecera usa el color de la oficina ({bg} = {cinta})')
+        ok(await pg.eval_on_selector('.rider-cuerpo .r-texto .pre', 'e => getComputedStyle(e).textAlign') == 'justify', 'Textos justificados')
+        ok('Georgia' in await pg.eval_on_selector('.rider-cuerpo .r-texto', 'e => getComputedStyle(e).fontFamily'), 'Se aplica el tipo de letra elegido')
+        ok(await pg.locator('.rider-cuerpo .r-familia .r-fam-ini > .r-fam-tit-print + .caja').count() >= 3, 'Al imprimir, el título de la familia va pegado a su primer bloque')
         ok('Pantallas' in await pg.inner_text('.rider-cuerpo .r-familia[data-fam="video"]'), 'El apartado nuevo sale en Vídeo')
         ok('Hospitality' in await pg.inner_text('.rider-cuerpo .r-familia[data-fam="general"]'), 'El apartado movido sale en General')
 
@@ -61,6 +70,7 @@ async def main():
         txt = await tp.inner_text('body')
         ok('Rider' in await tp.inner_text('#pm h1') and 'MT. Cultura y Música' in await tp.inner_text('#tec-cab'), 'El técnico lo abre sin cuenta, con el nombre de la oficina')
         ok(await tp.locator('.r-familia[data-fam="video"]').count() == 1, 'El técnico lo ve por familias')
+        ok(await tp.locator('.r-texto.r-letra-clasica').count() == 1, 'El técnico lo ve con el tipo de letra elegido')
         ok(await tp.locator('a[href*="editar"], [data-acc="borrar"], input, textarea').count() == 0, 'Solo lectura: nada que editar')
         for w, hgt in ((390, 844), (844, 390)):
             await tp.set_viewport_size({'width': w, 'height': hgt}); await tp.wait_for_timeout(150)

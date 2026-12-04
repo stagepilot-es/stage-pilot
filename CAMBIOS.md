@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.36.0 — 05/12/2026 — Rider: cabeceras con el color de la oficina, texto justificado y tipo de letra
+- **Cabeceras de familia** (Sonido, Luces, Vídeo, Hospitality, General): sin emoticonos, con el **color de la oficina** y de borde a borde. Ya no sale la barra negra en medio de la caja.
+- **Textos justificados** en el rider (al verlo, en la página del técnico y en el PDF).
+- **Tipo de letra del rider**: al editarlo, en *General*, se elige entre Fira Sans (la de la app), Neutra, Clásica (con remates), Muy legible y Estrecha. Se ve igual en la app, en el PDF y en el enlace del técnico.
+- **Impresión sin cortes**: ningún bloque se parte entre dos páginas, y el título de cada familia va siempre pegado a su primer bloque (antes la cabecera de Hospitality podía quedarse sola al final de una hoja).
+- Prueba `v66` ampliada.
+
 ## v3.35.0 — 05/12/2026 — Código de color, rider por familias y enlace para el técnico de la sala
 - **Código de color**: en *Mi oficina* (y en la imagen de cada banda), junto a cada color hay una casilla para **escribir o pegar el código** (`#401115`). La casilla y la muestra van a la par, y si el código está mal escrito se marca en rojo.
 - **Rider por familias**: los apartados del rider van agrupados en **Sonido** (sistema de audio, control, monitores, escenario, lista de canales y stage plot), **Luces**, **Vídeo** (nuevo), **Hospitality** y **General** (montaje, prueba y show, requisitos especiales, miembros y contactos). Igual al editar, al verlo y en el PDF.
