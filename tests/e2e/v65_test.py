@@ -65,6 +65,17 @@ async def main():
         await pg.wait_for_function("localStorage.getItem('mt.introMarca') === null")
         ok(True, 'En un dispositivo compartido no se guarda la marca para la animación')
 
+        # ---------- v3.34.2: «Quitar» la portada en Mi oficina no abre «Quitar de la oficina» ----------
+        await pg.evaluate("localStorage.removeItem('mt.dispositivoCompartido')")
+        await pg.evaluate(f"""async () => {{ const db = await import('./js/db.js'); await db.guardarOficina('o_mt', {{ portadaUrl: '{PX}' }}); }}""")
+        await pg.goto(APP + '#/oficina'); await pg.wait_for_selector('#em-of [data-quitar-img="portada"]')
+        await pg.click('#em-of [data-quitar-img="portada"]'); await pg.wait_for_timeout(300)
+        ok(await pg.locator('.modal-wrap:has-text("Quitar de la oficina")').count() == 0, 'Quitar la portada no abre la ventana de quitar personas')
+        ok('Sin portada' in await pg.inner_text('#em-of .portada-prev'), 'La vista previa queda sin portada')
+        await pg.click('#b-guardar-marca')
+        await pg.wait_for_timeout(800)
+        ok(await pg.evaluate("import('./js/db.js').then((db) => !db.state.oficinas.o_mt.portadaUrl)"), 'Al guardar, la oficina se queda sin portada')
+
         ok(not fallos, 'Sin errores de JavaScript' + (': ' + '; '.join(fallos) if fallos else ''))
         await b.close()
     print('TODO EN VERDE' if not errores else f'{len(errores)} FALLOS')

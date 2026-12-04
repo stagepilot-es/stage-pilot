@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.34.2 — 05/12/2026 — Arreglo: «Quitar» la portada o el logo de la oficina
+- En *Mi oficina*, al pulsar **«Quitar»** en la portada (o en el logo) salía por error la ventana «Quitar de la oficina», la que sirve para quitar a una persona del equipo, y la portada no se quitaba. Ya no sale: la imagen desaparece y se queda quitada al pulsar **«Guardar imagen y estética»**.
+- La prueba `v65` lo comprueba.
+
 ## v3.34.1 — 04/12/2026 — La línea y el aro de la animación se ven siempre
 - Si el color de la oficina casi no se distingue sobre el fondo de la animación (por ejemplo, granate oscuro sobre gris oscuro), la línea bajo el nombre y el aro del logo se aclaran manteniendo el mismo tono, hasta que se vean bien.
 

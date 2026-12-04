@@ -172,12 +172,12 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
       <div class="marca-img" data-tipo="logo"><span class="etq">Logo</span>
         <div class="marca-prev logo-prev">${imgSrc(logo) ? h`<img alt="Logo" src="${imgSrc(logo)}">` : h`<span class="muted mini">Sin logo</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir logo<input type="file" accept="image/*" data-subir="logo" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div>
+          <button class="btn sm ghost" type="button" data-quitar-img="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div>
         <p class="medidas">📐 ${MEDIDAS.logo.txt}</p></div>
       ${portada !== null ? h`<div class="marca-img" data-tipo="portada"><span class="etq">Imagen de portada</span>
         <div class="marca-prev portada-prev">${imgSrc(portada) ? h`<img alt="Portada" src="${imgSrc(portada)}">` : h`<span class="muted mini">Sin portada</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir portada<input type="file" accept="image/*" data-subir="portada" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
+          <button class="btn sm ghost" type="button" data-quitar-img="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
         <p class="medidas">📐 ${MEDIDAS.portada.txt}</p></div>` : ''}
     </div>
     <span class="etq">Estética</span>
@@ -224,7 +224,7 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     p.innerHTML = '';
     if (v[tipo]) { const i = document.createElement('img'); i.src = v[tipo]; i.alt = tipo; p.appendChild(i); }
     else { const s = document.createElement('span'); s.className = 'muted mini'; s.textContent = tipo === 'logo' ? 'Sin logo' : 'Sin portada'; p.appendChild(s); }
-    raiz.querySelector(`[data-quitar="${tipo}"]`).hidden = !v[tipo];
+    raiz.querySelector(`[data-quitar-img="${tipo}"]`).hidden = !v[tipo];
     vista();
   };
   raiz.addEventListener('click', (e) => {
@@ -240,8 +240,9 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     if (rc) { ponerColor(rc.dataset.colReset, ''); return; }
     if (e.target.closest('[data-col-todo]')) { raiz.querySelectorAll('[data-col]').forEach((i) => ponerColor(i.dataset.col, '')); return; }
     if (e.target.closest('[data-acento-reset]')) { v.marca.acento = ''; raiz.querySelector('[data-acento]').value = ESTETICAS[v.marca.estetica].acento; vista(); return; }
-    const q = e.target.closest('[data-quitar]');
-    if (q) { v[q.dataset.quitar] = ''; pintarImg(q.dataset.quitar); }
+    // data-quitar-img (no data-quitar): la página de la oficina usa data-quitar para quitar personas del equipo
+    const q = e.target.closest('[data-quitar-img]');
+    if (q) { v[q.dataset.quitarImg] = ''; pintarImg(q.dataset.quitarImg); }
   });
   // Un color propio (valor) o de serie ('')
   function ponerColor(clave, valor) {
