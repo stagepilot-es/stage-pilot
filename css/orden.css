@@ -655,3 +655,29 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pk-docs li { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--borde); border-radius: 8px; background: var(--card); }
 .pk-doc-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; display: grid; }
 .pk-enlaces a { font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---------- Pregunta (chat) ---------- */
+.cab-pregunta { display: grid; place-items: center; text-decoration: none; padding: 0; }
+.cab-pregunta .ico { width: 18px; height: 18px; }
+.pq { max-width: 760px; display: flex; flex-direction: column; }
+.pq-log { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.pq-msg { max-width: min(92%, 640px); padding: 10px 14px; border-radius: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.pq-msg p { margin: 0; }
+.pq-bot { align-self: flex-start; background: var(--card); border: 1px solid var(--borde); border-bottom-left-radius: 4px; }
+.pq-yo { align-self: flex-end; background: var(--acento); color: #fff; border-bottom-right-radius: 4px; font-weight: 600; }
+.pq-bloque { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borde); }
+.pq-tit { font-weight: 700; display: inline-block; }
+.pq-sub { font-size: .85rem; color: var(--txt-2); margin-top: 2px; }
+.pq-bloque dl { margin: 6px 0 0; display: grid; gap: 4px; }
+.pq-bloque dl > div { display: grid; grid-template-columns: minmax(80px, 34%) 1fr; gap: 10px; }
+.pq-bloque dt { color: var(--txt-2); font-size: .88rem; }
+.pq-bloque dd { margin: 0; font-weight: 600; }
+.pq-mapa { font-size: .82rem; font-weight: 600; margin-left: 4px; }
+.pq-ejemplos { margin: 10px 0 0; }
+.pq-ejemplos .chip-btn { text-align: left; min-height: 36px; height: auto; padding: 6px 12px; }
+.pq-form { position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + 8px); display: flex; gap: 8px; padding: 8px; background: var(--bg); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra); z-index: 5; }
+.pq-form input { flex: 1; min-width: 0; }
+.pq-form .btn { flex: none; gap: 6px; }
+@media (min-width: 900px) { .pq-form { bottom: 12px; } }
+@media (max-width: 420px) { .pq-bloque dl > div { grid-template-columns: minmax(52px, 30%) 1fr; gap: 8px; } }
+.pq-msg { scroll-margin-top: calc(80px + var(--safe-t)); }

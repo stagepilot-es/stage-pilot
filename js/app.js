@@ -23,6 +23,7 @@ import * as Recursos from './views/recursos.js';
 import { bandasMerch } from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
+import * as Pregunta from './views/pregunta.js';
 import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
@@ -88,6 +89,7 @@ const RUTAS = [
   { re: /^\/preproduccion$/, v: vistaPreproduccion, nav: 'pre', permiso: puedePre },
   { re: /^\/formulario-promotor$/, v: vistaPlantilla, nav: 'mas', permiso: puedePre },
   { re: /^\/sugerencias$/, v: vistaSugerencias, nav: 'mas' },
+  { re: /^\/pregunta$/, v: Pregunta.vista, nav: 'mas' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
@@ -95,7 +97,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$|-pedido)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias)$|^\/rider\/|^\/presskit\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$|-pedido)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias|pregunta)$|^\/rider\/|^\/presskit\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -185,6 +187,7 @@ function montarShell() {
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
       <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <a class="cab-ayuda cab-pregunta" href="#/pregunta" aria-label="Pregunta: chat para consultar tus conciertos" title="Pregunta">${ico('pregunta')}</a>
       <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
     </header>
@@ -201,6 +204,7 @@ function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    ['pregunta', '/pregunta', 'Pregunta', 'Chat: pregunta en lenguaje normal por horarios, hotel, viajes o contactos'],
     ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
     puedePre() && ['lugares', '/lugares', 'Lugares', 'Recintos, hoteles, restaurantes y parkings con mapa'],
     puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],

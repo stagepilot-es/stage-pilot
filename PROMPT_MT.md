@@ -126,6 +126,11 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 ### 5.8g Pasar roles a otro correo (v3.30)
 - `js/migrar.js` (solo administrador): para cada `staff` y `lectores` del correo viejo crea el del nuevo (mismo rol, permisos) con su índice (`staffIdx`/`bandasIdx`) y borra los del viejo, en un solo lote.
 
+### 5.8h Pregunta: chat de consulta (v3.32)
+- Ruta `#/pregunta` (`js/views/pregunta.js`) y botón `.cab-pregunta` en la cabecera; también en *Más*. Motor en `js/pregunta.js`: `responder(texto, hoy?)` → `{ texto, bloques: [{ titulo, href, sub, filas: [[etiqueta, valor, 'tel'|'mapa']] }], sugerir }` y `ejemplos()`.
+- Sin IA ni red: normaliza el texto, lee fechas relativas (`leerFecha`: hoy, mañana, pasado mañana, ayer, día de la semana, «el 12», «12 de diciembre», 12/12, fin de semana, semanas, meses), busca banda/ciudad/sala/hotel en `eventosVisibles()` y elige el tema por palabras (`TEMAS`: show, prueba, carga, puertas, telonero, fin, comida, hotel, viaje, dirección, parking, wifi, aforo, contacto, backline, merch, invitados, setlist, camerino, emergencias, notas, horario). Además miembros de banda, vehículos (ITV/seguro/matrícula), material y directorio (`directorioActivo()`, solo oficina).
+- Solo usa el `state` ya cargado: respeta permisos y reglas sin nada extra. Si nombra algo que no encaja («en Burgos» sin hoja allí) o no entiende, lo dice y ofrece ejemplos. Todo se pinta con `h```; los enlaces de mapa son `google.com/maps/search` (navegación, no fetch: no toca la CSP). La conversación vive en memoria (máx. 60 mensajes). Prueba: `tests/e2e/v63_test.py`.
+
 ### 5.9a Orden y bloques de la hoja impresa
 `ev.hojaOrden` (lista de claves de `APARTADOS_HOJA` en js/export.js) y `ev.hojaOcultos`. `ordenHoja(ev)` completa claves nuevas; los apartados vacíos no salen nunca. Lo usan la impresión, el tour book y `textoHoja`.
 

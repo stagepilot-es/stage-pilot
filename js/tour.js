@@ -39,7 +39,7 @@ function capitulos() {
     : 'Abajo en el móvil, a la izquierda en el ordenador: tu banda, hojas de ruta, viajes, lugares y «Más».');
   p('/eventos', null, 'Bloques plegados', 'Todas las pantallas están ordenadas en bloques que salen plegados. Toca el título de un bloque para abrirlo y otra vez para cerrarlo. Así ves solo lo que necesitas.');
   p('/eventos', null, 'Sin cobertura también funciona', 'Lo que ya has abierto se queda guardado en el dispositivo. Si guardas algo sin señal, se envía solo cuando vuelve la conexión. Cuando hay una versión nueva de la app, sale el aviso «Hay una versión nueva»: tócalo para actualizar.');
-  p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto.');
+  p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto. El botón del bocadillo, a su lado, abre «Pregunta»: un chat donde escribes, por ejemplo, «¿a qué hora es el concierto mañana?» y te contesta con el dato y un enlace a la hoja.');
   p('/mas', '.menu-lista', 'Más opciones', oficina
     ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, Gmail, los ajustes, esta guía y el cierre de sesión.'
     : 'Aquí están los ajustes, esta guía y el cierre de sesión.');

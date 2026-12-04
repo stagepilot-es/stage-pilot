@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.32.0 — 04/12/2026 — Pregunta: un chat para consultar tus conciertos
+- Botón nuevo en la cabecera (el **bocadillo**, junto a «?») y en *Más → Pregunta*: escribes en lenguaje normal, por ejemplo **«¿a qué hora es el concierto mañana?»**, y contesta con el dato y un **enlace a la hoja de ruta**.
+- Entiende **hoy, mañana, el sábado, el 12, el 12 de diciembre, este fin de semana, la semana que viene…** y preguntas sobre hora del concierto, prueba de sonido, carga, puertas, horario, hotel, viajes, dirección, parking, wifi, contactos, catering, invitados, setlist, backline y emergencias. También bandas y sus miembros, vehículos (ITV, seguro), material y el directorio de la oficina.
+- **Gratis y privado**: funciona en el propio dispositivo, sin IA ni servicios de fuera, y solo usa lo que cada persona ya puede ver (la banda no ve lo de otras bandas ni el directorio de la oficina).
+- Si no entiende la pregunta, o no encuentra lo que nombras, lo dice y propone ejemplos que se pueden pulsar. La conversación se borra al cerrar la app.
+
 ## 04/12/2026 — Música en el vídeo de la web
 - El vídeo de stagepilot.es ya tiene música: «Pop Rock Commercial», de Twisterium (Pixabay, licencia de Pixabay: gratis, también para promoción). Con fundido al final; las imágenes no cambian. Archivo nuevo `web/video/stagepilot-v4.mp4` (sustituye al v3, que no tenía sonido).
 - Aviso: la canción está registrada en Content ID de YouTube; si se sube el vídeo a YouTube o Instagram puede salir un aviso de derechos (no lo quita).
