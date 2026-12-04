@@ -27,10 +27,10 @@ function capitulos() {
 
   // 1. Primeros pasos
   let p = cap('inicio', 'Primeros pasos', 'Cómo se organiza la app y cómo moverte por ella');
-  p('/eventos', null, `Hola${nombre ? ', ' + nombre : ''}`, 'Stage Pilot reúne toda la gira en un solo sitio: hojas de ruta, bandas, viajes, contactos, vehículos y material. Te enseño cómo funciona. Puedes salir cuando quieras y volver a esta guía con el botón «?».');
+  p('/eventos', null, `Hola${nombre ? ', ' + nombre : ''}`, `${(oficinaActiva()?.nombre || gruposVisibles()[0]?.oficinaNombre) ? 'La app de ' + (oficinaActiva()?.nombre || gruposVisibles()[0]?.oficinaNombre) : 'Esta app'} reúne toda la gira en un solo sitio: hojas de ruta, bandas, viajes, contactos, vehículos y material. Te enseño cómo funciona. Puedes salir cuando quieras y volver a esta guía con el botón «?».`);
   if (oficina) p('/eventos', '#cab-sub', 'La oficina en la que trabajas', state.esSuper || Object.keys(state.oficinas).length > 1
-    ? 'Con este selector cambias de oficina. Todo lo que ves (bandas, fechas, directorio, vehículos) es de la oficina elegida. Cada oficina tiene su propia imagen.'
-    : 'Aquí ves la oficina en la que trabajas. Todo lo que hay en la app pertenece a esta oficina.');
+    ? 'Con este selector cambias de oficina. Todo lo que ves (bandas, fechas, directorio, vehículos) es de la oficina elegida. Cada oficina tiene su propia imagen: arriba, en la pestaña y en los colores salen su nombre y su logo.'
+    : 'Aquí ves la oficina en la que trabajas. La app lleva su nombre, su logo y sus colores, y todo lo que hay en ella pertenece a esta oficina.');
   p('/eventos', '#cab-usuario', 'Tu rol', oficina
     ? 'Tu rol decide lo que puedes hacer. El responsable gestiona todo y a su equipo, el editor crea y edita, y la consulta solo mira.'
     : 'Eres miembro de una banda: ves sus fechas. Si la oficina te hace editor de banda, también podrás editarlas.');

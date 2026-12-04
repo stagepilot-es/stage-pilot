@@ -151,7 +151,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   };
   $('#b-compartir').onclick = async () => {
     const url = $('#inv-url').value || await obtener();
-    compartirTexto(`Stage Pilot — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en Stage Pilot. Entra con tu cuenta de Google:\n${url}`);
+    compartirTexto(`${g.oficinaNombre || 'Stage Pilot'} — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en la app de ${g.oficinaNombre || 'Stage Pilot'}. Entra con tu cuenta de Google:\n${url}`);
   };
   $('#b-regenerar').onclick = async () => {
     if (!await confirmar('Cambiar enlace', 'El enlace anterior dejará de funcionar. ¿Crear uno nuevo?', 'Cambiar', 'danger')) return;

@@ -79,7 +79,7 @@ export function textoHoja(ev) {
   if (ve('catering') && ev.catering) L.push('', `🍽️ ${ev.catering}`);
   if (ve('contactos') && ev.contactos?.length) { L.push('', '📞 CONTACTOS'); ev.contactos.forEach((c) => L.push(`   ${c.nombre || ''}${c.funcion ? ' (' + c.funcion + ')' : ''} ${c.telefono || ''}`)); }
   if (ve('notas') && ev.notas) L.push('', `📝 ${ev.notas}`);
-  L.push('', `— ${oficinaDe(ev).nombre} · Stage Pilot`);
+  L.push('', `— ${oficinaDe(ev).nombre}`);
   return L.join('\n');
 }
 
@@ -205,7 +205,7 @@ function htmlHoja(ev, soloApartados = false) {
       ${isNaN(dia) ? '' : h`<div class="p2-dia"><span>${dia.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</span><strong>${dia.getDate()}</strong><span>${dia.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</span></div>`}
     </section>
     ${pintarApartados(ev, apartados)}
-    <footer class="p-foot p2-pie"><span>${mh.nombre || aj.nombre}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>Stage Pilot</span></footer>
+    <footer class="p-foot p2-pie"><span>${mh.nombre || aj.nombre}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>con Stage Pilot</span></footer>
   </div>`;
 }
 

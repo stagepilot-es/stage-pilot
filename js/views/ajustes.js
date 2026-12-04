@@ -69,7 +69,7 @@ export async function vista(_, __, main) {
 
       <section class="caja"><h2>Cuenta</h2>
         <p>${state.email}</p><button class="btn danger sm" type="button" id="a-salir">Cerrar sesión</button>
-        <p class="muted mini">${APP_NAME} · v${APP_VERSION}</p>
+        <p class="muted mini" id="con-sp">Con ${APP_NAME} · v${APP_VERSION}</p>
       </section>
     </div></div>`);
 

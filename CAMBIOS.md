@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.33.0 — 04/12/2026 — Marca blanca: la app es de cada oficina
+- Al entrar, la app lleva el **nombre y el logo de tu oficina** en la cabecera, en la **pestaña del navegador** (título e icono) y los **colores** de su estética, también en la barra del móvil.
+- Los **miembros de banda** ven la app de la oficina que lleva su banda (con el nombre de la banda debajo), no la de Stage Pilot. La estética propia de la banda sigue en su ficha.
+- «Stage Pilot» queda discreto: «Con Stage Pilot» en Ajustes y en el pie del PDF. El texto que se comparte, la invitación a la banda y el tour party llevan el nombre de la oficina. Al cerrar sesión, la pantalla de entrada vuelve a ser de Stage Pilot.
+- Nombres de oficina largos: la cabecera usa letra algo más pequeña y corta con «…» si no cabe.
+- Prueba nueva `v64`.
+
 ## v3.32.0 — 04/12/2026 — Pregunta: un chat para consultar tus conciertos
 - Botón nuevo en la cabecera (el **bocadillo**, junto a «?») y en *Más → Pregunta*: escribes en lenguaje normal, por ejemplo **«¿a qué hora es el concierto mañana?»**, y contesta con el dato y un **enlace a la hoja de ruta**.
 - Entiende **hoy, mañana, el sábado, el 12, el 12 de diciembre, este fin de semana, la semana que viene…** y preguntas sobre hora del concierto, prueba de sonido, carga, puertas, horario, hotel, viajes, dirección, parking, wifi, contactos, catering, invitados, setlist, backline y emergencias. También bandas y sus miembros, vehículos (ITV, seguro), material y el directorio de la oficina.

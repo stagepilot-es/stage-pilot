@@ -96,7 +96,7 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 
 ### 5.9 Guía interactiva y personalización
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.
-- Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya y sus miembros la ven. El logo aparece en la cabecera, las fichas, las hojas y la impresión.
+- Personalización por oficina y por banda: logo y portada subidos y reducidos en el dispositivo (WebP, guardados en la ficha, sin servicios de pago); 8 estéticas, color de acento libre y tipografía de títulos. La oficina tematiza la app y sus bandas la heredan; cada banda puede tener la suya en su ficha, pero sus miembros ven la app con la marca de la oficina (marca blanca, v3.33). El logo aparece en la cabecera, las fichas, las hojas y la impresión.
 
 ### 5.8b Formulario del promotor y pestaña Preproducción
 - Pestaña `#/preproduccion` (solo `editaOf` de la oficina en vista de oficina; sustituye a Lugares en la barra, que pasa a Más).
@@ -125,6 +125,13 @@ Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** u
 
 ### 5.8g Pasar roles a otro correo (v3.30)
 - `js/migrar.js` (solo administrador): para cada `staff` y `lectores` del correo viejo crea el del nuevo (mismo rol, permisos) con su índice (`staffIdx`/`bandasIdx`) y borra los del viejo, en un solo lote.
+
+### 5.8i Marca blanca (v3.33)
+- La app parece de cada oficina: `identidadActiva()` en `js/app.js` da `{ nombre, marca, logo }` de `oficinaActiva()`, o, en vista de banda, de `oficinaNombre`/`oficinaMarca`/`oficinaLogo` del primer grupo visible (copiados por `guardarGrupo`/`guardarOficina`). Los miembros de banda ven siempre la marca de la oficina, no la de la banda (la estética de la banda sigue en su ficha).
+- `aplicarMarcaActiva()` pone el nombre en `#cab-nombre` (clase `largo` si pasa de 16 letras), `document.title`, `meta theme-color` (vía `aplicarGlobal`), el logo en la cabecera y en `link[rel=icon]`/`apple-touch-icon` (`aplicarIconoPestana`, guarda el original en `data-orig`). `pantalla()` (entrada) devuelve todo a Stage Pilot.
+- Stage Pilot queda discreto: «Con Stage Pilot · vX» en Ajustes y «con Stage Pilot» en el pie del PDF. El texto compartido, la invitación a la banda y el tour party usan el nombre de la oficina.
+- Límite: el icono y el nombre de la app instalada (manifest) son únicos por dominio, así que la PWA instalada sigue llamándose Stage Pilot; en iPhone, «Añadir a pantalla de inicio» coge el logo de la oficina si está cargado.
+
 
 ### 5.8h Pregunta: chat de consulta (v3.32)
 - Ruta `#/pregunta` (`js/views/pregunta.js`) y botón `.cab-pregunta` en la cabecera; también en *Más*. Motor en `js/pregunta.js`: `responder(texto, hoy?)` → `{ texto, bloques: [{ titulo, href, sub, filas: [[etiqueta, valor, 'tel'|'mapa']] }], sugerir }` y `ejemplos()`.

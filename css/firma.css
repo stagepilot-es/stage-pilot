@@ -556,3 +556,5 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
 #aviso-version { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); z-index: 9800; display: flex; gap: 12px; align-items: center;
   background: #24282D; color: #fff; padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); border-left: 4px solid #F4C430; font-size: .92rem; max-width: 94vw; }
 @media print { .no-print, #print .no-print { display: none !important; } }
+/* Marca blanca: nombres de oficina largos en la cabecera */
+.cab-txt strong.largo { font-size: 1.05rem; letter-spacing: .03em; }

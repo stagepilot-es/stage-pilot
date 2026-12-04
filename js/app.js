@@ -157,27 +157,49 @@ function pintarCabecera() {
   const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
   const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', consulta: 'Consulta', lector: 'Banda' }[rol[0]] || rol[1];
   setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}" title="${rol[1]}"><span class="rol-largo">${rol[1]}</span><span class="rol-corto" aria-hidden="true">${corto}</span></span>`);
+  const id = identidadActiva();
+  const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
+  const nom = $('#cab-nombre');
+  if (nom && nom.textContent !== id.nombre) { nom.textContent = id.nombre; nom.classList.toggle('largo', id.nombre.length > 16); }
   setHTML($('#cab-sub'), ops.length > 1
     ? h`<select id="sel-vista" aria-label="Oficina">${ops.map(([k, t]) => h`<option value="${k}" ${k === state.vista ? 'selected' : ''}>${t}</option>`)}</select>`
-    : h`<small>${of?.nombre || (enVistaLector() ? 'Mis bandas' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : '')}</small>`);
+    : h`<small>${enVistaLector() ? (bandas.length === 1 ? bandas[0] : bandas.length ? `${bandas.length} bandas` : 'Mis bandas') : of ? '' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : ''}</small>`);
   const sel = $('#sel-vista');
   if (sel) sel.onchange = () => { cambiarVista(sel.value); ir('/eventos'); };
-  aplicarMarcaActiva();
+  aplicarMarcaActiva(id);
 }
-// La estética de la oficina activa (o de la banda, para sus miembros) se aplica a toda la app
-function aplicarMarcaActiva() {
-  let marca = null, logo = '';
+// Marca blanca: la app lleva el nombre, el logo y la estética de la oficina activa.
+// Los miembros de banda ven la de la oficina que lleva su banda (no la de la banda).
+const TITULO_BASE = document.title;
+function identidadActiva() {
   if (enVistaLector()) {
     const g = gruposVisibles()[0];
-    if (g) { marca = g.marca?.estetica ? g.marca : g.oficinaMarca; logo = g.logo || g.oficinaLogo || ''; }
-  } else { const of = oficinaActiva(); marca = of?.marca; logo = of?.logoUrl || ''; }
-  aplicarGlobal(marca || {}, logo);
+    return g ? { nombre: g.oficinaNombre || APP_NAME, marca: g.oficinaMarca || {}, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+  }
+  const of = oficinaActiva();
+  return of ? { nombre: of.nombre || APP_NAME, marca: of.marca || {}, logo: of.logoUrl || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+}
+function aplicarMarcaActiva(id = identidadActiva()) {
+  aplicarGlobal(id.marca, id.logo);
+  const src = imgSrc(id.logo);
   const l = $('.cab .logo');
   if (l) {
-    const src = imgSrc(logo);
+    l.setAttribute('aria-label', `${id.nombre} · inicio`);
     if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
     else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`${SIMBOLO}`); }
   }
+  if (document.title !== id.nombre) document.title = id.nombre;
+  aplicarIconoPestana(src);
+}
+// Icono de la pestaña (y el de «Añadir a pantalla de inicio» en iPhone): el logo de la oficina si lo tiene
+function aplicarIconoPestana(src) {
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((ln) => {
+    if (!ln.dataset.orig) { ln.dataset.orig = ln.getAttribute('href') || ''; ln.dataset.origTipo = ln.getAttribute('type') || ''; }
+    const href = src || ln.dataset.orig;
+    if (ln.getAttribute('href') === href) return;
+    ln.setAttribute('href', href);
+    if (src) ln.removeAttribute('type'); else if (ln.dataset.origTipo) ln.setAttribute('type', ln.dataset.origTipo);
+  });
 }
 function montarShell() {
   const items = esStaff()
@@ -186,7 +208,7 @@ function montarShell() {
   setHTML($('#app'), h`
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
-      <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <div class="cab-txt"><strong id="cab-nombre">${APP_NAME}</strong><div id="cab-sub"></div></div>
       <a class="cab-ayuda cab-pregunta" href="#/pregunta" aria-label="Pregunta: chat para consultar tus conciertos" title="Pregunta">${ico('pregunta')}</a>
       <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
@@ -228,6 +250,8 @@ function vistaMas(_, __, main) {
 
 // ---------- Pantallas de acceso ----------
 function pantalla(contenido) {
+  // Antes de entrar no hay oficina: vuelve la marca de Stage Pilot
+  document.title = TITULO_BASE; aplicarGlobal({}, ''); aplicarIconoPestana('');
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
     <div class="laminado" role="group" aria-label="${APP_NAME}">
       <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
