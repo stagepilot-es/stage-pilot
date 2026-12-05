@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.39.0 — 05/12/2026 — Lista de canales grande en el rider impreso
+- En el **rider impreso / PDF**, la lista de canales sale a **letra grande** y **ocupa la página**: cada hoja lleva **hasta 32 canales** y empieza en página nueva (con 40 canales: 32 en una y 8 en la siguiente, «1 de 2» y «2 de 2»).
+- Si los textos son largos y alguna fila pasa a dos líneas, esa hoja usa una letra un poco menor para que los 32 sigan cabiendo en la misma página.
+- Igual desde la app, el enlace del técnico y el modo invitado (la misma plantilla). En pantalla no cambia nada.
+- Prueba nueva `v68`.
+
 ## v3.38.0 — 05/12/2026 — Todos los apartados iguales, letra y alineación elegibles y PDF unificados
 - **Letra y alineación de la oficina**: en *Mi oficina → Logo, portada y estética* hay dos listas nuevas: **tipo de letra** (Fira Sans, Neutra, Clásica, Muy legible, Estrecha) y **alineación** (izquierda, centrado, derecha, justificado). Se aplican a toda la app a la vez y a los PDF. La vista previa «Así se verá» lo enseña con un texto de ejemplo. De serie, como hasta ahora: Fira Sans a la izquierda.
 - **Rider**: elige su propia letra y alineación con las mismas listas (más «La de la oficina»). Los riders que ya existían siguen justificados.

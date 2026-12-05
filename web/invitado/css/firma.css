@@ -543,14 +543,21 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
   /* Dos columnas que no parten los bloques (columnas CSS: funciona igual en Chrome, Safari y Firefox) */
   #print .p-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; }
   #print .p-cols > section { break-inside: avoid; page-break-inside: avoid; min-width: 0; }
-  /* Lista de canales: hasta 32 canales siempre en la misma hoja; con más puede seguir en la siguiente (repitiendo la cabecera) */
-  #print .tabla.canales { font-size: 7.8pt; line-height: 1.18; table-layout: fixed; }
-  #print .tabla.canales td, #print .tabla.canales th { padding: 1.5px 4px; width: auto; }
-  #print .tabla.canales th:nth-child(1), #print .tabla.canales td:nth-child(1) { width: 6%; }
-  #print .tabla.canales th:nth-child(2) { width: 20%; } #print .tabla.canales th:nth-child(3) { width: 22%; }
-  #print .tabla.canales th:nth-child(4) { width: 15%; } #print .tabla.canales th:nth-child(5) { width: 11%; } #print .tabla.canales th:nth-child(6) { width: 26%; }
-  #print .p-rider .caja.ancha:has(.tabla.canales) { padding: 6px 8px; }
-  #print .canales-larga, #print .canales-larga table, #print .canales-larga .tabla-scroll { break-inside: auto; page-break-inside: auto; }
+  /* Lista de canales (v3.39): cada hoja de hasta 32 canales empieza página y la ocupa, con letra grande para leerla en el escenario */
+  #print .canales-hoja, #print .r-fam-ini:has(> .canales-hoja) { break-before: page; page-break-before: always; }
+  #print .r-fam-ini > .r-fam-tit-print + .canales-hoja { break-before: auto; page-break-before: auto; }
+  #print .p-rider .caja.canales-hoja { padding: 0; border: 0; break-inside: avoid; page-break-inside: avoid; }
+  #print .tabla.canales { font-size: 11.5pt; line-height: 1.2; table-layout: fixed; }
+  #print .tabla.canales th { font-size: 9pt; padding: 2mm 3px; }
+  #print .tabla.canales td { height: 7.2mm; padding: .6mm 4px; width: auto; vertical-align: middle; }
+  #print .tabla.canales td:nth-child(1) { font-family: var(--mono); font-weight: 700; font-size: 12pt; }
+  #print .canales-hoja.cz-2 .tabla.canales { font-size: 10pt; } #print .canales-hoja.cz-2 .tabla.canales td { height: 6.2mm; }
+  #print .canales-hoja.cz-2 .tabla.canales td:nth-child(1) { font-size: 10.5pt; }
+  #print .canales-hoja.cz-3 .tabla.canales { font-size: 8.5pt; } #print .canales-hoja.cz-3 .tabla.canales td { height: 5.3mm; padding: .3mm 3px; }
+  #print .canales-hoja.cz-3 .tabla.canales td:nth-child(1) { font-size: 9pt; }
+  #print .tabla.canales th:nth-child(1), #print .tabla.canales td:nth-child(1) { width: 7%; }
+  #print .tabla.canales th:nth-child(2) { width: 20%; } #print .tabla.canales th:nth-child(3) { width: 21%; }
+  #print .tabla.canales th:nth-child(4) { width: 15%; } #print .tabla.canales th:nth-child(5) { width: 12%; } #print .tabla.canales th:nth-child(6) { width: 25%; }
   #print .tabla-scroll { overflow: visible !important; } #print .tabla.canales { min-width: 0 !important; width: 100%; }
   /* Si un bloque es más alto que una página entera, el navegador lo parte igualmente (no se pierde nada) */
 }

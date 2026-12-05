@@ -56,6 +56,29 @@ export function ordenRider(r, secciones = r.secciones || []) {
   return elegido;
 }
 
+// Tamaño de letra de una hoja de canales impresa: el mayor con el que caben las 32 filas en una página A4.
+// Se estima con lo que ocupa cada texto en su columna (las filas largas pasan a dos líneas). Ver css/firma.css (cz-*).
+const COL_MM = [13, 37, 39, 28, 22, 46]; // ancho de cada columna en una página A4 con márgenes
+const TAMANOS = [['cz-1', 4.06, 7.2], ['cz-2', 3.53, 6.2], ['cz-3', 3.0, 5.3]]; // clase, letra (mm), alto mínimo de fila (mm)
+function tamanoHoja(lista) {
+  for (const [clase, letra, fila] of TAMANOS) {
+    const alto = lista.reduce((t, c) => {
+      const lineas = Math.max(1, ...['canal', 'instrumento', 'micro', 'posicion', 'soporte', 'notas'].map((k, i) => Math.ceil(String(c[k] ?? '').length / Math.max(1, Math.floor(COL_MM[i] / (letra * 0.52))))));
+      return t + Math.max(fila, lineas * letra * 1.2 + 1.4);
+    }, 0);
+    if (alto <= 228) return clase;
+  }
+  return 'cz-3';
+}
+// Lista de canales. En pantalla, una tabla; impresa, hojas de hasta 32 canales, cada una en su página y a buen tamaño (v3.39)
+function tablaCanales(canales, impreso) {
+  const tabla = (lista) => h`<div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
+      <tbody>${lista.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div>`;
+  if (!impreso) return h`<section class="caja ancha ${canales.length > 32 ? 'canales-larga' : ''}"><h2>Lista de canales</h2>${tabla(canales)}</section>`;
+  const hojas = []; for (let i = 0; i < canales.length; i += 32) hojas.push(canales.slice(i, i + 32));
+  return h`${hojas.map((l, i) => h`<section class="caja ancha canales-hoja ${tamanoHoja(l)}"><h2>Lista de canales${hojas.length > 1 ? ` (${i + 1} de ${hojas.length})` : ''}</h2>${tabla(l)}</section>`)}`;
+}
+
 export function cuerpoRider(r, g, opc = {}) {
   const t = r.tiempos || {};
   const tiempos = [['Descarga', t.descarga], ['Montaje', t.montaje], ['Prueba de sonido', t.prueba], ['Show', t.show], ['Desmontaje', t.desmontaje]].filter(([, v]) => v);
@@ -67,8 +90,7 @@ export function cuerpoRider(r, g, opc = {}) {
   const apartados = {
     tiempos: tiempos.length || t.notas ? h`<section class="caja r-familia r-arriba" data-fam="tiempos"><h2 class="r-fam-tit">Montaje, prueba y show</h2><div class="r-fam-cuerpo"><div class="r-tiempos">${tiempos.map(([k, v]) => h`<div><strong>${v}${/^\d+$/.test(String(v)) ? ' min' : ''}</strong><span>${k}</span></div>`)}</div>${t.notas ? h`<p class="pre">${t.notas}</p>` : ''}</div></section>` : '',
     ...Object.fromEntries((r.secciones || []).filter((x) => x.texto).map((x) => ['sec:' + x.id, h`<section class="caja"><h2>${x.titulo}</h2><p class="pre">${x.texto}</p></section>`])),
-    canales: r.canales?.length ? h`<section class="caja ancha ${r.canales.length > 32 ? 'canales-larga' : ''}"><h2>Lista de canales</h2><div class="tabla-scroll"><table class="tabla canales"><thead><tr><th>Canal</th><th>Instrumento</th><th>Micro</th><th>Posición</th><th>Soporte</th><th>Notas</th></tr></thead>
-      <tbody>${r.canales.map((c) => h`<tr><td class="num">${c.canal}</td><td><strong>${c.instrumento}</strong></td><td>${c.micro}</td><td>${c.posicion}</td><td>${c.soporte}</td><td>${c.notas}</td></tr>`)}</tbody></table></div></section>` : '',
+    canales: r.canales?.length ? tablaCanales(r.canales, opc.impreso) : '',
     plot: r.plot?.items?.length ? h`<section class="caja ancha sp-vista"><h2>Stage plot</h2>${svgPlot(r.plot, { tema: opc.tema })}</section>` : '',
     miembros: r.miembros?.length ? h`<section class="caja"><h2>${g.nombre} son</h2><ul class="simple">${r.miembros.map((x) => h`<li><strong>${x.nombre}</strong> ${x.funcion ? h`<span class="muted">${x.funcion}</span>` : ''}</li>`)}</ul></section>` : '',
     contactos: r.contactos?.length ? h`<section class="caja r-familia r-arriba" data-fam="contactos"><h2 class="r-fam-tit">Contacto</h2><div class="r-fam-cuerpo"><ul class="contactos">${r.contactos.map((c) => h`<li><strong>${c.funcion}</strong> ${c.nombre}<div>${c.telefono ? h`<a class="link-ico" href="${telHref(c.telefono)}">${ico('tel')}${c.telefono}</a>` : ''} ${c.email ? h`<a class="link-ico" href="mailto:${c.email}">${ico('mail')}${c.email}</a>` : ''}</div></li>`)}</ul></div></section>` : ''
@@ -94,5 +116,5 @@ export function riderImpreso(r, banda, mh) {
   return h`<div class="p-hoja p-rider p2t-${mh.imp}" style="${mh.estilo}">
     ${cabeceraSuelta(mh, 'Rider técnico')}
     <div class="p-cab">${imgSrc(banda?.logo) ? h`<img src="${imgSrc(banda.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre || 'Rider'}</h1><p>${[banda?.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
-    ${cuerpoRider(r, banda, { tema: 'claro' })}</div>`;
+    ${cuerpoRider(r, banda, { tema: 'claro', impreso: true })}</div>`;
 }
