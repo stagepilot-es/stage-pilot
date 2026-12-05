@@ -716,7 +716,10 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .r-orden-lista li span { flex: 1; }
 @media print {
   #print .p-rider .caja.r-familia { border: 0; overflow: visible; padding: 0; margin: 0; break-inside: auto; }
-  .r-familia > .r-fam-tit { display: none !important; }
+  .r-familia:not(.r-arriba) > .r-fam-tit { display: none !important; }
+  #print .p-rider .caja.r-familia.r-arriba, .pagina-tecnico .caja.r-familia.r-arriba, .r-familia.r-arriba { break-inside: avoid; page-break-inside: avoid; }
+  .r-familia.r-arriba > .r-fam-tit { display: block; background: none; color: var(--pa, var(--cinta, #000)); border-bottom: 2px solid var(--pa, var(--cinta, #000)); padding: 4px 0; margin: 12px 0 6px; font-size: 13pt; font-weight: 700; }
+  .r-familia.r-arriba > .r-fam-tit::after { display: none; }
   .r-familia > .r-fam-cuerpo { display: block !important; padding: 0; }
   .r-fam-ini { display: block; break-inside: avoid; page-break-inside: avoid; }
   .r-fam-tit-print { display: block; margin: 12px 0 6px; padding: 4px 0; font-size: 13pt; font-weight: 700; color: var(--pa, var(--cinta, #000)); border-bottom: 2px solid var(--pa, var(--cinta, #000)); break-after: avoid; page-break-after: avoid; }
@@ -729,3 +732,4 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pagina-tecnico .tec-ini { font-weight: 700; color: var(--sobre-cab, #fff); }
 .pagina-tecnico .pm.tec { max-width: 1000px; }
 @media print { .pagina-tecnico .tec-barra { position: static; } .pagina-tecnico .caja { break-inside: avoid; } .pagina-tecnico .caja.r-familia { break-inside: auto; border: 0; } }
+@media print { .pagina-tecnico .caja.r-familia.r-arriba { break-inside: avoid; } }

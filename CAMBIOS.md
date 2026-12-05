@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.37.1 — 05/12/2026 — Contacto y horarios con el color de la oficina
+- Los bloques **Contacto** y **Montaje, prueba y show** salían en blanco: ahora llevan la misma cabecera con el color de la oficina que las familias (en la app y en el enlace del técnico). En el PDF van con su título en el color de la oficina y sin partirse.
+
 ## v3.37.0 — 05/12/2026 — Rider: contactos y horarios primero; bloques desplegables para el técnico
 - En el rider salen **primero los contactos** y **después los horarios** (montaje, prueba y show), antes de las familias. Ya no están dentro de *General*. Igual en la app, en el PDF y en el enlace del técnico; en el editor también van arriba.
 - El primer bloque del editor se llama ahora **«Datos del rider»** (nombre, versión, tipo de letra e introducción), para no confundirlo con la familia *General*.
