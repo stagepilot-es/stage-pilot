@@ -14,6 +14,7 @@ import { bloqueDni, montarDni, limpiarDnis } from '../dni.js';
 import { bloqueTourParty, montarTourParty } from '../tourparty.js';
 import { bloqueInvitarBanda, montarInvitarBanda, selectVinculo, guardarVinculo, nombreVinculado } from '../invitaciones.js';
 import { bloqueMerch, montarResumenMerch } from './merch.js';
+import { bloquePresskit, montarPresskit } from '../presskit.js';
 import { TIPOS_HAB } from '../catalogos.js';
 
 // Estética propia de la banda (o la de su oficina para quien no ve la oficina)
@@ -99,6 +100,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
       ${bloqueTourParty(g)}
+      ${bloquePresskit({ oid: g.oficinaId, gid: g.id })}
       ${g.rooming?.length ? h`<section class="caja" id="rooming-banda"><h2>Rooming</h2><ul class="simple">${g.rooming.map((r) => h`<li><strong>${TIPOS_HAB[r.tipo] || 'Habitación'}</strong> ${r.ocupantes}${r.notas ? h` <span class="muted mini">· ${r.notas}</span>` : ''}</li>`)}</ul>
         <p class="muted mini">${g.rooming.length} habitaci${g.rooming.length === 1 ? 'ón' : 'ones'}. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel.</p></section>` : ''}
       ${bloqueMerch(g)}
@@ -117,6 +119,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   montarDni($('#dni-banda'), g);
   montarTourParty(g);
   montarResumenMerch($('#merch-banda'), g);
+  montarPresskit($('#presskit-banda'));
   $('#b-icsgira')?.addEventListener('click', () => compartirArchivo(`${normaliza(g.nombre).replace(/[^a-z0-9]+/g, '-')}-fechas.ics`, icsVarios(prox), 'text/calendar'));
   if ($('#b-salir')) {
     $('#b-salir').onclick = async () => {
@@ -148,7 +151,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   };
   $('#b-compartir').onclick = async () => {
     const url = $('#inv-url').value || await obtener();
-    compartirTexto(`Stage Pilot — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en Stage Pilot. Entra con tu cuenta de Google:\n${url}`);
+    compartirTexto(`${g.oficinaNombre || 'Stage Pilot'} — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en la app de ${g.oficinaNombre || 'Stage Pilot'}. Entra con tu cuenta de Google:\n${url}`);
   };
   $('#b-regenerar').onclick = async () => {
     if (!await confirmar('Cambiar enlace', 'El enlace anterior dejará de funcionar. ¿Crear uno nuevo?', 'Cambiar', 'danger')) return;

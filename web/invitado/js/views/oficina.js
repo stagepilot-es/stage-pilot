@@ -7,6 +7,8 @@ import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
 import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
 import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
+import { bloqueMigrar, montarMigrar } from '../migrar.js';
+import { bloquePresskit, montarPresskit } from '../presskit.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
@@ -44,6 +46,7 @@ export function vista(_, __, main) {
       <a class="btn" href="#/usuarios">${ico('usuarios')}<span>Todos los usuarios y roles</span></a></div>
     </section>
     ${bloquePerfiles()}
+    ${bloqueMigrar()}
     <section class="caja simulacion" id="simulacion"><h2>Simulación</h2>
       <p class="mini">Rellena la app con oficinas, bandas, hojas de ruta, finanzas, vehículos y material de ejemplo para probarla como si estuviera en uso. <strong>Solo la ves tú:</strong> las personas de la simulación usan correos inventados con los que nadie puede entrar. Las oficinas empiezan por «SIM ·».</p>
       ${haySimulacion() ? h`<p><strong>${oficinas.filter((o) => o.simulacion).length} oficinas de simulación</strong> activas.</p>
@@ -86,6 +89,7 @@ export function vista(_, __, main) {
         <button class="btn primary sm" type="button" id="b-guardar">${ico('guardar')} Guardar</button>` : ''}
       </section>
     </div>
+    ${bloquePresskit({ oid: of.id, gid: '' })}
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética', colores: true })}
@@ -141,6 +145,8 @@ export function vista(_, __, main) {
     }
   };
   montarPerfiles();
+  montarMigrar();
+  montarPresskit($('#presskit-oficina'));
   $('#staff')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
     const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;

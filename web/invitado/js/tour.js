@@ -27,10 +27,10 @@ function capitulos() {
 
   // 1. Primeros pasos
   let p = cap('inicio', 'Primeros pasos', 'Cómo se organiza la app y cómo moverte por ella');
-  p('/eventos', null, `Hola${nombre ? ', ' + nombre : ''}`, 'Stage Pilot reúne toda la gira en un solo sitio: hojas de ruta, bandas, viajes, contactos, vehículos y material. Te enseño cómo funciona. Puedes salir cuando quieras y volver a esta guía con el botón «?».');
+  p('/eventos', null, `Hola${nombre ? ', ' + nombre : ''}`, `${(oficinaActiva()?.nombre || gruposVisibles()[0]?.oficinaNombre) ? 'La app de ' + (oficinaActiva()?.nombre || gruposVisibles()[0]?.oficinaNombre) : 'Esta app'} reúne toda la gira en un solo sitio: hojas de ruta, bandas, viajes, contactos, vehículos y material. Te enseño cómo funciona. Puedes salir cuando quieras y volver a esta guía con el botón «?».`);
   if (oficina) p('/eventos', '#cab-sub', 'La oficina en la que trabajas', state.esSuper || Object.keys(state.oficinas).length > 1
-    ? 'Con este selector cambias de oficina. Todo lo que ves (bandas, fechas, directorio, vehículos) es de la oficina elegida. Cada oficina tiene su propia imagen.'
-    : 'Aquí ves la oficina en la que trabajas. Todo lo que hay en la app pertenece a esta oficina.');
+    ? 'Con este selector cambias de oficina. Todo lo que ves (bandas, fechas, directorio, vehículos) es de la oficina elegida. Cada oficina tiene su propia imagen: arriba, en la pestaña y en los colores salen su nombre y su logo.'
+    : 'Aquí ves la oficina en la que trabajas. La app lleva su nombre, su logo y sus colores, y todo lo que hay en ella pertenece a esta oficina.');
   p('/eventos', '#cab-usuario', 'Tu rol', oficina
     ? 'Tu rol decide lo que puedes hacer. El responsable gestiona todo y a su equipo, el editor crea y edita, y la consulta solo mira.'
     : 'Eres miembro de una banda: ves sus fechas. Si la oficina te hace editor de banda, también podrás editarlas.');
@@ -39,7 +39,7 @@ function capitulos() {
     : 'Abajo en el móvil, a la izquierda en el ordenador: tu banda, hojas de ruta, viajes, lugares y «Más».');
   p('/eventos', null, 'Bloques plegados', 'Todas las pantallas están ordenadas en bloques que salen plegados. Toca el título de un bloque para abrirlo y otra vez para cerrarlo. Así ves solo lo que necesitas.');
   p('/eventos', null, 'Sin cobertura también funciona', 'Lo que ya has abierto se queda guardado en el dispositivo. Si guardas algo sin señal, se envía solo cuando vuelve la conexión. Cuando hay una versión nueva de la app, sale el aviso «Hay una versión nueva»: tócalo para actualizar.');
-  p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto.');
+  p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto. El botón del bocadillo, a su lado, abre «Pregunta»: un chat donde escribes, por ejemplo, «¿a qué hora es el concierto mañana?» y te contesta con el dato y un enlace a la hoja.');
   p('/mas', '.menu-lista', 'Más opciones', oficina
     ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, Gmail, los ajustes, esta guía y el cierre de sesión.'
     : 'Aquí están los ajustes, esta guía y el cierre de sesión.');
@@ -122,12 +122,13 @@ function capitulos() {
   if (edita || (g && puedeEditar(g))) {
     const pR = con(g, '/riders');
     pR(`/rider/${g?.id}/nuevo`, '#r-nombre', 'El formulario del rider', 'Nombre y versión, introducción, y los tiempos de montaje, prueba y show. Todos los bloques salen plegados, como en el resto de la app.');
-    pR(`/rider/${g?.id}/nuevo`, '#r-secciones', 'Secciones del rider', 'Sonido, luces, escenario, backline, hospitality, camerino, merch… Cámbiales el título, reordénalas o añade las tuyas.');
+    pR(`/rider/${g?.id}/nuevo`, '.r-fam-ed[data-fam="sonido"]', 'Familias del rider', 'Primero van los contactos y los horarios (montaje, prueba y show). Después, cinco familias: sonido (con la lista de canales y el stage plot), luces, vídeo, hospitality y general. Dentro de cada una, sus apartados: cámbiales el nombre, pásalos a otra familia con su selector o añade los tuyos con «+ Añadir apartado». En «Datos del rider» eliges también el tipo de letra del rider.');
     pR(`/rider/${g?.id}/nuevo`, '#r-canales', 'Lista de canales', 'Canal, instrumento, micro, posición, soporte y notas. Puedes pegarla desde Excel. Hasta 32 canales caben en una hoja al imprimir.');
     pR(`/rider/${g?.id}/nuevo`, '#r-plot-abrir', 'Stage plot a pantalla completa', 'Dibuja el escenario con 117 elementos (batería, amplis, micros, monitores, tarimas, luces, personas…). Gira, cambia el tamaño, colorea y etiqueta cada pieza (la etiqueta gira con ella), elige el color del escenario y el número de cada elemento en la leyenda, usa plantillas y descárgalo en PNG o SVG. Funciona con el dedo y con el ratón.');
-    pR(`/rider/${g?.id}/nuevo`, '#f-rider fieldset:has(#r-orden)', 'Orden de los apartados', 'Elige en qué orden salen los apartados del rider (tiempos, cada sección, canales, stage plot, adjuntos, miembros y contacto), en pantalla y al imprimir. Sube o baja cada uno con sus flechas.');
+    pR(`/rider/${g?.id}/nuevo`, '#f-rider fieldset:has(#r-orden)', 'Orden de los apartados', 'Elige en qué orden salen los apartados dentro de cada familia, con las flechas. Así salen en el rider y al imprimirlo.');
     pR(`/rider/${g?.id}/nuevo`, '#r-adj', 'Plano de luces y otros adjuntos', 'Sube el plano de iluminación, el plano de escenario, el patch o cualquier documento en imagen o PDF. Salen dentro del rider impreso.');
     pR(`/rider/${g?.id}/nuevo`, '#r-pdf', 'Rider en PDF', 'Si ya tienes el rider en PDF, súbelo y quedará junto al de la app.');
+    pR(`/rider/${g?.id}/nuevo`, null, 'Enlace para el técnico de la sala', 'En la ficha de cada rider, «Crear enlace para el técnico» genera un enlace que se abre sin cuenta, como en la app y solo para leer, con la imagen de tu oficina. Se actualiza solo cada vez que guardas el rider y lo puedes desactivar o cambiar por uno nuevo.');
   }
 
   // 4. Directorio

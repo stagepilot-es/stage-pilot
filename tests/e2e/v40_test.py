@@ -22,8 +22,9 @@ async def main():
             pg = await ctx.new_page()
             await entrar(pg, 'resp@mt.demo')
             await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('#r-canales', state='attached'); await pg.wait_for_timeout(500)
-            await pg.click('fieldset:has(#r-canales) > legend'); await pg.wait_for_timeout(300)
-            caja = await pg.locator('fieldset:has(#r-canales)').bounding_box(); tabla = await pg.locator('#r-canales').bounding_box()
+            await pg.click('.r-fam-ed[data-fam="sonido"] > legend'); await pg.wait_for_timeout(300)  # desde v3.35 va dentro de la familia Sonido
+            await pg.click('fieldset:not(.r-fam-ed):has(#r-canales) > legend'); await pg.wait_for_timeout(300)
+            caja = await pg.locator('fieldset:not(.r-fam-ed):has(#r-canales)').bounding_box(); tabla = await pg.locator('#r-canales').bounding_box()
             ok(tabla['x'] >= caja['x'] - 1 and tabla['x'] < caja['x'] + 60 and tabla['y'] > caja['y'], f'{vp["width"]}px: la lista de canales se ve dentro de su bloque al editar')
             n = await pg.locator('#r-canales tr').count()
             await pg.locator('#r-canales tr').nth(1).locator('[data-del-fila]').click()

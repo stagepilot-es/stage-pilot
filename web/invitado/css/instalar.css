@@ -1,0 +1,43 @@
+/* Página «Instalar Stage Pilot»: la misma piel que la app y la web (asfalto, cinta, Anton) */
+[hidden] { display: none !important; }
+@font-face { font-family: 'Anton'; src: url(../fonts/anton-400.woff) format('woff'); font-display: swap; }
+@font-face { font-family: 'Fira Sans'; src: url(../fonts/fira-400.woff) format('woff'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Fira Sans'; src: url(../fonts/fira-600.woff) format('woff'); font-weight: 600; font-display: swap; }
+:root { --asfalto: #24282D; --asfalto-2: #2E3339; --cinta: #F4C430; --txt: #ECEEF0; --txt-2: #A9B2BB; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--asfalto); color: var(--txt); font: 17px/1.55 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.018) 0 2px, transparent 2px 7px); }
+a { color: var(--cinta); }
+:focus-visible { outline: 3px solid var(--cinta); outline-offset: 3px; }
+.ins { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) max(22px, env(safe-area-inset-left, 0px)); }
+.ins-cab { display: flex; align-items: center; gap: 16px; margin-bottom: 34px; }
+.ins-icono { border-radius: 18px; box-shadow: 0 0 0 2px #4A5058; flex: none; }
+.estarcido { font-family: 'Anton', Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; line-height: 1; font-size: 2.4rem; margin: 0; padding-top: .14em;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0 55%, transparent 55% 61%, #000 61%); mask-image: linear-gradient(to bottom, #000 0 55%, transparent 55% 61%, #000 61%); }
+.ins-lema { margin: 8px 0 0 -4px; transform: rotate(-2deg); transform-origin: left center; }
+.ins-lema span { display: inline-block; background: var(--cinta); color: var(--asfalto); font-weight: 600; padding: .2em .8em; font-size: .95rem; }
+.ins-paso h2 { font-size: 1.55rem; margin: 0 0 .4em; line-height: 1.2; }
+.ins-txt { color: var(--txt); margin: 0 0 20px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border-radius: 8px; font: inherit; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; }
+.btn-cinta { background: var(--cinta); color: var(--asfalto); }
+.btn-enorme { width: 100%; min-height: 64px; font-size: 1.2rem; box-shadow: 0 8px 22px rgba(244,196,48,.25); }
+.ins-pasos { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.ins-pasos li { display: flex; gap: 14px; align-items: center; background: var(--asfalto-2); border-radius: 10px; padding: 14px 16px; }
+.ins-sim { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #3A4048; color: var(--cinta); font-weight: 700; flex: none; font-size: 1.1rem; }
+.ins-sim.mini { display: inline-grid; width: 26px; height: 26px; font-size: .9rem; vertical-align: middle; border-radius: 6px; }
+.ins-nota { color: var(--txt-2); font-size: .95rem; }
+/* Flecha que señala el botón Compartir (abajo en iPhone, arriba a la derecha en iPad) */
+.ins-flecha { position: fixed; width: 0; height: 0; z-index: 5; pointer-events: none; }
+body.iphone[data-estado="ios"] .ins-flecha { left: 50%; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); margin-left: -16px;
+  border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 22px solid var(--cinta); animation: bote 1.2s ease-in-out infinite; }
+body.ipad[data-estado="ios"] .ins-flecha { right: 70px; top: 6px; border-left: 16px solid transparent; border-right: 16px solid transparent; border-bottom: 22px solid var(--cinta); animation: bote-arriba 1.2s ease-in-out infinite; }
+@keyframes bote { 50% { transform: translateY(8px); } }
+@keyframes bote-arriba { 50% { transform: translateY(-8px); } }
+.ins-qr { display: flex; gap: 20px; align-items: center; margin-top: 34px; padding: 18px; border: 1px solid #3A4048; border-radius: 12px; }
+.ins-qr img { border-radius: 8px; flex: none; background: #fff; }
+.ins-qr h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.ins-qr p { margin: 0; color: var(--txt-2); }
+.ins-pie { margin-top: 40px; color: var(--txt-2); font-size: .9rem; }
+@media (max-width: 420px) { .estarcido { font-size: 2rem; } .ins-qr { flex-direction: column; align-items: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .ins-flecha { animation: none !important; } }

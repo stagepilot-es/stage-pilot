@@ -18,7 +18,7 @@ export async function vista(_, __, main) {
       <div class="ver-cab"><div><span class="mini muted">Versión instalada</span><strong id="v-num">${APP_NAME} ${APP_VERSION}</strong></div>
         <button class="btn sm" type="button" id="v-buscar">Buscar actualizaciones</button></div>
       <p class="mini muted" id="v-estado">La app busca versiones nuevas sola al abrirla y cada hora.</p>
-      <p class="mini"><a href="https://github.com/martinezmartinguillermo-cmyk/stage-pilot/blob/main/CAMBIOS.md" target="_blank" rel="noopener">Ver las novedades de cada versión</a></p>
+      <p class="mini"><a href="https://github.com/stagepilot-es/stage-pilot/blob/main/CAMBIOS.md" target="_blank" rel="noopener">Ver las novedades de cada versión</a></p>
     </section>
     <div class="rejilla dos">
       <section class="caja" id="notificaciones"><h2>Notificaciones</h2><div id="n-cuerpo"></div></section>
@@ -69,7 +69,7 @@ export async function vista(_, __, main) {
 
       <section class="caja"><h2>Cuenta</h2>
         <p>${state.email}</p><button class="btn danger sm" type="button" id="a-salir">Cerrar sesión</button>
-        <p class="muted mini">${APP_NAME} · v${APP_VERSION}</p>
+        <p class="muted mini" id="con-sp">Con ${APP_NAME} · v${APP_VERSION}</p>
       </section>
     </div></div>`);
 
@@ -146,7 +146,7 @@ export async function pintarEspacio() {
     ${fc ? h`<p>Última copia: <strong>${fc.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</strong> · ${(copia.docs || 0).toLocaleString('es-ES')} documentos, cifrada. Se guarda 90 días en GitHub.</p>` : h`<p class="esp-aviso">Todavía no hay ninguna copia guardada.</p>`}
     ${copia.aviso ? h`<p class="esp-aviso">⚠ ${copia.aviso}.</p>` : ''}
     <p class="muted mini">Para recuperar datos borrados: GitHub → Actions → «Copia de seguridad» → Run workflow, acción «restaurar», el número de la ejecución con la copia y «SI». De serie solo recupera lo que falte, sin tocar lo demás.</p>
-    <p><a class="btn sm ghost" href="https://github.com/martinezmartinguillermo-cmyk/stage-pilot/actions/workflows/copia.yml" target="_blank" rel="noopener">Abrir las copias en GitHub</a></p>`);
+    <p><a class="btn sm ghost" href="https://github.com/stagepilot-es/stage-pilot/actions/workflows/copia.yml" target="_blank" rel="noopener">Abrir las copias en GitHub</a></p>`);
 }
 
 // Aviso de privacidad (RGPD): qué se guarda, para qué, quién lo ve y tus derechos

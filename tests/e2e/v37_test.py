@@ -6,7 +6,7 @@ errores = []
 def ok(c, m):
     print(('✅ ' if c else '❌ ') + m)
     if not c: errores.append(m)
-SIN_FOCO = {'Bloques plegados', 'Sin cobertura también funciona', 'Ventas de merch', '¡Listo!'}
+SIN_FOCO = {'Bloques plegados', 'Sin cobertura también funciona', 'Ventas de merch', '¡Listo!', 'Enlace para el técnico de la sala'}
 async def recorrido(b, persona, vp, minimo):
     ctx = await b.new_context(viewport=vp, has_touch=vp['width'] < 900)
     await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1')

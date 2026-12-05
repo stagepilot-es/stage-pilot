@@ -23,6 +23,32 @@ export const ESTETICAS = {
   minimal:  { nombre: 'Minimal',   cab: '#111418', cab2: '#1D2127', acento: '#FFFFFF' }
 };
 export const TITULOS = { cartel: 'Cartel (Anton)', sobria: 'Sobria (Fira Sans)' };
+// Letra y alineación (v3.38): UNA sola lista para toda la app, el rider y los PDF. Todas las letras existen,
+// o tienen una equivalente, en Windows, Mac, Android, iPhone e iPad. Se aplican con --letra y --alinear.
+export const LETRAS = {
+  fira:     { nombre: 'Fira Sans (la de la app)', pila: "'Fira Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
+  neutra:   { nombre: 'Neutra (Helvetica / Arial)', pila: "'Helvetica Neue', Helvetica, Arial, Roboto, sans-serif" },
+  clasica:  { nombre: 'Clásica, con remates (Georgia)', pila: "Georgia, 'Times New Roman', 'Noto Serif', serif" },
+  legible:  { nombre: 'Muy legible (Verdana)', pila: "Verdana, Tahoma, 'DejaVu Sans', sans-serif" },
+  estrecha: { nombre: 'Estrecha (cabe más por línea)', pila: "'Arial Narrow', 'Roboto Condensed', 'Avenir Next Condensed', 'Helvetica Neue', sans-serif" }
+};
+export const ALINEAR = { izquierda: 'A la izquierda', centrado: 'Centrado', derecha: 'A la derecha', justificado: 'Justificado' };
+const CSS_ALINEAR = { izquierda: 'left', centrado: 'center', derecha: 'right', justificado: 'justify' };
+export const letraOk = (k) => (LETRAS[k] ? k : '');
+export const alinearOk = (k) => (ALINEAR[k] ? k : '');
+// Variables de texto de una elección {letra, alinear}; lo que falte no se pone (se hereda)
+export function varsTexto({ letra, alinear } = {}) {
+  const out = {};
+  if (letraOk(letra)) Object.assign(out, { '--letra': LETRAS[letra].pila, '--estirar': letra === 'estrecha' ? 'condensed' : 'normal' });
+  if (alinearOk(alinear)) Object.assign(out, { '--alinear': CSS_ALINEAR[alinear], '--guiones': alinear === 'justificado' ? 'auto' : 'manual' });
+  return out;
+}
+export const estiloTexto = (x) => Object.entries(varsTexto(x)).map(([k, v]) => `${k}:${v}`).join(';');
+// Opciones <option> de una lista (con una primera opcional, p. ej. «La de la oficina»)
+export const opcionesLista = (lista, elegido, primera = null) => [
+  ...(primera ? [h`<option value="" ${!elegido ? 'selected' : ''}>${primera}</option>`] : []),
+  ...Object.entries(lista).map(([k, v]) => h`<option value="${k}" ${elegido === k ? 'selected' : ''}>${typeof v === 'string' ? v : v.nombre}</option>`)
+];
 
 const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : null);
 function mezcla(a, b, t) {
@@ -36,7 +62,7 @@ export function resolver(m = {}) {
   const e = ESTETICAS[m.estetica] || ESTETICAS.gira;
   const acento = hex(m.acento) || e.acento;
   const c = m.colores || {};
-  return { estetica: ESTETICAS[m.estetica] ? m.estetica : 'gira', cab: hex(c.cab) || e.cab, cab2: hex(c.cab2) || hex(c.cab) && mezcla(hex(c.cab), tintaSobre(hex(c.cab)), 0.08) || e.cab2, acento, titulos: TITULOS[m.titulos] ? m.titulos : 'cartel' };
+  return { estetica: ESTETICAS[m.estetica] ? m.estetica : 'gira', cab: hex(c.cab) || e.cab, cab2: hex(c.cab2) || hex(c.cab) && mezcla(hex(c.cab), tintaSobre(hex(c.cab)), 0.08) || e.cab2, acento, titulos: TITULOS[m.titulos] ? m.titulos : 'cartel', letra: letraOk(m.letra) || 'fira', alinear: alinearOk(m.alinear) || 'izquierda' };
 }
 // Colores de la app que se pueden cambiar (claro y oscuro por separado). Vacío = el de serie.
 export const COLORES_TEMA = { fondo: 'Fondo', tarjeta: 'Tarjetas y cajas', borde: 'Bordes', texto: 'Texto', texto2: 'Texto secundario', enlace: 'Enlaces' };
@@ -90,7 +116,9 @@ export function variables(m) {
     '--acento-oscuro': tintaSobre(r.acento) === '#ffffff' ? mezcla(r.acento, '#ffffff', 0.45) : r.acento,
     // texto sobre la cabecera (blanco o casi negro según lo clara que sea)
     '--sobre-cab': tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c',
-    '--sobre-cab-2': mezcla(tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c', r.cab, 0.35)
+    '--sobre-cab-2': mezcla(tintaSobre(r.cab) === '#ffffff' ? '#ffffff' : '#15171c', r.cab, 0.35),
+    // letra y alineación solo si se han elegido (si no, se hereda la de la oficina)
+    ...varsTexto({ letra: m?.letra, alinear: m?.alinear })
   };
 }
 export const estiloInline = (m) => Object.entries(variables(m)).map(([k, v]) => `${k}:${v}`).join(';');
@@ -101,6 +129,7 @@ export function aplicarGlobal(m, logo) {
   if (clave === aplicada) return;
   aplicada = clave;
   const root = document.documentElement;
+  ['--letra', '--estirar', '--alinear', '--guiones'].forEach((k) => root.style.removeProperty(k));
   Object.entries(variables(m)).forEach(([k, v]) => root.style.setProperty(k, v));
   root.classList.toggle('titulos-sobrios', resolver(m).titulos === 'sobria');
   let st = document.getElementById('marca-colores');
@@ -165,19 +194,19 @@ function editorColores(marca) {
     <div class="mc-avisos" aria-live="polite"></div>
     <button type="button" class="btn sm ghost" data-col-todo>Volver todos los colores a los de serie</button></details>`;
 }
-export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética', colores = false }) {
+export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética', colores = false, texto = colores }) {
   const r = resolver(marca);
   return h`<fieldset class="editor-marca" id="${id}"><legend>${titulo}</legend>
     <div class="marca-imgs">
       <div class="marca-img" data-tipo="logo"><span class="etq">Logo</span>
         <div class="marca-prev logo-prev">${imgSrc(logo) ? h`<img alt="Logo" src="${imgSrc(logo)}">` : h`<span class="muted mini">Sin logo</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir logo<input type="file" accept="image/*" data-subir="logo" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div>
+          <button class="btn sm ghost" type="button" data-quitar-img="logo" ${imgSrc(logo) ? '' : 'hidden'}>Quitar</button></div>
         <p class="medidas">📐 ${MEDIDAS.logo.txt}</p></div>
       ${portada !== null ? h`<div class="marca-img" data-tipo="portada"><span class="etq">Imagen de portada</span>
         <div class="marca-prev portada-prev">${imgSrc(portada) ? h`<img alt="Portada" src="${imgSrc(portada)}">` : h`<span class="muted mini">Sin portada</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir portada<input type="file" accept="image/*" data-subir="portada" hidden></label>
-          <button class="btn sm ghost" type="button" data-quitar="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
+          <button class="btn sm ghost" type="button" data-quitar-img="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
         <p class="medidas">📐 ${MEDIDAS.portada.txt}</p></div>` : ''}
     </div>
     <span class="etq">Estética</span>
@@ -186,9 +215,11 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
     <div class="campos">
       <label class="campo"><span>Color de acento</span><span class="con-btn"><input type="color" data-acento value="${r.acento}"><button class="btn sm ghost" type="button" data-acento-reset>Original</button></span></label>
       <label class="campo"><span>Títulos</span><select data-titulos>${Object.entries(TITULOS).map(([k, t]) => h`<option value="${k}" ${r.titulos === k ? 'selected' : ''}>${t}</option>`)}</select></label>
+      ${texto ? h`<label class="campo"><span>Tipo de letra</span><select data-letra>${opcionesLista(LETRAS, r.letra)}</select></label>
+      <label class="campo"><span>Alineación del texto</span><select data-alinear>${opcionesLista(ALINEAR, r.alinear)}</select></label>` : ''}
     </div>
     ${colores ? editorColores(marca) : ''}
-    <div class="marca-vista" aria-hidden="true"><div class="mv-cab"><span class="mv-logo"></span><strong>Así se verá</strong></div><div class="mv-cuerpo"><span class="mv-btn">Botón principal</span><span class="mv-cinta">Etiqueta</span></div></div>
+    <div class="marca-vista" aria-hidden="true"><div class="mv-cab"><span class="mv-logo"></span><strong>Así se verá</strong></div><div class="mv-cuerpo"><span class="mv-btn">Botón principal</span><span class="mv-cinta">Etiqueta</span><p class="mv-texto">La furgoneta sale a las 12:00 desde el local de ensayo. El montaje empieza a las 16:00 y la prueba de sonido, a las 18:30. Puertas a las 21:00.</p></div></div>
     <p class="muted mini">Las imágenes se reducen en tu dispositivo antes de guardarse (logo hasta 256 px, portada hasta 1200 px).</p>
   </fieldset>`;
 }
@@ -218,13 +249,14 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     const ml = raiz.querySelector('.mv-logo');
     ml.innerHTML = ''; if (v.logo) { const i = document.createElement('img'); i.src = v.logo; i.alt = ''; ml.appendChild(i); } else ml.innerHTML = String(SIMBOLO.s ?? SIMBOLO);
     raiz.querySelector('.marca-vista').classList.toggle('titulos-sobrios', v.marca.titulos === 'sobria');
+    raiz.querySelectorAll('input[type=color]').forEach((c) => { const t = c.nextElementSibling; if (t?.classList.contains('hex-txt') && document.activeElement !== t) t.value = c.value.toUpperCase(); });
   };
   const pintarImg = (tipo) => {
     const p = raiz.querySelector(`.${tipo}-prev`); if (!p) return;
     p.innerHTML = '';
     if (v[tipo]) { const i = document.createElement('img'); i.src = v[tipo]; i.alt = tipo; p.appendChild(i); }
     else { const s = document.createElement('span'); s.className = 'muted mini'; s.textContent = tipo === 'logo' ? 'Sin logo' : 'Sin portada'; p.appendChild(s); }
-    raiz.querySelector(`[data-quitar="${tipo}"]`).hidden = !v[tipo];
+    raiz.querySelector(`[data-quitar-img="${tipo}"]`).hidden = !v[tipo];
     vista();
   };
   raiz.addEventListener('click', (e) => {
@@ -240,8 +272,9 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
     if (rc) { ponerColor(rc.dataset.colReset, ''); return; }
     if (e.target.closest('[data-col-todo]')) { raiz.querySelectorAll('[data-col]').forEach((i) => ponerColor(i.dataset.col, '')); return; }
     if (e.target.closest('[data-acento-reset]')) { v.marca.acento = ''; raiz.querySelector('[data-acento]').value = ESTETICAS[v.marca.estetica].acento; vista(); return; }
-    const q = e.target.closest('[data-quitar]');
-    if (q) { v[q.dataset.quitar] = ''; pintarImg(q.dataset.quitar); }
+    // data-quitar-img (no data-quitar): la página de la oficina usa data-quitar para quitar personas del equipo
+    const q = e.target.closest('[data-quitar-img]');
+    if (q) { v[q.dataset.quitarImg] = ''; pintarImg(q.dataset.quitarImg); }
   });
   // Un color propio (valor) o de serie ('')
   function ponerColor(clave, valor) {
@@ -257,14 +290,32 @@ export function activarEditor(raiz, { marca = {}, logo = '', portada = '' } = {}
   raiz.querySelectorAll('[data-col]').forEach((inp) => inp.addEventListener('input', () => ponerColor(inp.dataset.col, inp.value)));
   raiz.querySelector('[data-acento]').addEventListener('input', (e) => { v.marca.acento = e.target.value; vista(); });
   raiz.querySelector('[data-titulos]').addEventListener('change', (e) => { v.marca.titulos = e.target.value; vista(); });
+  const conTexto = !!raiz.querySelector('[data-letra]');
+  raiz.querySelector('[data-letra]')?.addEventListener('change', (e) => { v.marca.letra = letraOk(e.target.value) || 'fira'; vista(); });
+  raiz.querySelector('[data-alinear]')?.addEventListener('change', (e) => { v.marca.alinear = alinearOk(e.target.value) || 'izquierda'; vista(); });
   raiz.querySelectorAll('[data-subir]').forEach((inp) => inp.addEventListener('change', async () => {
     const tipo = inp.dataset.subir, f = inp.files[0]; inp.value = '';
     if (!f) return;
     try { v[tipo] = await comprimirImagen(f, tipo, { aviso: (t) => import('./util.js').then((u) => u.toast(t, 'aviso', 6000)) }); pintarImg(tipo); }
     catch (er) { const { toast } = await import('./util.js'); toast(er.message, 'error'); }
   }));
+  // Casilla con el código de cada color (#RRGGBB), para poner exactamente los colores de la marca
+  raiz.querySelectorAll('input[type=color]').forEach((col) => {
+    const t = document.createElement('input');
+    t.type = 'text'; t.className = 'hex-txt'; t.maxLength = 7; t.spellcheck = false; t.autocomplete = 'off';
+    t.setAttribute('aria-label', 'Código del color'); t.placeholder = '#RRGGBB'; t.value = col.value.toUpperCase();
+    col.after(t);
+    t.addEventListener('input', () => {
+      let s = t.value.trim(); if (s && s[0] !== '#') s = '#' + s;
+      if (/^#[0-9a-f]{3}$/i.test(s)) s = '#' + s.slice(1).replace(/./g, (x) => x + x);
+      const bien = /^#[0-9a-f]{6}$/i.test(s);
+      t.classList.toggle('mal', !bien && t.value.trim() !== ''); t.setAttribute('aria-invalid', bien ? 'false' : 'true');
+      if (bien && s.toLowerCase() !== col.value.toLowerCase()) { col.value = s.toLowerCase(); col.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    t.addEventListener('blur', () => { t.value = col.value.toUpperCase(); t.classList.remove('mal'); });
+  });
   vista(false);
-  return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos, ...(conColores ? { colores: limpiarColores() } : marca.colores ? { colores: marca.colores } : {}) }, logo: v.logo, portada: v.portada });
+  return () => ({ marca: { estetica: v.marca.estetica, acento: v.marca.acento || '', titulos: v.marca.titulos, ...(conTexto ? { letra: v.marca.letra, alinear: v.marca.alinear } : {}), ...(conColores ? { colores: limpiarColores() } : marca.colores ? { colores: marca.colores } : {}) }, logo: v.logo, portada: v.portada });
 }
 
 // Cabecera grande de la oficina activa (Bandas y Hojas de ruta): portada, logo y nombre

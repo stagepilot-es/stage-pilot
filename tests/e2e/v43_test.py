@@ -50,7 +50,7 @@ async def main():
         db = await pg.evaluate(DB)
         o = db[RK]['orden']; son = [o.index('sec:' + s['id']) for s in db[RK]['secciones'] if s.get('familia') == 'sonido' and 'sec:' + s['id'] in o] + [o.index('canales')]
         ok(o.index('plot') < min(son) and db[RK]['plot'].get('colorFondo') == '#16324f', 'Se guardan el orden (stage plot primero en Sonido) y el color del escenario')
-        h2 = await pg.locator('.rider-cuerpo .r-familia[data-fam="sonido"] .r-fam-cuerpo > section.caja > h2').first.inner_text()
+        h2 = await pg.locator('.rider-cuerpo .r-familia[data-fam="sonido"] .r-fam-cuerpo section.caja > h2').first.inner_text()
         ok('Stage plot' in h2, f'El rider muestra primero el stage plot ({h2})')
         # ---- Impresión: margen 0 en la página (sin sitio para dirección, fecha ni título) y margen repetido en cada página ----
         await pg.click('[data-acc="imprimir"]') if await pg.locator('[data-acc="imprimir"]').count() else await pg.click('text=Imprimir')

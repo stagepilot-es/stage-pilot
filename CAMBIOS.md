@@ -5,7 +5,8 @@
 - **Rider**: elige su propia letra y alineación con las mismas listas (más «La de la oficina»). Los riders que ya existían siguen justificados.
 - **PDF iguales desde todos los sitios**: el rider del **enlace del técnico** se imprimía de otra forma (la pantalla tal cual); ahora sale con la misma plantilla que en la app (cabecera de la oficina incluida). La hoja de ruta y el tour book comparten la misma cabecera y pie.
 - **Colores**: fuera los colores fijos en pantallas sueltas; todo usa las variables comunes (mismos tonos). Arreglos que salen de ahí: el texto de la cabecera, el menú y la barra de guardar se adapta si la oficina elige una cabecera clara; el botón principal ya no se vuelve amarillo al pasar el ratón con otro color de acento; tus mensajes en *Pregunta* se leen mejor.
-- Pruebas: nueva `v67`; ajustadas `v65` y `v66` (y `scripts/test.sh` reconoce las pruebas que terminan en «TODO EN VERDE»).
+- **Modo invitado** reconstruido con esta versión (mismos PDF que la app).
+- Pruebas: nueva `v67`; puestas al día `v26`, `v27`, `v37`, `v40`, `v43`, `v65` y `v66`, que fallaban desde v3.33–v3.37 (y `scripts/test.sh` reconoce las que terminan en «TODO EN VERDE»). Batería completa en verde.
 
 ## v3.37.1 — 05/12/2026 — Contacto y horarios con el color de la oficina
 - Los bloques **Contacto** y **Montaje, prueba y show** salían en blanco: ahora llevan la misma cabecera con el color de la oficina que las familias (en la app y en el enlace del técnico). En el PDF van con su título en el color de la oficina y sin partirse.

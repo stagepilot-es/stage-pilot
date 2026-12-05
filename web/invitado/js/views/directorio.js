@@ -9,7 +9,8 @@ import { gmapsLugar, geocodificar } from '../geo.js';
 import { leerArchivo, desdeEnlaces, esDuplicado, aCSV } from '../importar.js';
 
 const filtros = store.get('filtrosDir', { cat: '', texto: '', ciudad: '' });
-const COLORES = { sala: '#ff5a1f', festival: '#e0a100', hotel: '#2f8cff', ensayo: '#9b5de5', restaurante: '#19a463', otro: '#8a8f9c' };
+// Color de cada categoría: variables de css/estilos.css (--cat-*)
+const COLORES = Object.fromEntries(['sala', 'festival', 'hotel', 'ensayo', 'restaurante', 'otro'].map((k) => [k, `var(--cat-${k})`]));
 const estrellas = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
 const puede = () => !enVistaLector() && editaOf(state.vista);
 

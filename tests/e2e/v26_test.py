@@ -79,7 +79,7 @@ async def main():
         await pg.evaluate("window.__spPersona = 'nueva.oficina@agencia.demo'")
         await pg.evaluate("""async () => { const m = await import('./js/demo/firebase-auth.js'); if (!m.PERSONAS.some(x => x.email === 'nueva.oficina@agencia.demo')) m.PERSONAS.push({email:'nueva.oficina@agencia.demo', displayName:'Lucía', rol:'Nueva', desc:''}); }""")
         await pg.click('[data-oficina="1"]'); await pg.wait_for_selector('.nav')
-        ok('Norte Booking S.L.' in await pg.inner_text('.cab'), 'La persona aprobada entra en su oficina')
+        ok('NORTE BOOKING S.L.' in (await pg.inner_text('.cab')).upper(), 'La persona aprobada entra en su oficina')
         ok(await pg.locator('.rol-responsable').count() >= 1, 'Entra con rol Responsable')
         await pg.screenshot(path='v26_05_dentro.png')
         # ---- 5. Rechazo ----

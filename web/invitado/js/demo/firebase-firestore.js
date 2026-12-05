@@ -49,11 +49,18 @@ function puede(op, path, data) {
   const miembro = (o, g) => S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`);
   const permiso = (o, g, k) => editaOf(o) || (!!miembro(o, g) && (miembro(o, g).permisos?.[k] ?? (miembro(o, g).rol === 'editor')));
   const editaBanda = (o, g) => permiso(o, g, 'banda');
+  const gestionaMerch = (o, g) => permiso(o, g, 'merch');
+  const veMerch = (o, g) => veOf(o) || permiso(o, g, 'merch') || (!!miembro(o, g) && miembro(o, g).permisos?.merchVer !== false);
   const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
   if (p[0] === 'staffIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
     if (op === 'delete') return respOf(S.get(path)?.oficina) || S.get(path)?.email === e;
     return respOf(data.oficina) && p[1] === `${data.email}__${data.oficina}` && okRolOf(data.rol);
+  }
+  if (p[0] === 'sugerencias') {
+    if (lee || op === 'delete') return sup;
+    if (op === 'update') { const prev = S.get(path) || {}; return sup && Object.keys({ ...prev, ...data }).every((k) => k === 'estado' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
+    return data.email === e && data.estado === 'nueva' && typeof data.texto === 'string' && data.texto.length >= 3 && data.texto.length <= 2000 && ['sugerencia', 'fallo', 'otra'].includes(data.tipo);
   }
   if (p[0] === 'bandasIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
@@ -85,6 +92,46 @@ function puede(op, path, data) {
     return (prev.caduca?.seconds || 0) * 1000 > Date.now() && ['enviado', 'respondido'].includes(prev.estado) && cambia.every((k) => ['respuesta', 'respondidoAt', 'estado'].includes(k))
       && data.estado === 'respondido' && Object.keys(r).every((k) => ['nombre', 'comentario', 'campos', 'pre', 'preguntas'].includes(k)) && String(r.comentario || '').length <= 1000;
   }
+  if (p[0] === 'presskits') {
+    const pkPuede = (d) => !!d && (d.grupoId === '' ? editaOf(d.oficinaId) : editaBanda(d.oficinaId, d.grupoId));
+    const pkVe = (d) => !!d && (veOf(d.oficinaId) || (d.grupoId !== '' && enBanda(d.oficinaId, d.grupoId)));
+    const padre = S.get(`presskits/${p[1]}`);
+    if (p.length === 2) {
+      if (lee) return !!padre && (padre.publico === true || pkVe(padre));
+      if (op === 'delete') return pkPuede(padre);
+      const ok = (d) => typeof d.oficinaId === 'string' && typeof d.grupoId === 'string' && typeof d.titulo === 'string' && d.titulo.length <= 200
+        && String(d.bio || '').length <= 8000 && typeof d.publico === 'boolean' && Array.isArray(d.archivos) && d.archivos.length <= 60 && (d.enlaces || []).length <= 20
+        && (!d.logo || d.logo.length <= 200000) && d.updatedBy === e;
+      if (op === 'create') return p[1].length >= 24 && pkPuede(data) && ok(data);
+      return pkPuede(padre) && ok(data) && data.oficinaId === padre.oficinaId && data.grupoId === padre.grupoId;
+    }
+    if (p[2] === 'trozos') {
+      if (lee) return !!padre && (padre.publico === true || pkVe(padre));
+      if (op === 'delete') return pkPuede(padre);
+      return pkPuede(padre) && data.updatedBy === e && typeof data.d === 'string' && data.d.length <= 800000;
+    }
+    return false;
+  }
+  // Rider para el técnico de la sala (como en firestore.rules: riders_publicos)
+  if (p[0] === 'riders_publicos') {
+    const rpPuede = (d) => !!d && permiso(d.oficinaId, d.grupoId, 'riders');
+    const rpVe = (d) => !!d && (veOf(d.oficinaId) || enBanda(d.oficinaId, d.grupoId));
+    const padre = S.get(`riders_publicos/${p[1]}`);
+    if (p.length === 2) {
+      if (lee) return !!padre && (padre.publico === true || rpVe(padre));
+      if (op === 'delete') return rpPuede(padre);
+      const ok = (d) => typeof d.oficinaId === 'string' && typeof d.grupoId === 'string' && typeof d.riderId === 'string' && typeof d.publico === 'boolean'
+        && !!d.rider && typeof d.rider === 'object' && d.updatedBy === e && (!d.oficina?.logo || d.oficina.logo.length <= 200000);
+      if (op === 'create') return p[1].length >= 24 && rpPuede(data) && ok(data);
+      return rpPuede(padre) && ok(data) && data.oficinaId === padre.oficinaId && data.grupoId === padre.grupoId && data.riderId === padre.riderId;
+    }
+    if (p[2] === 'trozos') {
+      if (lee) return !!padre && (padre.publico === true || rpVe(padre));
+      if (op === 'delete') return rpPuede(padre);
+      return rpPuede(padre) && data.updatedBy === e && typeof data.d === 'string' && data.d.length <= 900000;
+    }
+    return false;
+  }
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
@@ -100,7 +147,7 @@ function puede(op, path, data) {
       if (lee) return veOf(o) || p[5] === e;
       if (op === 'delete') return editaOf(o) || p[5] === e;
       if (op === 'update' && p[5] === e && !editaOf(o)) { const prev = S.get(path) || {}; return Object.keys({ ...prev, ...data }).every((k) => k === 'entroEn' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
-      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol)) && (!data.permisos || Object.keys(data.permisos).every((k) => ['hojas', 'banda', 'riders', 'economia'].includes(k)));
+      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol)) && (!data.permisos || Object.keys(data.permisos).every((k) => ['hojas', 'banda', 'riders', 'economia', 'merch', 'merchVer'].includes(k)));
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
       if (editaOf(o) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
@@ -108,14 +155,15 @@ function puede(op, path, data) {
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
     if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
-    if (p[4] === 'ventasMerch') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
+    if (p[4] === 'ventasMerch') return lee ? veMerch(o, g) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
+    if (p[4] === 'pedidosMerch') return lee ? (veOf(o) || gestionaMerch(o, g)) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && data.updatedBy === e && typeof data.proveedor === 'string' && data.proveedor.length <= 200 && ['pedido', 'recibido', 'cancelado'].includes(data.estado) && Array.isArray(data.lineas) && data.lineas.length <= 200;
     if (p[4] === 'merch') {
       if (p.length <= 6) {
-        if (lee) return veOf(o) || enBanda(o, g);
-        if (op === 'delete') return editaBanda(o, g);
-        return editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 120 && Object.keys(data).every((k) => ['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'].includes(k)) && (!data.variantes || data.variantes.length <= 40) && (!data.foto || data.foto.length <= 250000);
+        if (lee) return veMerch(o, g);
+        if (op === 'delete') return gestionaMerch(o, g);
+        return gestionaMerch(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 120 && Object.keys(data).every((k) => ['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'].includes(k)) && (!data.variantes || data.variantes.length <= 40) && (!data.foto || data.foto.length <= 250000);
       }
-      return lee ? (veOf(o) || editaBanda(o, g)) : editaBanda(o, g) && p[7] === 'coste';
+      return lee ? (veOf(o) || gestionaMerch(o, g)) : gestionaMerch(o, g) && p[7] === 'coste';
     }
     if (p[4] === 'dni') {
       if (lee) return veOf(o) || editaBanda(o, g);
@@ -182,6 +230,13 @@ export async function getDocs(c) {
   if (c.kind === 'q' && (c.path === 'staffIdx' || c.path === 'bandasIdx')) {
     if (!(SUPER.includes(yo()) || c.w.some((w) => w.f === 'email' && w.v === yo()))) throw denied();
     return docsOf(c);
+  }
+  if (c.kind === 'q' && c.path === 'presskits') {
+    // Como en las reglas (list → vePK): solo vale si todo lo que devuelve es de una oficina o banda que la persona ve
+    const e2 = yo(), ve = (x) => SUPER.includes(e2) || S.has(`oficinas/${x.oficinaId}/staff/${e2}`) || (x.grupoId !== '' && S.has(`oficinas/${x.oficinaId}/grupos/${x.grupoId}/lectores/${e2}`));
+    const r = docsOf(c);
+    if (r.docs.some((d) => !ve(d.data()))) throw denied();
+    return r;
   }
   if (!puede('read', c.path)) throw denied();
   return docsOf(c);

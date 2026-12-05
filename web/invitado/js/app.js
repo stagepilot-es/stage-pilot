@@ -9,6 +9,7 @@ import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
 import * as Lugares from './views/lugares.js';
 import { vistaPlantilla, vistaPreproduccion, puedePre, pendientesRevisar } from './views/formulario.js';
+import { vistaSugerencias } from './views/sugerencias.js';
 import * as Gmail from './views/gmail.js';
 import * as Oficina from './views/oficina.js';
 import * as Usuarios from './views/usuarios.js';
@@ -19,12 +20,15 @@ import { avisoPrivacidad } from './views/ajustes.js';
 import { modal, store, avisarTrasGuardar } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
 import * as Recursos from './views/recursos.js';
+import { bandasMerch } from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
+import * as Pregunta from './views/pregunta.js';
+import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
 import { vigilar, liberar } from './bloqueo.js';
-import { aplicarGlobal, imgSrc, SIMBOLO, ESLOGAN } from './marca.js';
+import { aplicarGlobal, imgSrc, resolver, variables, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
 import { gruposVisibles, leerEspacio, verComo } from './db.js';
 import { iniciarAvisos } from './avisos.js';
@@ -58,6 +62,8 @@ const RUTAS = [
   { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)\/merch$/, v: (p, m, main) => Merch.lista(m[1], main), nav: 'grupos' },
+  { re: /^\/grupo\/([^/]+)\/merch-pedido\/nuevo$/, v: (p, m, main) => Merch.editarPedido(m[1], null, main), nav: 'mas' },
+  { re: /^\/grupo\/([^/]+)\/merch-pedido\/([^/]+)$/, v: (p, m, main) => Merch.editarPedido(m[1], m[2], main), nav: 'mas' },
   { re: /^\/grupo\/([^/]+)\/merch\/nuevo$/, v: (p, m, main) => Merch.editar(m[1], null, main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)\/merch\/([^/]+)$/, v: (p, m, main) => Merch.editar(m[1], m[2], main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)$/, v: (p, m) => Grupos.detalle(m[1]), nav: 'grupos' },
@@ -72,6 +78,8 @@ const RUTAS = [
   { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
   { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
+  { re: /^\/presskit\/([A-Za-z0-9_-]{24,64})$/, v: (p, m, main) => Presskit.editar(m[1], main), nav: 'mas' },
+  { re: /^\/merch$/, v: (p, m, main) => Merch.portada(p, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/(vehiculos|material)$/, v: (p, m, main) => Recursos.lista({ ...p, t: m[1] }, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/recurso\/(vehiculos|material)\/nuevo$/, v: (p, m) => Recursos.editar(m[1], null), nav: 'mas', permiso: veRecursos },
   { re: /^\/recurso\/(vehiculos|material)\/([^/]+)\/editar$/, v: (p, m) => Recursos.editar(m[1], m[2]), nav: 'mas', permiso: veRecursos },
@@ -80,6 +88,8 @@ const RUTAS = [
   { re: /^\/lugares$/, v: Lugares.vista, nav: 'lugares' },
   { re: /^\/preproduccion$/, v: vistaPreproduccion, nav: 'pre', permiso: puedePre },
   { re: /^\/formulario-promotor$/, v: vistaPlantilla, nav: 'mas', permiso: puedePre },
+  { re: /^\/sugerencias$/, v: vistaSugerencias, nav: 'mas' },
+  { re: /^\/pregunta$/, v: Pregunta.vista, nav: 'mas' },
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
@@ -87,7 +97,7 @@ const RUTAS = [
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)
-const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor)$|^\/rider\//;
+const VISTAS_FORM = /\/(editar|nuevo|importar)$|\/merch(\/|$|-pedido)|^\/(viajes|lugares|gmail|ajustes|oficina|usuarios|finanzas|riders|formulario-promotor|sugerencias|pregunta)$|^\/rider\/|^\/presskit\//;
 
 function rutaActual() {
   const raw = location.hash.replace(/^#/, '') || '/eventos';
@@ -147,27 +157,62 @@ function pintarCabecera() {
   const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
   const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', consulta: 'Consulta', lector: 'Banda' }[rol[0]] || rol[1];
   setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}" title="${rol[1]}"><span class="rol-largo">${rol[1]}</span><span class="rol-corto" aria-hidden="true">${corto}</span></span>`);
+  const id = identidadActiva();
+  const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
+  const nom = $('#cab-nombre');
+  if (nom && nom.textContent !== id.nombre) { nom.textContent = id.nombre; nom.classList.toggle('largo', id.nombre.length > 16); }
   setHTML($('#cab-sub'), ops.length > 1
     ? h`<select id="sel-vista" aria-label="Oficina">${ops.map(([k, t]) => h`<option value="${k}" ${k === state.vista ? 'selected' : ''}>${t}</option>`)}</select>`
-    : h`<small>${of?.nombre || (enVistaLector() ? 'Mis bandas' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : '')}</small>`);
+    : h`<small>${enVistaLector() ? (bandas.length === 1 ? bandas[0] : bandas.length ? `${bandas.length} bandas` : 'Mis bandas') : of ? '' : state.esSuper ? 'Crea tu primera oficina en Más → Oficina' : ''}</small>`);
   const sel = $('#sel-vista');
   if (sel) sel.onchange = () => { cambiarVista(sel.value); ir('/eventos'); };
-  aplicarMarcaActiva();
+  aplicarMarcaActiva(id);
 }
-// La estética de la oficina activa (o de la banda, para sus miembros) se aplica a toda la app
-function aplicarMarcaActiva() {
-  let marca = null, logo = '';
+// Marca blanca: la app lleva el nombre, el logo y la estética de la oficina activa.
+// Los miembros de banda ven la de la oficina que lleva su banda (no la de la banda).
+const TITULO_BASE = window.__spTitulo || document.title;
+function identidadActiva() {
   if (enVistaLector()) {
     const g = gruposVisibles()[0];
-    if (g) { marca = g.marca?.estetica ? g.marca : g.oficinaMarca; logo = g.logo || g.oficinaLogo || ''; }
-  } else { const of = oficinaActiva(); marca = of?.marca; logo = of?.logoUrl || ''; }
-  aplicarGlobal(marca || {}, logo);
+    return g ? { nombre: g.oficinaNombre || APP_NAME, marca: g.oficinaMarca || {}, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+  }
+  const of = oficinaActiva();
+  return of ? { nombre: of.nombre || APP_NAME, marca: of.marca || {}, logo: of.logoUrl || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+}
+function aplicarMarcaActiva(id = identidadActiva()) {
+  aplicarGlobal(id.marca, id.logo);
+  const src = imgSrc(id.logo);
   const l = $('.cab .logo');
   if (l) {
-    const src = imgSrc(logo);
+    l.setAttribute('aria-label', `${id.nombre} · inicio`);
     if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
     else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`${SIMBOLO}`); }
   }
+  if (document.title !== id.nombre) document.title = id.nombre;
+  aplicarIconoPestana(src);
+  guardarIntro(id, src);
+}
+// Lo que necesita la animación de entrada de la próxima vez (js/inicio.js la pinta antes de cargar nada).
+// No se guarda en dispositivos compartidos ni mientras el administrador «ve como» otra persona.
+function guardarIntro(id, src) {
+  if (state.como) return;
+  if (id.nombre === APP_NAME) return; // aún cargando o sin oficina: se deja la última
+  if (dispositivoCompartido()) { if (localStorage.getItem('mt.introMarca') !== null) localStorage.removeItem('mt.introMarca'); return; }
+  const r = resolver(id.marca);
+  const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
+  const v = { nombre: id.nombre, logo: src, cab: r.cab, acento: r.acento, tinta: variables(id.marca)['--sobre-cab'], sub: bandas.length === 1 ? bandas[0] : '' };
+  const antes = store.get('introMarca', null);
+  if (JSON.stringify(antes) !== JSON.stringify(v)) store.set('introMarca', v);
+}
+// Icono de la pestaña (y el de «Añadir a pantalla de inicio» en iPhone): el logo de la oficina si lo tiene
+function aplicarIconoPestana(src) {
+  document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((ln) => {
+    if (!ln.dataset.orig) { ln.dataset.orig = ln.getAttribute('href') || ''; ln.dataset.origTipo = ln.getAttribute('type') || ''; }
+    const href = src || ln.dataset.orig;
+    if (ln.getAttribute('href') === href) return;
+    ln.setAttribute('href', href);
+    if (src) ln.removeAttribute('type'); else if (ln.dataset.origTipo) ln.setAttribute('type', ln.dataset.origTipo);
+  });
 }
 function montarShell() {
   const items = esStaff()
@@ -176,7 +221,8 @@ function montarShell() {
   setHTML($('#app'), h`
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
-      <div class="cab-txt"><strong>${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <div class="cab-txt"><strong id="cab-nombre">${APP_NAME}</strong><div id="cab-sub"></div></div>
+      <a class="cab-ayuda cab-pregunta" href="#/pregunta" aria-label="Pregunta: chat para consultar tus conciertos" title="Pregunta">${ico('pregunta')}</a>
       <button class="cab-ayuda" id="cab-ayuda" type="button" aria-label="Guía paso a paso" title="Guía paso a paso">?</button>
       <div id="cab-usuario"></div>
     </header>
@@ -193,14 +239,17 @@ function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
+    ['pregunta', '/pregunta', 'Pregunta', 'Chat: pregunta en lenguaje normal por horarios, hotel, viajes o contactos'],
     ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
     puedePre() && ['lugares', '/lugares', 'Lugares', 'Recintos, hoteles, restaurantes y parkings con mapa'],
     puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],
     veRecursos() && ['camion', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
+    veRecursos() && bandasMerch().length && ['material', '/merch', 'Merchandising', 'Productos, stock por talla, ventas en cada concierto y pedidos al proveedor'],
     esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
+    ['documento', '/sugerencias', 'Comentarios y sugerencias', state.esSuper ? 'Lo que os escriben los usuarios, y escribir uno' : '¿Algo no funciona o se te ocurre una mejora? Cuéntanoslo'],
     ['ayuda', '#tour', 'Guía paso a paso', 'Un recorrido por la app adaptado a tu rol']
   ].filter(Boolean);
   setHTML(main, h`<div class="pagina">
@@ -214,6 +263,8 @@ function vistaMas(_, __, main) {
 
 // ---------- Pantallas de acceso ----------
 function pantalla(contenido) {
+  // Antes de entrar no hay oficina: vuelve la marca de Stage Pilot
+  document.title = TITULO_BASE; aplicarGlobal({}, ''); aplicarIconoPestana('');
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
     <div class="laminado" role="group" aria-label="${APP_NAME}">
       <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
@@ -404,7 +455,7 @@ function camposDe(bl) {
 }
 // null = el bloque no tiene nada que rellenar (no lleva tick)
 function estadoBloque(bl) {
-  if (bl.hasAttribute('data-sin-estado')) return null;
+  if (bl.hasAttribute('data-sin-estado') || bl.hasAttribute('data-sin-tick')) return null; // data-sin-tick: sin tick propio, pero sus sub-bloques sí
   const campos = camposDe(bl);
   if (campos.length) return campos.every((el) => !vacio(el));
   const marcas = bl.querySelectorAll('input[type=checkbox], input[type=radio]');

@@ -82,9 +82,9 @@ async def main():
         ok(not any('Directorio' in t for t in txt), 'Al miembro no se le enseña el Directorio')
         await pg.click('#tour [data-t="fin"]'); await pg.wait_for_timeout(300)
         ok(await pg.locator('#tour').count() == 0 and '/eventos' in pg.url, 'Terminar cierra y vuelve a Hojas de ruta')
-        # ---------- 2. Estética del miembro: la de su banda ----------
-        ok((await raiz(pg, '--cinta')).lower() == '#ff5a1f', 'El miembro ve la app con el color de su banda')
-        ok(await pg.locator('.cab .logo img').count() == 1, 'Y con el logo de su banda en la cabecera')
+        # ---------- 2. Estética del miembro: desde v3.33, la de la oficina que lleva su banda (marca blanca) ----------
+        ok((await raiz(pg, '--cinta')).lower() != '#ff5a1f', 'El miembro ve la app con los colores de la oficina, no los de la banda')
+        ok('MT. CULTURA Y MÚSICA' in (await pg.inner_text('.cab')).upper(), 'Y con el nombre de la oficina en la cabecera')
         await pg.screenshot(path='v27_04_miembro_marca.png')
         await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.portada img')
         ok(await pg.locator('.ficha-cab .avatar.con-img img').count() == 1, 'Ficha de banda con portada y logo')
