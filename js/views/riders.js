@@ -4,10 +4,10 @@
 import { h, raw, setHTML, $, $$, toast, confirmar, ir, uid, telHref } from '../util.js';
 import { ico } from '../iconos.js';
 import { state, interno, gruposVisibles, permisoBanda, registrar } from '../db.js';
-import { estiloInline, imgSrc, SIMBOLO } from '../marca.js';
-import { lanzarImpresion, cabeceraOficinaPrint, estiloImpresion } from '../export.js';
+import { estiloInline, imgSrc, opcionesLista, letraOk, alinearOk } from '../marca.js';
+import { lanzarImpresion, marcaHoja } from '../export.js';
 import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
-import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, letraRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider } from '../rider-cuerpo.js';
+import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, ALINEAR, letraRider, alinearRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider, riderImpreso } from '../rider-cuerpo.js';
 export { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, ordenRider, cuerpoRider };
 import { montarCajaTecnico, publicarTecnico, borrarCopia } from '../rider-enlace.js';
 export { svgPlot };
@@ -175,11 +175,7 @@ export async function detalle(_, m, main = $('#vista')) {
 }
 
 export async function imprimirRider(r, g) {
-  const ei = estiloImpresion(g.id);
-  setHTML($('#print'), h`<div class="p-hoja p-rider ${ei.clase}" style="${ei.estilo}">
-    ${cabeceraOficinaPrint(g.id, 'Rider técnico')}
-    <div class="p-cab">${imgSrc(g.logo) ? h`<img src="${imgSrc(g.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre}</h1><p>${[g.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
-    ${cuerpoRider(r, g, { tema: 'claro' })}</div>`);
+  setHTML($('#print'), riderImpreso(r, g, marcaHoja({ grupoId: g.id })));
   if ((r.adjuntos || []).some((a) => /^image\//.test(a.mime))) { toast('Preparando los planos…'); await cargarImagenesAdjuntos($('#print'), g, r); }
   lanzarImpresion();
 }
@@ -218,7 +214,8 @@ export async function editar(_, m, main = $('#vista')) {
       <fieldset><legend>Datos del rider</legend><div class="campos">
         <label class="campo full"><span>Nombre del rider *</span><input id="r-nombre" value="${r.nombre}" maxlength="200" required></label>
         <label class="campo"><span>Versión / temporada</span><input id="r-version" value="${r.version || ''}" placeholder="p. ej. 2026–2027"></label>
-        <label class="campo"><span>Tipo de letra</span><select id="r-letra">${Object.entries(LETRAS).map(([k, t]) => h`<option value="${k}" class="r-letra-${k}" ${letraRider(r) === k ? 'selected' : ''}>${t}</option>`)}</select></label>
+        <label class="campo"><span>Tipo de letra</span><select id="r-letra">${opcionesLista(LETRAS, letraRider(r), 'La de la oficina')}</select></label>
+        <label class="campo"><span>Alineación del texto</span><select id="r-alinear">${opcionesLista(ALINEAR, alinearRider(r), 'La de la oficina')}</select></label>
         <label class="campo full"><span>Introducción</span><textarea id="r-intro" rows="2" placeholder="Un saludo y agradecimiento al equipo local…">${r.intro || ''}</textarea></label>
       </div></fieldset>
       <fieldset id="r-ed-contactos"><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
@@ -366,7 +363,7 @@ export async function editar(_, m, main = $('#vista')) {
     const leer = (row) => Object.fromEntries($$('[data-c]', row).map((i) => [i.dataset.c, i.value.trim().slice(0, 300)]));
     const datos = {
       nombre: nombre.slice(0, 200), version: $('#r-version').value.trim().slice(0, 60), intro: $('#r-intro').value.trim().slice(0, 3000),
-      letra: LETRAS[$('#r-letra').value] ? $('#r-letra').value : 'app',
+      letra: letraOk($('#r-letra').value), alinear: alinearOk($('#r-alinear').value),
       tiempos: Object.fromEntries($$('[data-t]', form).map((i) => [i.dataset.t, i.value.trim().slice(0, 1000)])),
       secciones: $$('.r-seccion', form).map((s) => ({ id: s.dataset.sec, titulo: $('[data-s="titulo"]', s).value.trim().slice(0, 120) || 'Apartado', familia: FAMILIAS[$('[data-s="familia"]', s).value] ? $('[data-s="familia"]', s).value : 'general', texto: $('[data-s="texto"]', s).value.trim().slice(0, 8000) })),
       canales: $$('#r-canales tr').map(leer).filter((c) => c.instrumento || c.micro).slice(0, 128),

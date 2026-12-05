@@ -3,11 +3,15 @@
 import { h, telHref } from './util.js';
 import { ico } from './iconos.js';
 import { svgPlot } from './views/stageplot.js';
+import { LETRAS, ALINEAR, letraOk, alinearOk, estiloTexto, imgSrc, SIMBOLO } from './marca.js';
+import { cabeceraSuelta } from './impresion.js';
 
 export const FAMILIAS = { sonido: 'Sonido', luces: 'Luces', video: 'Vídeo', hospitality: 'Hospitality', general: 'General' };
-// Tipos de letra del rider (v3.36): todos existen, o tienen uno equivalente, en Windows, Mac, Android, iPhone e iPad
-export const LETRAS = { app: 'Fira Sans (la de la app)', neutra: 'Neutra (Helvetica / Arial)', clasica: 'Clásica, con remates (Georgia)', legible: 'Muy legible (Verdana)', estrecha: 'Estrecha (cabe más por línea)' };
-export const letraRider = (r) => (LETRAS[r?.letra] ? r.letra : 'app');
+// Letra y alineación del rider (v3.38): las MISMAS opciones que la estética de la oficina (js/marca.js) y el mismo
+// mecanismo (--letra, --alinear). Vacío = la de la oficina. Los riders anteriores salían justificados: se mantiene.
+export { LETRAS, ALINEAR };
+export const letraRider = (r) => letraOk(r?.letra);
+export const alinearRider = (r) => (r?.alinear === undefined ? 'justificado' : alinearOk(r.alinear));
 
 // [título, ayuda, familia]
 export const SECCIONES_BASE = [
@@ -78,9 +82,17 @@ export function cuerpoRider(r, g, opc = {}) {
     const [primera, ...resto] = partes;
     return h`<section class="caja r-familia" data-fam="${fam}"><h2 class="r-fam-tit">${FAMILIAS[fam]}</h2><div class="r-fam-cuerpo"><div class="r-fam-ini"><h3 class="r-fam-tit-print">${FAMILIAS[fam]}</h3>${primera}</div>${resto}</div></section>`;
   });
-  return h`<div class="r-texto r-letra-${letraRider(r)}">
+  return h`<div class="r-texto" style="${estiloTexto({ letra: letraRider(r), alinear: alinearRider(r) })}">
     ${vacio ? h`<p class="vacio">Este rider aún está vacío. Pulsa «Editar» para añadir secciones, canales, el stage plot o el plano de iluminación.</p>` : ''}
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
     ${apartados.contactos}${apartados.tiempos}
     ${familias}</div>`;
+}
+
+// Rider impreso / PDF: UNA sola plantilla para la app y para el enlace del técnico (mh = marcaImpresion de la oficina)
+export function riderImpreso(r, banda, mh) {
+  return h`<div class="p-hoja p-rider p2t-${mh.imp}" style="${mh.estilo}">
+    ${cabeceraSuelta(mh, 'Rider técnico')}
+    <div class="p-cab">${imgSrc(banda?.logo) ? h`<img src="${imgSrc(banda.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre || 'Rider'}</h1><p>${[banda?.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
+    ${cuerpoRider(r, banda, { tema: 'claro' })}</div>`;
 }

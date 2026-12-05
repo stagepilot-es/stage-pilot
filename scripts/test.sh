@@ -22,8 +22,8 @@ mkdir -p tests/salida && cd tests/salida
 LISTA=("$@"); [ ${#LISTA[@]} -eq 0 ] && LISTA=($(ls ../e2e/*_test.py | xargs -n1 basename | sed 's/_test.py//'))
 FALLOS=0
 for t in "${LISTA[@]}"; do
-  R=$(timeout 400 python3 "../e2e/${t}_test.py" 2>&1 | grep -v '^  ' | grep -E '❌|ERRORES|Traceback' | head -5 || true)
+  R=$(timeout 400 python3 "../e2e/${t}_test.py" 2>&1 | grep -v '^  ' | grep -E '❌|ERRORES|Traceback|^TODO EN VERDE' | head -5 || true)
   echo "== $t: ${R:-sin resultado}"
-  echo "$R" | grep -q 'ERRORES: ninguno' || FALLOS=$((FALLOS+1))
+  echo "$R" | grep -qE 'ERRORES: ninguno|^TODO EN VERDE' && ! echo "$R" | grep -qE '❌|Traceback' || FALLOS=$((FALLOS+1))
 done
 echo; [ $FALLOS -eq 0 ] && echo "TODO EN VERDE" || { echo "$FALLOS archivo(s) con fallos"; exit 1; }

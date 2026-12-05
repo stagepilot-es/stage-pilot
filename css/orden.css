@@ -61,16 +61,16 @@
 .form fieldset.plegado, .caja.plegado { padding-top: 13px; padding-bottom: 13px; }
 .bloque-tit > .estado {
   flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center;
-  font-size: .78rem; font-weight: 800; line-height: 1; color: #fff;
+  font-size: .78rem; font-weight: 800; line-height: 1; color: var(--sobre-cab, #fff);
 }
 .bloque-tit > .estado.ok { background: var(--ok); }
-.bloque-tit > .estado.falta { background: #E8B100; color: #3a2c00; }
+.bloque-tit > .estado.falta { background: var(--aviso-vivo); color: var(--sobre-aviso); }
 /* Viajes: confirmación de que el sitio existe */
 .punto .confirma { display: block; min-height: 0; margin-top: 3px; font-size: .8rem; line-height: 1.3; color: var(--txt-3); }
 .punto .confirma:empty { display: none; }
 .punto .confirma.si { color: var(--ok); }
 .punto .confirma.no { color: var(--aviso); font-weight: 500; }
-.toast.aviso { border-left-color: #E8B100; }
+.toast.aviso { border-left-color: var(--aviso-vivo); }
 
 /* ---------- Campos más compactos (16 px de letra: el iPhone no hace zoom) ---------- */
 input, select, textarea { min-height: var(--campo-h); padding: 8px 12px; }
@@ -176,8 +176,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .dni-fila { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px; background: var(--card); }
 .dni-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 8px; }
 .dni-ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-.dni-falta { background: color-mix(in srgb, #E8B100 22%, transparent); color: #8a6a00; }
-[data-tema="oscuro"] .dni-falta { color: #F4C430; }
+.dni-falta { background: color-mix(in srgb, var(--aviso-vivo) 22%, transparent); color: var(--aviso-txt); }
 .dni-campos { margin-bottom: 8px; }
 .dni-caras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dni-cara { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -201,9 +200,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .merch-tallas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .merch-talla { font-size: .78rem; padding: 2px 7px; border-radius: 4px; background: var(--card-2); border: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
 .merch-talla b { font-weight: 700; }
-.merch-talla.bajo { background: color-mix(in srgb, #E8B100 22%, transparent); border-color: #E8B100; }
-.merch-aviso { color: #8a6a00; font-weight: 500; }
-[data-tema="oscuro"] .merch-aviso { color: #F4C430; }
+.merch-talla.bajo { background: color-mix(in srgb, var(--aviso-vivo) 22%, transparent); border-color: var(--aviso-vivo); }
+.merch-aviso { color: var(--aviso-txt); font-weight: 500; }
 .merch-foto-form { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 #m-foto-prev { width: 120px; height: 120px; border-radius: 8px; border: 1px dashed var(--borde); display: grid; place-items: center; overflow: hidden; background: var(--card-2); }
 #m-foto-prev img { width: 100%; height: 100%; object-fit: cover; }
@@ -228,7 +226,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .cab .logo.con-img { background: #fff; padding: 3px; }
 .cab .logo.con-img img { width: 100%; height: 100%; object-fit: contain; }
 .cab-txt strong { font-size: .7rem; letter-spacing: .14em; opacity: .7; }
-#cab-sub select { font-size: 1.12rem; font-weight: 800; min-height: 34px; padding: 0 26px 0 0; background-color: transparent; border: 0; color: #fff; max-width: min(100%, 420px); background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; }
+#cab-sub select { font-size: 1.12rem; font-weight: 800; min-height: 34px; padding: 0 26px 0 0; background-color: transparent; border: 0; color: var(--sobre-cab); max-width: min(100%, 420px); background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%; }
 #cab-sub select:focus { box-shadow: none; outline: 2px solid var(--cinta); outline-offset: 2px; }
 #cab-sub select option { color: var(--txt); background-color: var(--card); font-weight: 500; }
 #cab-sub small { font-size: 1.08rem; font-weight: 800; color: #fff; letter-spacing: 0; }
@@ -641,7 +639,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pk-cab { display: flex; align-items: center; gap: 14px; padding: 12px 0 16px; border-bottom: 3px solid var(--pm-acento, var(--acento)); }
 .pk-cab h1 { margin: 2px 0; font-size: clamp(1.6rem, 5vw, 2.4rem); overflow-wrap: anywhere; }
 .pk-cab .pm-logo { width: 72px; height: 72px; }
-.pk-sub { margin: 0; color: var(--muted); }
+.pk-sub { margin: 0; color: var(--txt-2); }
 .pk-todo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0 4px; }
 .pk-bloque { margin: 22px 0; }
 .pk-bloque h2 { font-size: 1.1rem; margin: 0 0 10px; }
@@ -664,7 +662,7 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pq-msg { max-width: min(92%, 640px); padding: 10px 14px; border-radius: 14px; line-height: 1.45; overflow-wrap: anywhere; }
 .pq-msg p { margin: 0; }
 .pq-bot { align-self: flex-start; background: var(--card); border: 1px solid var(--borde); border-bottom-left-radius: 4px; }
-.pq-yo { align-self: flex-end; background: var(--acento); color: #fff; border-bottom-right-radius: 4px; font-weight: 600; }
+.pq-yo { align-self: flex-end; background: var(--acento); color: var(--tinta); border-bottom-right-radius: 4px; font-weight: 600; }
 .pq-bloque { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--borde); }
 .pq-tit { font-weight: 700; display: inline-block; }
 .pq-sub { font-size: .85rem; color: var(--txt-2); margin-top: 2px; }
@@ -682,8 +680,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 @media (max-width: 420px) { .pq-bloque dl > div { grid-template-columns: minmax(52px, 30%) 1fr; gap: 8px; } }
 .pq-msg { scroll-margin-top: calc(80px + var(--safe-t)); }
 /* Código de color junto a cada muestra (v3.35) */
-.hex-txt { width: 6.6em; flex: none; min-height: 32px; padding: 3px 6px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; text-transform: uppercase; }
-.hex-txt.mal { border-color: var(--rojo, #d33); outline-color: var(--rojo, #d33); }
+.hex-txt { width: 6.6em; flex: none; min-height: 32px; padding: 3px 6px; font-family: var(--mono); font-size: .85rem; text-transform: uppercase; }
+.hex-txt.mal { border-color: var(--error); outline-color: var(--error); }
 .con-btn .hex-txt { flex: none; }
 .mc-color .hex-txt { order: 0; }
 /* Rider por familias: sonido, luces, vídeo, hospitality y general (v3.35) */
@@ -698,14 +696,8 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .r-familia.plegado > .r-fam-cuerpo { display: none; }
 .r-fam-ini { display: contents; }
 .r-fam-tit-print { display: none; }
-/* Textos justificados y tipo de letra elegido para el rider */
-.r-texto .pre, .r-texto .rider-intro { text-align: justify; -webkit-hyphens: auto; hyphens: auto; }
-.r-letra-neutra { --r-letra: "Helvetica Neue", Helvetica, Arial, Roboto, sans-serif; }
-.r-letra-clasica { --r-letra: Georgia, "Times New Roman", "Noto Serif", serif; }
-.r-letra-legible { --r-letra: Verdana, Tahoma, "DejaVu Sans", sans-serif; }
-.r-letra-estrecha { --r-letra: "Arial Narrow", "Roboto Condensed", "Avenir Next Condensed", "Helvetica Neue", sans-serif; font-stretch: condensed; }
-.r-texto:not(.r-letra-app), .r-texto:not(.r-letra-app) :not(svg, svg *), #print .r-texto:not(.r-letra-app), #print .r-texto:not(.r-letra-app) :not(svg, svg *) { font-family: var(--r-letra); }
-#r-letra option { font-family: var(--r-letra, inherit); }
+/* Letra y alineación del rider (v3.38): mismas variables que la estética de la oficina; el rider puede fijar las suyas */
+.r-texto { font-family: var(--letra); font-stretch: var(--estirar); text-align: var(--alinear); -webkit-hyphens: var(--guiones); hyphens: var(--guiones); }
 .r-fam-ed > legend { font-size: 1.1rem; }
 .r-fam-ed { border-left: 4px solid var(--cinta, #F4C430); }
 .r-fam-ed .r-secciones { display: grid; gap: 10px; margin-bottom: 8px; }
@@ -731,5 +723,6 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pagina-tecnico .tec-barra .logo img { width: 100%; height: 100%; object-fit: contain; }
 .pagina-tecnico .tec-ini { font-weight: 700; color: var(--sobre-cab, #fff); }
 .pagina-tecnico .pm.tec { max-width: 1000px; }
-@media print { .pagina-tecnico .tec-barra { position: static; } .pagina-tecnico .caja { break-inside: avoid; } .pagina-tecnico .caja.r-familia { break-inside: auto; border: 0; } }
-@media print { .pagina-tecnico .caja.r-familia.r-arriba { break-inside: avoid; } }
+/* Al imprimir, el técnico saca el mismo PDF que la app (#print, con riderImpreso) */
+@media print { .pagina-tecnico #tec-cab, .pagina-tecnico #pm { display: none !important; } }
+body.ver-print #tec-cab, body.ver-print #pm { display: none; }

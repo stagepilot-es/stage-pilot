@@ -31,7 +31,7 @@ async def main():
         # ---------- Rider por familias ----------
         await pg.goto(APP + '#/rider/g_acoples/r1'); await pg.wait_for_selector('.rider-cuerpo')
         fams = await pg.eval_on_selector_all('.rider-cuerpo .r-familia', 'l => l.map(x => x.dataset.fam)')
-        ok(fams[0] == 'sonido' and 'general' in fams, f'El rider se ve por familias ({fams})')
+        ok(fams[:3] == ['contactos', 'tiempos', 'sonido'] and 'general' in fams, f'El rider se ve por familias, con contactos y horarios primero ({fams})')
         son = await pg.inner_text('.rider-cuerpo .r-familia[data-fam="sonido"]')
         ok('Lista de canales' in son and 'Stage plot' in son, 'Lista de canales y stage plot dentro de Sonido')
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('.r-fam-ed[data-fam="video"]')
@@ -47,7 +47,7 @@ async def main():
         # v3.36: sin emoticonos, cabecera con el color de la oficina, texto justificado y tipo de letra elegido
         tit = await pg.inner_text('.rider-cuerpo .r-familia[data-fam="sonido"] > .r-fam-tit')
         ok(tit.strip() == 'Sonido', f'Cabecera de familia sin emoticonos ({tit!r})')
-        bg, cinta = await pg.evaluate("[getComputedStyle(document.querySelector('.rider-cuerpo .r-fam-tit')).backgroundColor, (() => { const d = document.createElement('i'); d.style.color = 'var(--cinta)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()]")
+        bg, cinta = await pg.evaluate("[getComputedStyle(document.querySelector('.rider-cuerpo .r-fam-tit')).backgroundColor, (() => { const d = document.createElement('i'); d.style.color = 'var(--cinta)'; document.querySelector('.pagina').append(d); const c = getComputedStyle(d).color; d.remove(); return c; })()]")
         ok(bg == cinta, f'La cabecera usa el color de la oficina ({bg} = {cinta})')
         ok(await pg.eval_on_selector('.rider-cuerpo .r-texto .pre', 'e => getComputedStyle(e).textAlign') == 'justify', 'Textos justificados')
         ok('Georgia' in await pg.eval_on_selector('.rider-cuerpo .r-texto', 'e => getComputedStyle(e).fontFamily'), 'Se aplica el tipo de letra elegido')
@@ -68,9 +68,10 @@ async def main():
             return tp
         tp = await ver_tecnico()
         txt = await tp.inner_text('body')
-        ok('Rider' in await tp.inner_text('#pm h1') and 'MT. Cultura y Música' in await tp.inner_text('#tec-cab'), 'El técnico lo abre sin cuenta, con el nombre de la oficina')
-        ok(await tp.locator('.r-familia[data-fam="video"]').count() == 1, 'El técnico lo ve por familias')
-        ok(await tp.locator('.r-texto.r-letra-clasica').count() == 1, 'El técnico lo ve con el tipo de letra elegido')
+        cab = await tp.inner_text('#tec-cab'); h1 = await tp.inner_text('#pm h1')
+        ok('Rider' in h1 and 'MT. CULTURA Y MÚSICA' in cab.upper(), f'El técnico lo abre sin cuenta, con el nombre de la oficina ({h1!r} · {cab!r})')
+        ok(await tp.locator('#pm .r-familia[data-fam="video"]').count() == 1, 'El técnico lo ve por familias')
+        ok('Georgia' in await tp.eval_on_selector('#pm .r-texto', 'e => getComputedStyle(e).fontFamily'), 'El técnico lo ve con el tipo de letra elegido')
         # v3.37: contactos y horarios arriba; bloques desplegables también para el técnico
         prim = await tp.eval_on_selector_all('.r-texto > .caja > h2', 'l => l.slice(0, 2).map(x => x.textContent.trim())')
         ok(prim == ['Contacto', 'Montaje, prueba y show'], f'Primero los contactos y luego los horarios ({prim})')

@@ -14,6 +14,7 @@
 
 :root {
   --asfalto: #24282D; --asfalto-2: #2E3339; --aluminio: #E6E9EC; --cinta: #F4C430; --cinta-borde: #D9A914;
+  --sobre-cab: #ffffff; --sobre-cab-2: #9AA3AD; /* texto sobre la cabecera (js/marca.js los ajusta a cada oficina) */
   --sans: 'Fira Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --cartel: 'Anton', 'Fira Sans', Impact, 'Arial Narrow', sans-serif;
   --mono: var(--sans);
@@ -31,7 +32,7 @@
   --txt: #ECEEF0; --txt-2: #A9B2BB; --txt-3: #7F8993; --enlace: #8EC1FF; --acento-txt: var(--acento-oscuro, #F4C430);
 }
 
-body { font-family: var(--sans); font-feature-settings: 'kern', 'liga'; letter-spacing: 0; }
+body { font-family: var(--letra); font-stretch: var(--estirar); font-feature-settings: 'kern', 'liga'; letter-spacing: 0; }
 a { color: var(--enlace); }
 .num, time, .kpi strong, .cal-num, .dist, .tabla td, .tabla th { font-variant-numeric: tabular-nums lining-nums; }
 ::selection { background: var(--cinta); color: var(--tinta); }
@@ -54,16 +55,16 @@ a { color: var(--enlace); }
 .badge { font-size: .74rem; font-weight: 600; border-radius: 4px; padding: 2px 7px; }
 
 /* ---------- Cabecera = tapa del case (siempre asfalto) ---------- */
-.cab { background: var(--asfalto); border-bottom: 3px solid var(--cinta); color: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.cab-txt strong { font-family: var(--cartel); font-weight: 400; font-size: 1.32rem; letter-spacing: .05em; text-transform: uppercase; color: #fff;
+.cab { background: var(--asfalto); border-bottom: 3px solid var(--cinta); color: var(--sobre-cab); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.cab-txt strong { font-family: var(--cartel); font-weight: 400; font-size: 1.32rem; letter-spacing: .05em; text-transform: uppercase; color: var(--sobre-cab);
   -webkit-mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); mask-image: linear-gradient(to bottom, #000 0 47%, transparent 47% 55%, #000 55%); }
-#cab-sub small { color: #AEB6BF; font-size: .8rem; }
-#cab-sub select { background-color: var(--asfalto-2); color: #fff; border-color: #464C54; }
+#cab-sub small { color: var(--sobre-cab-2); font-size: .8rem; }
+#cab-sub select { background-color: var(--asfalto-2); color: var(--sobre-cab); border-color: color-mix(in srgb, var(--sobre-cab, #fff) 22%, var(--asfalto)); }
 .logo { width: 38px; height: 38px; border-radius: 6px; background: var(--cinta); box-shadow: none; }
 .logo span { background: none; color: var(--tinta); font-family: var(--cartel); font-weight: 400; font-size: 1.15rem; letter-spacing: .02em; padding: 0;
   -webkit-mask-image: linear-gradient(to bottom, #000 0 46%, transparent 46% 56%, #000 56%); mask-image: linear-gradient(to bottom, #000 0 46%, transparent 46% 56%, #000 56%); }
 .logo.grande { width: 76px; height: 76px; border-radius: 12px; } .logo.grande span { font-size: 2.3rem; }
-.rol { background: transparent; border: 1px solid #5B636C; color: #D5DAE0; font-weight: 600; border-radius: 4px; }
+.rol { background: transparent; border: 1px solid color-mix(in srgb, var(--sobre-cab, #fff) 30%, var(--asfalto)); color: var(--sobre-cab-2); font-weight: 600; border-radius: 4px; }
 .cab .rol-admin, .cab .rol-responsable { background: var(--cinta); color: var(--tinta); border-color: var(--cinta); }
 .cab .rol-editor { color: var(--cinta); border-color: var(--cinta); }
 .rejilla .rol-admin, .contactos .rol-admin, .ficha .rol-admin, .pagina .rol-admin { background: var(--cinta); color: var(--tinta); border-color: var(--cinta-borde); }
@@ -72,8 +73,8 @@ a { color: var(--enlace); }
 
 /* ---------- Navegación = pie del case ---------- */
 .nav { background: var(--asfalto); border-top: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.nav a { color: #9AA3AD; font-weight: 500; font-size: .7rem; }
-.nav a.activo { color: #fff; }
+.nav a { color: var(--sobre-cab-2); font-weight: 500; font-size: .7rem; }
+.nav a.activo { color: var(--sobre-cab); }
 .nav a.activo::before { background: var(--cinta); height: 3px; width: 32px; border-radius: 0; }
 @media (min-width: 900px) {
   .nav { border-right: 0; }
@@ -84,22 +85,22 @@ a { color: var(--enlace); }
 .btn { border-radius: var(--radio-s); font-weight: 600; font-size: .92rem; letter-spacing: 0; border-color: var(--borde); background: var(--card); }
 .btn:hover { border-color: var(--txt-3); }
 .btn.primary { background: var(--cinta); border-color: var(--cinta-borde); color: var(--tinta); }
-.btn.primary:hover { filter: none; background: #F7CF4E; }
+.btn.primary:hover { filter: brightness(1.08); background: var(--cinta); }
 .btn.danger { color: var(--error); }
 .btn.primary.danger, .modal .btn.danger:last-child { background: var(--error); border-color: var(--error); color: #fff; }
 .ico-btn { border-radius: var(--radio-s); }
 .chip-btn { border-radius: var(--radio-s); font-weight: 500; }
-.chip-btn.on { background: var(--asfalto); border-color: var(--asfalto); color: #fff; }
+.chip-btn.on { background: var(--asfalto); border-color: var(--asfalto); color: var(--sobre-cab); }
 [data-tema="oscuro"] .chip-btn.on { background: var(--cinta); border-color: var(--cinta); color: var(--tinta); }
 .segmentado { border-radius: var(--radio-s); padding: 3px; }
 .segmentado button { border-radius: 4px; font-weight: 500; }
-.segmentado button.on { background: var(--asfalto); color: #fff; }
+.segmentado button.on { background: var(--asfalto); color: var(--sobre-cab); }
 [data-tema="oscuro"] .segmentado button.on { background: var(--cinta); color: var(--tinta); }
 .buscador { border-radius: var(--radio-s); }
 input, select, textarea { border-radius: var(--radio-s); }
 input:focus, select:focus, textarea:focus { border-color: var(--txt-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cinta) 55%, transparent); }
 .barra-guardar { border-radius: var(--radio); background: var(--asfalto); padding: 8px; }
-.barra-guardar .btn.ghost { color: #fff; border-color: #5B636C; background: transparent; }
+.barra-guardar .btn.ghost { color: var(--sobre-cab); border-color: color-mix(in srgb, var(--sobre-cab, #fff) 30%, var(--asfalto)); background: transparent; }
 
 /* ---------- Hojas y paneles: papel sobre aluminio, sin sombras ---------- */
 .caja, .form fieldset, .calendario, .lugar, .menu-item, .modal, .tiempo, .persona { border-radius: var(--radio); box-shadow: none; }
@@ -128,7 +129,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--txt-2); box-shad
 .t-cuerpo h3 { font-size: 1.04rem; font-weight: 600; margin: 3px 0 2px; }
 .t-cuerpo p { font-size: .9rem; }
 .t-grupos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px !important; }
-.t-hora { font-family: var(--sans); color: var(--txt); font-weight: 600; margin-left: 0; }
+.t-hora { font-family: var(--mono); color: var(--txt); font-weight: 600; margin-left: 0; }
 
 /* ---------- Cinta de banda (spike tape) ---------- */
 .cinta { display: inline-block; padding: 3px 11px 3px 10px; background: var(--gc, var(--cinta)); color: var(--gt, #fff); font-weight: 700; font-size: .76rem; line-height: 1.25; white-space: nowrap;
@@ -165,7 +166,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--txt-2); box-shad
 .dist { color: var(--txt-2); font-weight: 600; }
 .menu-item .ico { color: var(--txt); }
 .subida .ico { color: var(--txt-2); }
-.estrellas { color: #E0A800; }
+.estrellas { color: var(--aviso-vivo); }
 .cal-ev { border-radius: 2px; }
 .cal-celda { border-radius: 4px; }
 .cal-celda.hoy { outline: 2px solid var(--cinta); }
@@ -176,7 +177,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--txt-2); box-shad
 .volver { color: var(--txt-2); }
 
 /* ---------- Entrada: acreditación de backstage ---------- */
-.entrada { background: var(--asfalto); color: #fff; }
+.entrada { background: var(--asfalto); color: var(--sobre-cab); }
 .entrada-box { max-width: 360px; }
 .laminado { position: relative; background: #fff; color: var(--asfalto); border-radius: 14px; padding: 0 0 22px; text-align: left; overflow: hidden; margin: 26px auto 0; box-shadow: 0 30px 60px rgba(0, 0, 0, .35); }
 .laminado::before { content: ""; position: absolute; top: 14px; left: 50%; width: 46px; height: 9px; margin-left: -23px; border-radius: 9px; background: var(--asfalto); z-index: 2; }
@@ -230,11 +231,11 @@ html.bloqueada body { overflow: hidden; }
 .contador { display: inline-grid; place-items: center; min-width: 1.5em; height: 1.5em; padding: 0 .4em; border-radius: 99px; background: var(--cinta); color: var(--tinta); font-weight: 700; font-size: .8rem; margin-left: 6px; }
 
 /* ---------- Personalización (estética de oficina y banda) ---------- */
-html.titulos-sobrios .titulo, html.titulos-sobrios .ficha-cab h1, .titulos-sobrios .mv-cab strong { font-family: var(--sans); font-weight: 700; letter-spacing: -.01em; }
-html.titulos-sobrios .cab-txt strong { font-family: var(--sans); font-weight: 700; letter-spacing: .02em; -webkit-mask-image: none; mask-image: none; }
+html.titulos-sobrios .titulo, html.titulos-sobrios .ficha-cab h1, .titulos-sobrios .mv-cab strong { font-family: var(--letra); font-weight: 700; letter-spacing: -.01em; }
+html.titulos-sobrios .cab-txt strong { font-family: var(--letra); font-weight: 700; letter-spacing: .02em; -webkit-mask-image: none; mask-image: none; }
 .logo.con-img { background: #fff; padding: 3px; overflow: hidden; }
 .logo.con-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.cab-ayuda { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #5B636C; background: transparent; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.cab-ayuda { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--sobre-cab, #fff) 30%, var(--asfalto)); background: transparent; color: var(--sobre-cab); font-weight: 700; font-size: 1rem; cursor: pointer; }
 .cab-ayuda:hover { border-color: var(--cinta); color: var(--cinta); }
 .avatar.con-img { background: #fff; padding: 4px; border: 1px solid var(--borde); }
 .avatar.con-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -263,11 +264,12 @@ html.titulos-sobrios .cab-txt strong { font-family: var(--sans); font-weight: 70
 .muestra { display: block; height: 30px; border-radius: 4px; position: relative; }
 .muestra i { position: absolute; left: 8px; right: 8px; bottom: 6px; height: 6px; border-radius: 2px; }
 .marca-vista { border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
-.mv-cab { background: var(--asfalto); border-bottom: 3px solid var(--cinta); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.mv-cab { background: var(--asfalto); border-bottom: 3px solid var(--cinta); color: var(--sobre-cab); display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .mv-cab strong { font-family: var(--cartel); font-weight: 400; font-size: 1.15rem; letter-spacing: .04em; text-transform: uppercase; }
 .mv-logo { width: 32px; height: 32px; border-radius: 5px; background: var(--cinta); color: var(--tinta); display: grid; place-items: center; font-family: var(--cartel); overflow: hidden; }
 .mv-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .mv-cuerpo { background: var(--card); padding: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mv-texto { flex-basis: 100%; margin: 0; color: var(--txt); font-family: var(--letra); font-stretch: var(--estirar); text-align: var(--alinear); -webkit-hyphens: var(--guiones); hyphens: var(--guiones); }
 .mv-btn { background: var(--cinta); color: var(--tinta); border: 1px solid var(--cinta-borde); padding: 7px 14px; border-radius: var(--radio-s); font-weight: 600; font-size: .9rem; }
 .mv-cinta { background: var(--cinta); color: var(--tinta); padding: 3px 10px; font-weight: 600; font-size: .8rem; clip-path: polygon(0 0, 100% 0, 97% 50%, 100% 100%, 0 100%, 3% 50%); }
 
@@ -443,9 +445,9 @@ html { scroll-padding-top: 96px; scroll-padding-bottom: 96px; }
 .aviso-mini { background: var(--card-2); border-left: 3px solid var(--acento-2); padding: 8px 10px; border-radius: var(--radio-s); font-size: .88rem; }
 .resumen-cabe { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; }
 .cabe { font-size: .88rem; font-weight: 600; padding: 6px 9px; border-radius: var(--radio-s); margin: 6px 0; }
-.cabe-cabe, .cabe-si { color: #1f8a43; } .cabe.cabe-cabe { background: #1f8a4318; }
-.cabe-duda { color: #b7791f; } .cabe.cabe-duda { background: #b7791f1c; }
-.cabe-no { color: var(--error); } .cabe.cabe-no { background: #d6303018; }
+.cabe-cabe, .cabe-si { color: var(--ok); } .cabe.cabe-cabe { background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.cabe-duda { color: var(--aviso); } .cabe.cabe-duda { background: color-mix(in srgb, var(--aviso) 11%, transparent); }
+.cabe-no { color: var(--error); } .cabe.cabe-no { background: color-mix(in srgb, var(--error) 10%, transparent); }
 /* Lugares con Google Maps (v3.2) */
 .mapa-google .mg-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .mapa-google .mg-cab h2 { margin: 0; }
@@ -554,7 +556,7 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
 }
 @media (orientation: landscape) and (max-height: 540px) { #intro .intro-simbolo { width: min(24vh, 150px); } #intro .intro-marca { margin-top: 12px; font-size: clamp(2rem, 13vh, 3.6rem); } #intro .intro-eslogan { margin-top: 10px; } }
 #aviso-version { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 10px); z-index: 9800; display: flex; gap: 12px; align-items: center;
-  background: #24282D; color: #fff; padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); border-left: 4px solid #F4C430; font-size: .92rem; max-width: 94vw; }
+  background: var(--asfalto); color: var(--sobre-cab); padding: 10px 12px 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); border-left: 4px solid var(--cinta); font-size: .92rem; max-width: 94vw; }
 @media print { .no-print, #print .no-print { display: none !important; } }
 /* Marca blanca: nombres de oficina largos en la cabecera */
 .cab-txt strong.largo { font-size: 1.05rem; letter-spacing: .03em; }

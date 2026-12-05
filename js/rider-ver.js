@@ -5,7 +5,8 @@ import { firebaseConfig } from './config.js';
 import * as CONFIG from './config.js';
 import { h, setHTML, $ } from './util.js';
 import { variables, cssColores, imgSrc, resolver } from './marca.js';
-import { cuerpoRider, TIPOS_ADJUNTO } from './rider-cuerpo.js';
+import { cuerpoRider, riderImpreso, TIPOS_ADJUNTO } from './rider-cuerpo.js';
+import { marcaImpresion, lanzarImpresion } from './impresion.js';
 
 const V = '10.14.1';
 const DEMO = !!window.__SP_DEMO;
@@ -83,12 +84,15 @@ function pintar(d) {
     <div class="rider-cuerpo tec-cuerpo">${cuerpoRider(r, banda)}</div>
     <footer class="pm-pie">${of.nombre ? h`${of.nombre}${of.contacto ? ' · ' + of.contacto : ''}<br>` : ''}<span class="muted">con Stage Pilot</span><br><span class="aviso-recaptcha">Protegido por reCAPTCHA: se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</span></footer>
   </div>`);
-  $('#tec-imprimir').onclick = () => window.print();
+  // PDF: la MISMA plantilla que en la app (riderImpreso), ya preparada para el botón y para «Imprimir» del navegador
+  const mh = marcaImpresion({ marca, nombre: of.nombre || '', contacto: of.contacto || '', logoOf, logoBanda });
+  setHTML($('#print'), riderImpreso(r, banda, mh));
+  $('#tec-imprimir').onclick = () => lanzarImpresion();
   plegables(main.querySelector('.tec-cuerpo'));
-  // Planos: las imágenes se pintan dentro; «Ver a tamaño completo» o «Abrir PDF» los abre
+  // Planos: las imágenes se pintan dentro (en pantalla y en el PDF); «Ver a tamaño completo» o «Abrir PDF» los abre
   for (const a of (r.adjuntos || []).filter((x) => /^image\//.test(x.mime))) {
-    const box = main.querySelector(`[data-adj-img="${a.id}"]`); if (!box) continue;
-    leerAdjunto(a).then((u) => setHTML(box, h`<img src="${u}" alt="${TIPOS_ADJUNTO[a.tipo] || a.nombre}" class="adj-img">`), (e) => setHTML(box, h`<p class="muted">${e.message}</p>`));
+    const cajas = [main, $('#print')].map((raiz) => raiz.querySelector(`[data-adj-img="${a.id}"]`)).filter(Boolean); if (!cajas.length) continue;
+    leerAdjunto(a).then((u) => cajas.forEach((box) => setHTML(box, h`<img src="${u}" alt="${TIPOS_ADJUNTO[a.tipo] || a.nombre}" class="adj-img">`)), (e) => cajas.forEach((box) => setHTML(box, h`<p class="muted">${e.message}</p>`)));
   }
   main.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-adj-abrir]'); if (!b) return;

@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.38.0 — 05/12/2026 — Todos los apartados iguales, letra y alineación elegibles y PDF unificados
+- **Letra y alineación de la oficina**: en *Mi oficina → Logo, portada y estética* hay dos listas nuevas: **tipo de letra** (Fira Sans, Neutra, Clásica, Muy legible, Estrecha) y **alineación** (izquierda, centrado, derecha, justificado). Se aplican a toda la app a la vez y a los PDF. La vista previa «Así se verá» lo enseña con un texto de ejemplo. De serie, como hasta ahora: Fira Sans a la izquierda.
+- **Rider**: elige su propia letra y alineación con las mismas listas (más «La de la oficina»). Los riders que ya existían siguen justificados.
+- **PDF iguales desde todos los sitios**: el rider del **enlace del técnico** se imprimía de otra forma (la pantalla tal cual); ahora sale con la misma plantilla que en la app (cabecera de la oficina incluida). La hoja de ruta y el tour book comparten la misma cabecera y pie.
+- **Colores**: fuera los colores fijos en pantallas sueltas; todo usa las variables comunes (mismos tonos). Arreglos que salen de ahí: el texto de la cabecera, el menú y la barra de guardar se adapta si la oficina elige una cabecera clara; el botón principal ya no se vuelve amarillo al pasar el ratón con otro color de acento; tus mensajes en *Pregunta* se leen mejor.
+- Pruebas: nueva `v67`; ajustadas `v65` y `v66` (y `scripts/test.sh` reconoce las pruebas que terminan en «TODO EN VERDE»).
+
 ## v3.37.1 — 05/12/2026 — Contacto y horarios con el color de la oficina
 - Los bloques **Contacto** y **Montaje, prueba y show** salían en blanco: ahora llevan la misma cabecera con el color de la oficina que las familias (en la app y en el enlace del técnico). En el PDF van con su título en el color de la oficina y sin partirse.
 

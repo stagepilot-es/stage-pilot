@@ -38,7 +38,7 @@ async def main():
         ok('MT. CULTURA Y MÚSICA' in txt.upper() and 'Los Acoples' in txt, 'Al volver: animación con el nombre de la oficina y la banda')
         ok('STAGE PILOT' not in txt.upper(), 'Al volver: no sale Stage Pilot')
         ok((await pg2.inner_text('#intro .intro-logo')).strip() == 'MC', 'Sin logo: iniciales de la oficina')
-        ok(await pg2.title() == 'MT. Cultura y Música', 'La pestaña ya lleva el nombre de la oficina durante la animación')
+        tit = await pg2.title(); ok(tit == 'MT. Cultura y Música', f'La pestaña ya lleva el nombre de la oficina durante la animación ({tit!r})')
         await pg2.wait_for_selector('#intro', state='detached', timeout=12000)
         await pg2.close()
 

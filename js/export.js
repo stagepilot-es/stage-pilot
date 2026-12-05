@@ -1,5 +1,6 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
-import { imgSrc, SIMBOLO, resolver } from './marca.js';
+import { imgSrc, SIMBOLO } from './marca.js';
+import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion } from './impresion.js';
 import { h, setHTML, fmtFecha, $ } from './util.js';
 import { state } from './db.js';
 import { tiempoGuardado } from './geo.js';
@@ -19,29 +20,13 @@ const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
 // En la hoja impresa manda el logo de la banda; si no tiene, el de la oficina
 const oficinaDe = (ev) => { const g = state.grupos[ev.grupoId] || {}; return { nombre: g.oficinaNombre || 'Stage Pilot', contacto: g.oficinaContacto || '', logoUrl: imgSrc(g.logo) || imgSrc(g.oficinaLogo) }; };
 
-// Apariencia de la oficina para la hoja impresa: colores de su estética, tipo de títulos, logo, nombre y contacto
+// Apariencia de la oficina para la hoja impresa: colores de su estética, tipo de títulos, letra, logo, nombre y contacto
 export function marcaHoja(ev) {
   const g = state.grupos[ev.grupoId] || {}, of = state.oficinas?.[g.oficinaId] || null;
-  const m = resolver(of?.marca || g.oficinaMarca || {});
-  const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
-  // En papel blanco el acento muy claro (p. ej. blanco en «Minimal») no se vería: se usa el color de la cabecera
-  const raya = lum(m.acento) > 0.85 ? m.cab : m.acento;
-  const suave = '#' + [1, 3, 5].map((i) => Math.round(parseInt(raya.slice(i, i + 2), 16) * 0.12 + 255 * 0.88).toString(16).padStart(2, '0')).join('');
-  const imp = ['color', 'cebra'].includes((of?.marca || g.oficinaMarca || {}).impresion) ? (of?.marca || g.oficinaMarca).impresion : 'sencillo';
-  return { m, imp, raya, suave, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: imgSrc(of?.logoUrl) || imgSrc(g.oficinaLogo), logoBanda: imgSrc(g.logo) };
+  return marcaImpresion({ marca: of?.marca || g.oficinaMarca || {}, nombre: of?.nombre || g.oficinaNombre || '', contacto: of?.contacto || g.oficinaContacto || '', logoOf: of?.logoUrl || g.oficinaLogo, logoBanda: g.logo });
 }
 
-// Cabecera de la oficina para cualquier documento impreso (hoja de ruta, rider…)
-export const estiloImpresion = (grupoId) => { const mh = marcaHoja({ grupoId }); return { clase: 'p2t-' + mh.imp, estilo: `--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}` }; };
-export function cabeceraOficinaPrint(grupoId, rotulo = 'Hoja de ruta') {
-  const mh = marcaHoja({ grupoId });
-  return h`<div class="p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''} p2-solo" style="--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}">
-    <header class="p2-of">
-      ${mh.logoOf ? h`<img src="${mh.logoOf}" alt="" class="p2-of-logo">` : h`<div class="p2-of-logo p2-of-sin">${SIMBOLO}</div>`}
-      <div class="p2-of-txt"><strong>${mh.nombre || 'Stage Pilot'}</strong>${mh.contacto ? h`<span>${mh.contacto}</span>` : ''}</div>
-      <div class="p2-of-doc">${rotulo}</div>
-    </header></div>`;
-}
+export { lanzarImpresion };
 
 export function textoHoja(ev) {
   const L = []; const ve = (k) => !ocultoEnHoja(ev, k);
@@ -141,7 +126,6 @@ function pintarApartados(ev, ap) {
 }
 
 function htmlHoja(ev, soloApartados = false) {
-  const aj = oficinaDe(ev);
   const sec = (t, cont) => cont ? h`<section><h2>${t}</h2>${cont}</section>` : '';
   const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
   const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
@@ -151,7 +135,6 @@ function htmlHoja(ev, soloApartados = false) {
   const cartel = [...(ev.cartel || [])].sort((a, b) => minutos(a.show) - minutos(b.show));
   const mh = marcaHoja(ev);
   const dia = new Date(ev.fecha + 'T12:00:00');
-  const estilo = `--pc:${mh.m.cab};--pa:${mh.m.acento};--pr:${mh.raya};--ps:${mh.suave}`;
   const t = tiempoGuardado(ev), r0 = (x) => Math.round(+x);
   const apartados = {
     tiempo: t ? h`<div class="p2-tiempo"><strong>${t.icono} ${t.texto}${t.sitio ? ` en ${t.sitio}` : ''}</strong> · ${r0(t.min)}° / ${r0(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}${t.viento != null ? ` · viento ${r0(t.viento)} km/h` : ''}${t.hHora ? ` · a las ${t.hHora}: ${r0(t.hTemp)}°` : ''}${t.pone ? ` · puesta de sol ${t.pone}` : ''}</div>` : '',
@@ -189,12 +172,8 @@ function htmlHoja(ev, soloApartados = false) {
     notas: ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : '',
   };  if (soloApartados) return apartados;
 
-  return h`<div class="p-hoja p2 p2t-${mh.imp} ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''}" style="${estilo}">
-    <header class="p2-of">
-      ${mh.logoOf ? h`<img src="${mh.logoOf}" alt="" class="p2-of-logo">` : h`<div class="p2-of-logo p2-of-sin">${SIMBOLO}</div>`}
-      <div class="p2-of-txt"><strong>${mh.nombre || aj.nombre}</strong>${mh.contacto ? h`<span>${mh.contacto}</span>` : ''}</div>
-      <div class="p2-of-doc">Hoja de ruta</div>
-    </header>
+  return h`<div class="p-hoja p2 p2t-${mh.imp} ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''}" style="${mh.estilo}">
+    ${cabeceraImpresa(mh, 'Hoja de ruta')}
     <section class="p2-ev">
       <div class="p2-ev-txt">
         <div class="p2-eyebrow">${TIPOS_DIA[ev.tipo] || 'Hoja de ruta'}${ev.estado && ev.estado !== 'confirmado' ? ' · ' + ev.estado : ''}</div>
@@ -205,7 +184,7 @@ function htmlHoja(ev, soloApartados = false) {
       ${isNaN(dia) ? '' : h`<div class="p2-dia"><span>${dia.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</span><strong>${dia.getDate()}</strong><span>${dia.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</span></div>`}
     </section>
     ${pintarApartados(ev, apartados)}
-    <footer class="p-foot p2-pie"><span>${mh.nombre || aj.nombre}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>con Stage Pilot</span></footer>
+    ${pieImpreso(mh)}
   </div>`;
 }
 
@@ -216,22 +195,6 @@ export function imprimir(ev) {
 
 // Tour book: varias hojas de ruta en un solo documento (una por página)
 export function imprimirVarias(evs, titulo) {
-  setHTML($('#print'), h`${titulo ? h`<div class="p-portada"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map((e) => htmlHoja(e))}`);
+  setHTML($('#print'), h`${titulo ? h`<div class="p-portada" style="${evs[0] ? marcaHoja(evs[0]).estilo : ''}"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map((e) => htmlHoja(e))}`);
   lanzarImpresion();
-}
-
-export function lanzarImpresion() {
-  // En pantalla #print está oculto; en @media print solo se ve #print (no hace falta limpiar después,
-  // lo que evita problemas en iPhone/iPad, donde window.print() no bloquea).
-  const img = $('#print img');
-  if (window.__SP_DEMO) { // la vista previa no permite imprimir: se muestra cómo quedaría
-    document.body.classList.add('ver-print');
-    const cerrar = document.createElement('button'); cerrar.className = 'btn primary cerrar-print'; cerrar.type = 'button'; cerrar.textContent = 'Cerrar vista de impresión';
-    cerrar.onclick = () => { document.body.classList.remove('ver-print'); cerrar.remove(); };
-    document.body.appendChild(cerrar); window.scrollTo(0, 0);
-    return;
-  }
-  let lanzado = false;
-  const lanzar = () => { if (lanzado) return; lanzado = true; setTimeout(() => window.print(), 100); };
-  if (img && !img.complete) { img.onload = img.onerror = lanzar; setTimeout(lanzar, 2500); } else lanzar();
 }
