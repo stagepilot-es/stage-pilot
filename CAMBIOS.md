@@ -1,9 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.37.0 — 05/12/2026 — Rider: contactos y horarios primero; bloques desplegables para el técnico
+- En el rider salen **primero los contactos** y **después los horarios** (montaje, prueba y show), antes de las familias. Ya no están dentro de *General*. Igual en la app, en el PDF y en el enlace del técnico; en el editor también van arriba.
+- El primer bloque del editor se llama ahora **«Datos del rider»** (nombre, versión, tipo de letra e introducción), para no confundirlo con la familia *General*.
+- **Enlace del técnico con bloques desplegables**, como en la app: todo sale plegado y se abre tocando el título. Al imprimir sale todo desplegado.
+- Prueba `v66` ampliada.
+
 ## v3.36.0 — 05/12/2026 — Rider: cabeceras con el color de la oficina, texto justificado y tipo de letra
 - **Cabeceras de familia** (Sonido, Luces, Vídeo, Hospitality, General): sin emoticonos, con el **color de la oficina** y de borde a borde. Ya no sale la barra negra en medio de la caja.
 - **Textos justificados** en el rider (al verlo, en la página del técnico y en el PDF).
-- **Tipo de letra del rider**: al editarlo, en *General*, se elige entre Fira Sans (la de la app), Neutra, Clásica (con remates), Muy legible y Estrecha. Se ve igual en la app, en el PDF y en el enlace del técnico.
+- **Tipo de letra del rider**: al editarlo, en *Datos del rider* (antes *General*), se elige entre Fira Sans (la de la app), Neutra, Clásica (con remates), Muy legible y Estrecha. Se ve igual en la app, en el PDF y en el enlace del técnico.
 - **Impresión sin cortes**: ningún bloque se parte entre dos páginas, y el título de cada familia va siempre pegado a su primer bloque (antes la cabecera de Hospitality podía quedarse sola al final de una hoja).
 - Prueba `v66` ampliada.
 

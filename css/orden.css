@@ -728,5 +728,4 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 .pagina-tecnico .tec-barra .logo img { width: 100%; height: 100%; object-fit: contain; }
 .pagina-tecnico .tec-ini { font-weight: 700; color: var(--sobre-cab, #fff); }
 .pagina-tecnico .pm.tec { max-width: 1000px; }
-.pagina-tecnico .tec-cuerpo .r-familia > .r-fam-tit { cursor: default; }
 @media print { .pagina-tecnico .tec-barra { position: static; } .pagina-tecnico .caja { break-inside: avoid; } .pagina-tecnico .caja.r-familia { break-inside: auto; border: 0; } }

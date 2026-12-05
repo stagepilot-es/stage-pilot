@@ -27,7 +27,8 @@ const FAM_ADJUNTO = { luces: 'luces', patch: 'luces', escenario: 'sonido', input
 export const familiaAdjunto = (a) => FAM_ADJUNTO[a?.tipo] || 'general';
 
 export const FIJOS_RIDER = { tiempos: 'Montaje, prueba y show', canales: 'Lista de canales', plot: 'Stage plot', adjuntos: 'Planos y adjuntos', miembros: 'Miembros', contactos: 'Contacto' };
-export const FAM_FIJO = { tiempos: 'general', canales: 'sonido', plot: 'sonido', miembros: 'general', contactos: 'general' };
+// Contactos y horarios (montaje, prueba y show) van arriba del todo, antes de las familias (v3.37)
+export const FAM_FIJO = { tiempos: 'arriba', canales: 'sonido', plot: 'sonido', miembros: 'general', contactos: 'arriba' };
 
 // Familia de una sección: la elegida o, en riders antiguos, la que corresponde a su título
 const sinAcentos = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -80,5 +81,6 @@ export function cuerpoRider(r, g, opc = {}) {
   return h`<div class="r-texto r-letra-${letraRider(r)}">
     ${vacio ? h`<p class="vacio">Este rider aún está vacío. Pulsa «Editar» para añadir secciones, canales, el stage plot o el plano de iluminación.</p>` : ''}
     ${r.intro ? h`<p class="pre rider-intro">${r.intro}</p>` : ''}
+    ${apartados.contactos}${apartados.tiempos}
     ${familias}</div>`;
 }

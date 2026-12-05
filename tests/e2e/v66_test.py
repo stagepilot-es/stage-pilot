@@ -71,6 +71,12 @@ async def main():
         ok('Rider' in await tp.inner_text('#pm h1') and 'MT. Cultura y Música' in await tp.inner_text('#tec-cab'), 'El técnico lo abre sin cuenta, con el nombre de la oficina')
         ok(await tp.locator('.r-familia[data-fam="video"]').count() == 1, 'El técnico lo ve por familias')
         ok(await tp.locator('.r-texto.r-letra-clasica').count() == 1, 'El técnico lo ve con el tipo de letra elegido')
+        # v3.37: contactos y horarios arriba; bloques desplegables también para el técnico
+        prim = await tp.eval_on_selector_all('.r-texto > .caja > h2', 'l => l.slice(0, 2).map(x => x.textContent.trim())')
+        ok(prim == ['Contacto', 'Montaje, prueba y show'], f'Primero los contactos y luego los horarios ({prim})')
+        ok(await tp.locator('.r-familia.plegado').count() >= 3, 'Los bloques del técnico salen plegados')
+        await tp.click('.r-familia[data-fam="sonido"] > .r-fam-tit')
+        ok(await tp.locator('.r-familia[data-fam="sonido"].plegado').count() == 0, 'Tocando el título se despliega')
         ok(await tp.locator('a[href*="editar"], [data-acc="borrar"], input, textarea').count() == 0, 'Solo lectura: nada que editar')
         for w, hgt in ((390, 844), (844, 390)):
             await tp.set_viewport_size({'width': w, 'height': hgt}); await tp.wait_for_timeout(150)

@@ -215,20 +215,19 @@ export async function editar(_, m, main = $('#vista')) {
     <a href="#/riders?grupo=${g.id}" class="volver">${ico('atras')} Riders</a>
     <h1 class="titulo">${rid ? 'Editar rider' : 'Nuevo rider'} · ${g.nombre}</h1>
     <form id="f-rider" class="form" novalidate>
-      <fieldset><legend>General</legend><div class="campos">
+      <fieldset><legend>Datos del rider</legend><div class="campos">
         <label class="campo full"><span>Nombre del rider *</span><input id="r-nombre" value="${r.nombre}" maxlength="200" required></label>
         <label class="campo"><span>Versión / temporada</span><input id="r-version" value="${r.version || ''}" placeholder="p. ej. 2026–2027"></label>
         <label class="campo"><span>Tipo de letra</span><select id="r-letra">${Object.entries(LETRAS).map(([k, t]) => h`<option value="${k}" class="r-letra-${k}" ${letraRider(r) === k ? 'selected' : ''}>${t}</option>`)}</select></label>
         <label class="campo full"><span>Introducción</span><textarea id="r-intro" rows="2" placeholder="Un saludo y agradecimiento al equipo local…">${r.intro || ''}</textarea></label>
       </div></fieldset>
-      <p class="muted mini">El rider va por familias (sonido, luces, vídeo, hospitality y general) y dentro de cada una están sus apartados. Cambia el nombre de un apartado, pásalo a otra familia, quítalo o añade los tuyos. Los vacíos no se imprimen.</p>
-      ${Object.keys(FAMILIAS).map((fam) => h`<fieldset class="r-fam-ed" data-fam="${fam}" data-sin-tick><legend>${FAMILIAS[fam]}</legend>
-      ${fam === 'general' ? h`
-      <fieldset><legend>Montaje, prueba y show</legend><div class="campos">
+      <fieldset id="r-ed-contactos"><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
+      <fieldset id="r-ed-tiempos"><legend>Montaje, prueba y show</legend><div class="campos">
         ${[['descarga', 'Descarga (min)'], ['montaje', 'Montaje (min)'], ['prueba', 'Prueba de sonido (min)'], ['show', 'Show (min)'], ['desmontaje', 'Desmontaje (min)']].map(([k, l]) => h`<label class="campo"><span>${l}</span><input data-t="${k}" value="${t[k] || ''}" inputmode="numeric"></label>`)}
         <label class="campo full"><span>Notas (backline propio, hands…)</span><textarea data-t="notas" rows="2">${t.notas || ''}</textarea></label>
       </div></fieldset>
-      ` : ''}
+      <p class="muted mini">Los contactos y los horarios salen los primeros. Después, el rider va por familias (sonido, luces, vídeo, hospitality y general) con sus apartados dentro. Cambia el nombre de un apartado, pásalo a otra familia, quítalo o añade los tuyos. Los vacíos no se imprimen.</p>
+      ${Object.keys(FAMILIAS).map((fam) => h`<fieldset class="r-fam-ed" data-fam="${fam}" data-sin-tick><legend>${FAMILIAS[fam]}</legend>
         <div class="r-secciones" data-fam-secs="${fam}">${r.secciones.filter((s) => familiaSeccion(s) === fam).map(bloqueSeccion)}</div>
         <button type="button" class="btn ghost sm" data-add-sec="${fam}">+ Añadir apartado de ${FAMILIAS[fam].toLowerCase()}</button>
       ${fam === 'sonido' ? h`
@@ -247,7 +246,6 @@ export async function editar(_, m, main = $('#vista')) {
       ` : ''}
       ${fam === 'general' ? h`
       <fieldset><legend>Miembros</legend><div class="lista" id="r-miembros"><div class="lrows">${r.miembros.map((x) => filaPar('miembros', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="miembros">+ Añadir miembro</button></fieldset>
-      <fieldset><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
       ` : ''}
       </fieldset>`)}
       <fieldset><legend>Planos y adjuntos</legend><p class="muted mini">Cada plano sale en su familia: el de iluminación y el patch en luces, el de escenario y la input list en sonido, el de vídeo en vídeo.</p>

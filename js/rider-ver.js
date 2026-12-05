@@ -49,6 +49,19 @@ async function iniciar() {
   pintar(d);
 }
 
+// Bloques desplegables, como en la app (v3.37): salen plegados y se abren tocando el título. Al imprimir sale todo.
+function plegables(raiz) {
+  if (!raiz) return;
+  raiz.querySelectorAll('.caja > h2:first-child').forEach((tit) => {
+    const bl = tit.parentElement;
+    bl.dataset.plegable = '1'; bl.classList.add('plegado');
+    tit.classList.add('bloque-tit'); tit.setAttribute('role', 'button'); tit.tabIndex = 0; tit.setAttribute('aria-expanded', 'false');
+  });
+  const alternar = (tit) => { const bl = tit.parentElement; const abrir = bl.classList.contains('plegado'); bl.classList.toggle('plegado', !abrir); tit.setAttribute('aria-expanded', String(abrir)); };
+  raiz.addEventListener('click', (e) => { const t = e.target.closest('.bloque-tit'); if (t && raiz.contains(t)) alternar(t); });
+  raiz.addEventListener('keydown', (e) => { const t = e.target.closest?.('.bloque-tit'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar(t); } });
+}
+
 function pintar(d) {
   const of = d.oficina || {}, banda = d.banda || {}, r = d.rider || {};
   // Imagen de la oficina: colores, título de la pestaña y barra del móvil
@@ -71,6 +84,7 @@ function pintar(d) {
     <footer class="pm-pie">${of.nombre ? h`${of.nombre}${of.contacto ? ' · ' + of.contacto : ''}<br>` : ''}<span class="muted">con Stage Pilot</span><br><span class="aviso-recaptcha">Protegido por reCAPTCHA: se aplican la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad</a> y las <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Condiciones</a> de Google.</span></footer>
   </div>`);
   $('#tec-imprimir').onclick = () => window.print();
+  plegables(main.querySelector('.tec-cuerpo'));
   // Planos: las imágenes se pintan dentro; «Ver a tamaño completo» o «Abrir PDF» los abre
   for (const a of (r.adjuntos || []).filter((x) => /^image\//.test(x.mime))) {
     const box = main.querySelector(`[data-adj-img="${a.id}"]`); if (!box) continue;
