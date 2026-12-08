@@ -583,3 +583,10 @@ html.sp-abierto .modal-wrap { z-index: 9500; } html.sp-abierto #toasts { z-index
 @keyframes sp-sube-of { to { opacity: .8; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #intro .intro-logo { transform: none; opacity: 1; } #intro .intro-logo::after { display: none; } #intro .intro-of .intro-eslogan { opacity: .8; } }
 @media (orientation: landscape) and (max-height: 540px) { #intro .intro-logo { width: min(26vh, 140px); } }
+
+/* Qué ve y qué edita (permisos por persona y apartado) */
+.perm-det { margin: 6px 0; }
+.perm-det > summary { cursor: pointer; font-size: .9rem; }
+.tabla-permisos th[scope="row"] { font-weight: 500; text-align: left; }
+.tabla-permisos td { text-align: center; width: 64px; }
+.tabla-permisos input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--acento); }

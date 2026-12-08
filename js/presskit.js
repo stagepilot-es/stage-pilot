@@ -5,7 +5,7 @@
 // mientras el enlace esté activo; se puede desactivar en cualquier momento (firestore.rules → /presskits).
 import { h, setHTML, $, $$, toast, confirmar, ir, safeUrl, compartirTexto } from './util.js';
 import { ico } from './iconos.js';
-import { state, interno, editaOf, editaBanda, urlApp } from './db.js';
+import { state, interno, editaOf, editaBanda, urlApp, editaOfS, permisoBanda } from './db.js';
 import { revisarYEnviar, remitenteOficina } from './correo.js';
 
 const F = () => interno.F;
@@ -21,7 +21,7 @@ export const urlPresskit = (t) => urlApp().replace(/[^/]*$/, '') + 'presskit.htm
 const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-export const puedePK = ({ oid, gid }) => (gid ? editaBanda(oid, gid) : editaOf(oid));
+export const puedePK = ({ oid, gid }) => (gid ? permisoBanda(oid, gid, 'presskit') : editaOfS(oid, 'presskit'));
 const duenio = ({ oid, gid }) => (gid ? state.grupos[gid] : state.oficinas[oid]);
 const nombreDe = (d) => (d.gid ? state.grupos[d.gid]?.nombre : state.oficinas[d.oid]?.nombre) || 'Presskit';
 

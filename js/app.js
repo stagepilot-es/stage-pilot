@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, ir } from './util.js';
 import { ico } from './iconos.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { aplicarTema } from './tema.js';
-import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
 import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
@@ -51,7 +51,7 @@ leerInvitacionDeURL();
 
 // ---------- Rutas ----------
 // Vehículos y material: la oficina y quien está en alguna banda (ve lo exclusivo de su banda)
-const veRecursos = () => esStaff() || state.bandasLector.length > 0;
+const veRecursos = () => (esStaff() || state.bandasLector.length > 0) && veApartado('recursos');
 const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
   { re: /^\/evento\/nuevo$/, v: (p) => Eventos.editar(null, p), nav: 'eventos', permiso: puedeEditarAlgo },
@@ -59,7 +59,7 @@ const RUTAS = [
   { re: /^\/evento\/([^/]+)\/merch$/, v: (p, m, main) => Merch.ventas(m[1], main), nav: 'eventos' },
   { re: /^\/evento\/([^/]+)$/, v: (p, m) => Eventos.detalle(m[1]), nav: 'eventos' },
   { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
-  { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
+  { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: () => editaApart('banda') },
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)\/merch$/, v: (p, m, main) => Merch.lista(m[1], main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)\/merch-pedido\/nuevo$/, v: (p, m, main) => Merch.editarPedido(m[1], null, main), nav: 'mas' },
@@ -71,12 +71,12 @@ const RUTAS = [
   { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m, main) => Riders.editar(p, [m[0], m[1], 'nuevo'], main), nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)\/editar$/, v: Riders.editar, nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)$/, v: Riders.detalle, nav: 'mas' },
-  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
-  { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
+  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: () => esStaff() && veApart('directorio') },
+  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: () => editaApart('directorio') },
+  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: () => editaApart('directorio') },
+  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: () => editaApart('directorio') },
+  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: () => esStaff() && veApart('directorio') },
+  { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: () => esStaff() && veFinanzas() },
   { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/presskit\/([A-Za-z0-9_-]{24,64})$/, v: (p, m, main) => Presskit.editar(m[1], main), nav: 'mas' },
   { re: /^\/merch$/, v: (p, m, main) => Merch.portada(p, null, main), nav: 'mas', permiso: veRecursos },
@@ -154,8 +154,8 @@ function pintarCabecera() {
   const ops = opcionesVista();
   const of = oficinaActiva();
   const ro = !enVistaLector() && state.vista ? rolOficina(state.vista) : null;
-  const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
-  const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', consulta: 'Consulta', lector: 'Banda' }[rol[0]] || rol[1];
+  const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro === 'consulta' ? 'editor' : ro, nombreRolOf(ro) || 'Oficina'] : ['lector', 'Integrante de banda'];
+  const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', lector: 'Banda' }[rol[0]] || rol[1];
   setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}" title="${rol[1]}"><span class="rol-largo">${rol[1]}</span><span class="rol-corto" aria-hidden="true">${corto}</span></span>`);
   const id = identidadActiva();
   const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
@@ -240,13 +240,13 @@ function vistaMas(_, __, main) {
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     ['pregunta', '/pregunta', 'Pregunta', 'Chat: pregunta en lenguaje normal por horarios, hotel, viajes o contactos'],
-    ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
+    veApartado('riders') && ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
     puedePre() && ['lugares', '/lugares', 'Lugares', 'Recintos, hoteles, restaurantes y parkings con mapa'],
     puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],
     veRecursos() && ['camion', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
     veRecursos() && bandasMerch().length && ['material', '/merch', 'Merchandising', 'Productos, stock por talla, ventas en cada concierto y pedidos al proveedor'],
-    esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
+    esStaff() && veFinanzas() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
     ['documento', '/sugerencias', 'Comentarios y sugerencias', state.esSuper ? 'Lo que os escriben los usuarios, y escribir uno' : '¿Algo no funciona o se te ocurre una mejora? Cuéntanoslo'],
@@ -282,6 +282,9 @@ function botonEntrar() {
 // Responsable y editores de oficina: «Preproducción» ocupa el sitio de «Lugares» (que pasa a Más). El resto ve Lugares.
 let pendientesVistos = -1;
 function ajustarNav() {
+  const dir = $('.nav a[data-nav="directorio"]'), via = $('.nav a[data-nav="viajes"]');
+  if (dir) dir.hidden = !(esStaff() && veApart('directorio'));
+  if (via) via.hidden = esStaff() && !enVistaLector() && !veApart('viajes');
   const pre = puedePre();
   const a = $('.nav a[data-nav="pre"]'), l = $('.nav a[data-nav="lugares"]');
   if (a) a.hidden = !pre;

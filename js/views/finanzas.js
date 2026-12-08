@@ -1,7 +1,7 @@
 // Resumen económico: liquidación de todos los bolos de una banda (o de la oficina) entre dos fechas
 import { h, setHTML, $, toast, fmtEuro, fmtFecha, todayISO, compartirArchivo, normaliza, store } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, editaOf, enVistaLector, gruposVisibles, eventosVisibles, leerFinanzas, oficinaActiva } from '../db.js';
+import { state, editaOf, enVistaLector, gruposVisibles, eventosVisibles, leerFinanzas, oficinaActiva, veFinanzas } from '../db.js';
 import { liquidar, sumar } from '../liquidacion.js';
 
 const f0 = store.get('filtrosFin', null);
@@ -9,7 +9,7 @@ const filtros = f0 || { grupo: '', desde: todayISO().slice(0, 4) + '-01-01', has
 let filas = null;
 
 export function vista(_, __, main) {
-  if (enVistaLector() || !oficinaActiva() || !editaOf(state.vista)) {
+  if (enVistaLector() || !oficinaActiva() || !veFinanzas()) {
     setHTML(main, h`<div class="pagina"><h1 class="titulo">Resumen económico</h1><div class="vacio">Disponible para la oficina (responsable o editor) y el administrador. Elige una oficina arriba.</div></div>`);
     return;
   }

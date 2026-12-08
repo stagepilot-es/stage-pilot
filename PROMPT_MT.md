@@ -33,16 +33,14 @@ Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
 | Nivel | Rol | Qué puede hacer |
 |---|---|---|
 | Global | **Administrador** (Guille) | TODO en todas las oficinas; crea y borra oficinas; decide el rol de cualquier persona (pantalla «Usuarios y roles») |
-| Oficina | **Responsable** | Todo en su oficina + añadir y quitar compañeros y cambiar sus roles (solo dentro de su oficina) |
-| Oficina | **Editor** | Crear, editar y borrar bandas y hojas de ruta; finanzas; enlaces de invitación; quitar miembros y cambiar su rol de banda |
-| Oficina | **Consulta** | Ver las bandas y hojas de la oficina (sin finanzas ni edición) |
-| Banda | **Lector** (por defecto) | Solo leer las hojas y la ficha de su banda |
-| Banda | **Editor de banda** | Además editar la ficha y las hojas de su banda (sin finanzas, enlaces ni miembros) |
+| Oficina | **Responsable de oficina** | Todo en su oficina + añadir y quitar compañeros y decidir qué ve y qué edita cada persona (solo dentro de su oficina) |
+| Oficina | **Editor de oficina** | Por defecto ve y edita todo; el responsable puede quitarle apartados o dejárselos solo para ver |
+| Banda | **Integrante de banda** | Por defecto ve su banda (sin DNI) y no edita; el responsable decide por persona qué ve y qué edita |
 
-- **Permisos por persona (v3.0):** además del rol, la oficina marca para cada miembro: crear/editar hojas, editar la ficha, crear/editar riders y ver la economía compartida (lectores/{email}.permisos). Sin permisos guardados vale el rol. Las reglas usan permisoBanda().
+- **Permisos por persona y apartado (v3.40):** solo el responsable (o el administrador) marca para cada persona **Ve / Edita** por apartado: hojas y preproducción, riders, ficha de banda, vehículos y material, presskit, merchandising, DNI, viajes, directorio y finanzas (personal de oficina: `staff/{email}.permisos`; integrantes: `lectores/{email}.permisos`; claves «apartado» = edita y «apartadoVer» = ve; «economia» solo para integrantes). Sin nada guardado vale el valor por defecto de cada rol. Las reglas usan `veOfS()`, `editaOfS()`, `verSec()` y `permisoBanda()`. El rol antiguo «consulta» se migra a editor de oficina con todo en solo ver; el rol de banda «editor» ya no se ofrece (los que lo tienen conservan sus permisos). Interfaz: `js/permisos.js`.
 
 - Una oficina tiene varias bandas. Ninguna oficina ve ni toca otra oficina.
-- **Acceso de miembros por enlace directo de banda** (token secreto aleatorio). Al abrirlo, la persona entra con Google y queda como **Lector** de esa banda. Solo deja de ser lector si el administrador o la oficina (responsable o editor) le cambia el rol.
+- **Acceso de miembros por enlace directo de banda** (token secreto aleatorio). Al abrirlo, la persona entra con Google y queda como **integrante** de esa banda. Lo que ve y edita lo decide después el responsable de la oficina.
 - «Cambiar enlace» invalida el anterior. La oficina puede quitar miembros y cada miembro puede salir de la banda.
 - Una persona puede estar en varias bandas u oficinas (selector de oficina en la cabecera).
 - Cada hoja de ruta pertenece a una banda (festivales: duplicar).
@@ -233,7 +231,7 @@ Código completo de todos los archivos, `firestore.rules`, `firebase.json`, mani
 1. **Sintaxis**: comprobar todos los JS (`node --check`), JSON válidos, HTML bien cerrado.
 2. **Coherencia**: cada función llamada existe, cada import/export coincide, cada campo del formulario se guarda y se vuelve a cargar.
 3. **Multiplataforma**: revisar Safari iOS/iPadOS (safe areas, zoom de inputs, ventanas emergentes de login, instalación), Android Chrome, Windows y Mac (Chrome, Edge, Safari). Nada que dependa de hover o de teclado físico.
-4. **Permisos**: probar cada acción con cada rol (administrador, responsable, editor y consulta de oficina, editor de banda, lector), y con usuarios con enlace falso o antiguo y sin enlace, contra `firestore.rules`. Comprobar que nadie puede subirse el rol, que un lector no escribe, que la finanzas solo las ve la oficina y que una oficina no ve otras oficinas.
+4. **Permisos**: probar cada acción con cada rol (administrador, responsable y editor de oficina —con y sin apartados quitados—, e integrante de banda con distintos permisos), y con usuarios con enlace falso o antiguo y sin enlace, contra `firestore.rules`. Comprobar que nadie puede subirse el rol, que un lector no escribe, que la finanzas solo las ve la oficina y que una oficina no ve otras oficinas.
 5. **Offline**: la app abre sin conexión y las ediciones se sincronizan al volver.
 6. **Seguridad**: sin `innerHTML` con datos sin escapar; sin tokens guardados; entradas validadas.
 7. **Regresión**: lo que ya funcionaba sigue funcionando.

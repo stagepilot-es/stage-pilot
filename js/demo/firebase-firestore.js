@@ -45,12 +45,25 @@ function puede(op, path, data) {
   const veOf = (o) => sup || S.has(`oficinas/${o}/staff/${e}`);
   const editaOf = (o) => sup || ['responsable', 'editor'].includes(rolOf(o));
   const respOf = (o) => sup || rolOf(o) === 'responsable';
+  const permStaff = (o) => S.get(`oficinas/${o}/staff/${e}`)?.permisos || {};
+  const veOfS = (o, k) => sup || (veOf(o) && (rolOf(o) === 'responsable' || permStaff(o)[k + 'Ver'] !== false));
+  const editaOfS = (o, k) => sup || (veOf(o) && (rolOf(o) === 'responsable' || (rolOf(o) === 'editor' && permStaff(o)[k] !== false && permStaff(o)[k + 'Ver'] !== false)));
+  const noConsulta = (o) => sup || (veOf(o) && rolOf(o) !== 'consulta');
   const enBanda = (o, g) => S.has(`oficinas/${o}/grupos/${g}/lectores/${e}`);
   const miembro = (o, g) => S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`);
-  const permiso = (o, g, k) => editaOf(o) || (!!miembro(o, g) && (miembro(o, g).permisos?.[k] ?? (miembro(o, g).rol === 'editor')));
+  const permM = (o, g) => miembro(o, g)?.permisos || {};
+  const edRolM = (o, g) => miembro(o, g)?.rol === 'editor';
+  const verM = (o, g, k) => enBanda(o, g) && (permM(o, g)[k + 'Ver'] ?? (k !== 'dni' || edRolM(o, g))) === true;
+  const puedeM = (o, g, k) => verM(o, g, k) && (permM(o, g)[k] ?? edRolM(o, g)) === true;
+  const permiso = (o, g, k) => editaOfS(o, k) || puedeM(o, g, k);
+  const verSec = (o, g, k) => veOfS(o, k) || verM(o, g, k);
   const editaBanda = (o, g) => permiso(o, g, 'banda');
   const gestionaMerch = (o, g) => permiso(o, g, 'merch');
-  const veMerch = (o, g) => veOf(o) || permiso(o, g, 'merch') || (!!miembro(o, g) && miembro(o, g).permisos?.merchVer !== false);
+  const veMerch = (o, g) => verSec(o, g, 'merch') || gestionaMerch(o, g);
+  const veEconomia = (o, g) => veOfS(o, 'finanzas') || (enBanda(o, g) && (permM(o, g).economia ?? true) === true);
+  const CLAVES_OF = ['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer', 'merch', 'merchVer', 'dni', 'dniVer', 'viajes', 'viajesVer', 'directorio', 'directorioVer', 'finanzas', 'finanzasVer'];
+  const CLAVES_BA = ['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer', 'merch', 'merchVer', 'dni', 'dniVer', 'economia'];
+  const permOk = (pm, claves) => !pm || (typeof pm === 'object' && Object.keys(pm).every((k) => claves.includes(k) && typeof pm[k] === 'boolean'));
   const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
   if (p[0] === 'staffIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
@@ -64,8 +77,8 @@ function puede(op, path, data) {
   }
   if (p[0] === 'bandasIdx') {
     if (lee) return sup || p.length === 1 || S.get(path)?.email === e;
-    if (op === 'delete') return editaOf(S.get(path)?.oficina) || S.get(path)?.email === e;
-    return editaOf(data.oficina) && data.updatedBy === e && p[1] === `${data.email}__${data.oficina}__${data.grupo}` && Object.keys(data).every((k) => ['email', 'oficina', 'grupo', 'updatedAt', 'updatedBy'].includes(k));
+    if (op === 'delete') return editaOfS(S.get(path)?.oficina, 'banda') || S.get(path)?.email === e;
+    return editaOfS(data.oficina, 'banda') && data.updatedBy === e && p[1] === `${data.email}__${data.oficina}__${data.grupo}` && Object.keys(data).every((k) => ['email', 'oficina', 'grupo', 'updatedAt', 'updatedBy'].includes(k));
   }
   if (p[0] === 'avisos_tokens') return lee || op === 'delete' ? (sup || S.get(path)?.email === e) : data?.email === e;
   if (p[0] === 'usuarios') return lee ? (sup || p[1] === e) : p[1] === e;
@@ -83,18 +96,18 @@ function puede(op, path, data) {
   if (p[0] === 'sistema') return lee && sup && p[1] === 'espacio';
   if (p[0] === 'formularios') {
     const prev = S.get(path);
-    if (lee) return p.length === 1 ? false : !!prev && (editaOf(prev.oficinaId) || ((prev.caduca?.seconds || 0) * 1000 > Date.now() && prev.estado !== 'revisado'));
-    if (op === 'delete') return editaOf(prev?.oficinaId);
-    if (op === 'create') return editaOf(data.oficinaId) && data.updatedBy === e && p[1].length >= 24 && data.estado === 'enviado' && !data.respuesta && Array.isArray(data.campos);
-    if (editaOf(prev.oficinaId) && data.updatedBy === e && data.oficinaId === prev.oficinaId) return true;
+    if (lee) return p.length === 1 ? false : !!prev && (editaOfS(prev.oficinaId, 'hojas') || ((prev.caduca?.seconds || 0) * 1000 > Date.now() && prev.estado !== 'revisado'));
+    if (op === 'delete') return editaOfS(prev?.oficinaId, 'hojas');
+    if (op === 'create') return editaOfS(data.oficinaId, 'hojas') && data.updatedBy === e && p[1].length >= 24 && data.estado === 'enviado' && !data.respuesta && Array.isArray(data.campos);
+    if (editaOfS(prev.oficinaId, 'hojas') && data.updatedBy === e && data.oficinaId === prev.oficinaId) return true;
     const cambia = Object.keys({ ...prev, ...data }).filter((k) => JSON.stringify(prev[k]) !== JSON.stringify(data[k]));
     const r = data.respuesta || {};
     return (prev.caduca?.seconds || 0) * 1000 > Date.now() && ['enviado', 'respondido'].includes(prev.estado) && cambia.every((k) => ['respuesta', 'respondidoAt', 'estado'].includes(k))
       && data.estado === 'respondido' && Object.keys(r).every((k) => ['nombre', 'comentario', 'campos', 'pre', 'preguntas'].includes(k)) && String(r.comentario || '').length <= 1000;
   }
   if (p[0] === 'presskits') {
-    const pkPuede = (d) => !!d && (d.grupoId === '' ? editaOf(d.oficinaId) : editaBanda(d.oficinaId, d.grupoId));
-    const pkVe = (d) => !!d && (veOf(d.oficinaId) || (d.grupoId !== '' && enBanda(d.oficinaId, d.grupoId)));
+    const pkPuede = (d) => !!d && (d.grupoId === '' ? editaOfS(d.oficinaId, 'presskit') : permiso(d.oficinaId, d.grupoId, 'presskit'));
+    const pkVe = (d) => !!d && (veOfS(d.oficinaId, 'presskit') || (d.grupoId !== '' && verM(d.oficinaId, d.grupoId, 'presskit')));
     const padre = S.get(`presskits/${p[1]}`);
     if (p.length === 2) {
       if (lee) return !!padre && (padre.publico === true || pkVe(padre));
@@ -115,7 +128,7 @@ function puede(op, path, data) {
   // Rider para el técnico de la sala (como en firestore.rules: riders_publicos)
   if (p[0] === 'riders_publicos') {
     const rpPuede = (d) => !!d && permiso(d.oficinaId, d.grupoId, 'riders');
-    const rpVe = (d) => !!d && (veOf(d.oficinaId) || enBanda(d.oficinaId, d.grupoId));
+    const rpVe = (d) => !!d && verSec(d.oficinaId, d.grupoId, 'riders');
     const padre = S.get(`riders_publicos/${p[1]}`);
     if (p.length === 2) {
       if (lee) return !!padre && (padre.publico === true || rpVe(padre));
@@ -135,47 +148,50 @@ function puede(op, path, data) {
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
-  if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && data.email === p[3];
+  if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && permOk(data.permisos, CLAVES_OF) && data.email === p[3];
   if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
-  if (['rutas', 'directorio', 'vehiculos', 'material'].includes(p[2])) return lee ? veOf(o) : editaOf(o);
-  if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOf(o) && data?.updatedBy === e && ['autorrelleno', 'formulario'].includes(p[3]);
+  const SEC = { rutas: 'viajes', directorio: 'directorio', vehiculos: 'recursos', material: 'recursos' };
+  if (SEC[p[2]]) return lee ? veOfS(o, SEC[p[2]]) : editaOfS(o, SEC[p[2]]);
+  if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOfS(o, 'hojas') && data?.updatedBy === e && ['autorrelleno', 'formulario'].includes(p[3]);
   if (p[2] === 'grupos') {
     const g = p[3];
-    if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOf(o);
-    if (p[4] === 'privado') return editaOf(o);
+    if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOfS(o, 'banda');
+    if (p[4] === 'privado') return editaOfS(o, 'banda');
     if (p[4] === 'lectores') {
       if (lee) return veOf(o) || p[5] === e;
-      if (op === 'delete') return editaOf(o) || p[5] === e;
-      if (op === 'update' && p[5] === e && !editaOf(o)) { const prev = S.get(path) || {}; return Object.keys({ ...prev, ...data }).every((k) => k === 'entroEn' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
-      if (op === 'update') return editaOf(o) && (!data.rol || ['lector', 'editor'].includes(data.rol)) && (!data.permisos || Object.keys(data.permisos).every((k) => ['hojas', 'banda', 'riders', 'economia', 'merch', 'merchVer'].includes(k)));
+      if (op === 'delete') return editaOfS(o, 'banda') || p[5] === e;
+      if (op === 'update' && p[5] === e && !editaOfS(o, 'banda')) { const prev = S.get(path) || {}; return Object.keys({ ...prev, ...data }).every((k) => k === 'entroEn' || JSON.stringify(prev[k]) === JSON.stringify(data[k])); }
+      if (op === 'update') { const prev = S.get(path) || {}; return editaOfS(o, 'banda') && (!data.rol || ['lector', 'editor'].includes(data.rol)) && permOk(data.permisos, CLAVES_BA)
+        && (respOf(o) || (JSON.stringify(data.permisos ?? prev.permisos ?? null) === JSON.stringify(prev.permisos ?? null) && (data.rol ?? prev.rol ?? 'lector') === (prev.rol ?? 'lector'))); }
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
-      if (editaOf(o) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
+      if (editaOfS(o, 'banda') && (!data.permisos || respOf(o)) && permOk(data.permisos, CLAVES_BA) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
         && Object.keys(data).every((k) => ['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'].includes(k))) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
-    if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? (veOf(o) || enBanda(o, g)) : op === 'delete' ? editaBanda(o, g) : editaBanda(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
+    if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? verSec(o, g, 'recursos') : op === 'delete' ? permiso(o, g, 'recursos') : permiso(o, g, 'recursos') && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
     if (p[4] === 'ventasMerch') return lee ? veMerch(o, g) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
-    if (p[4] === 'pedidosMerch') return lee ? (veOf(o) || gestionaMerch(o, g)) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && data.updatedBy === e && typeof data.proveedor === 'string' && data.proveedor.length <= 200 && ['pedido', 'recibido', 'cancelado'].includes(data.estado) && Array.isArray(data.lineas) && data.lineas.length <= 200;
+    if (p[4] === 'pedidosMerch') return lee ? (veOfS(o, 'merch') || gestionaMerch(o, g)) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && data.updatedBy === e && typeof data.proveedor === 'string' && data.proveedor.length <= 200 && ['pedido', 'recibido', 'cancelado'].includes(data.estado) && Array.isArray(data.lineas) && data.lineas.length <= 200;
     if (p[4] === 'merch') {
       if (p.length <= 6) {
         if (lee) return veMerch(o, g);
         if (op === 'delete') return gestionaMerch(o, g);
         return gestionaMerch(o, g) && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 120 && Object.keys(data).every((k) => ['nombre', 'categoria', 'precio', 'variantes', 'umbral', 'notas', 'foto', 'updatedAt', 'updatedBy'].includes(k)) && (!data.variantes || data.variantes.length <= 40) && (!data.foto || data.foto.length <= 250000);
       }
-      return lee ? (veOf(o) || gestionaMerch(o, g)) : gestionaMerch(o, g) && p[7] === 'coste';
+      return lee ? (veOfS(o, 'merch') || gestionaMerch(o, g)) : gestionaMerch(o, g) && p[7] === 'coste';
     }
     if (p[4] === 'dni') {
-      if (lee) return veOf(o) || editaBanda(o, g);
-      if (op === 'delete') return editaBanda(o, g);
-      if (p.length === 6) return editaBanda(o, g) && /^[a-z0-9]{4,20}$/.test(p[5]) && Object.keys(data).every((k) => ['nombre', 'numero', 'caducidad', 'anverso', 'reverso', 'updatedAt', 'updatedBy'].includes(k)) && String(data.numero || '').length <= 30;
-      return editaBanda(o, g) && ['anverso', 'reverso'].includes(p[7]) && typeof data.datos === 'string' && data.datos.length <= 900000 && /^data:image\/(jpeg|png|webp);base64,/.test(data.datos);
+      if (lee) return verSec(o, g, 'dni');
+      if (op === 'delete') return permiso(o, g, 'dni');
+      if (p.length === 6) return permiso(o, g, 'dni') && /^[a-z0-9]{4,20}$/.test(p[5]) && Object.keys(data).every((k) => ['nombre', 'numero', 'caducidad', 'anverso', 'reverso', 'updatedAt', 'updatedBy'].includes(k)) && String(data.numero || '').length <= 30;
+      return permiso(o, g, 'dni') && ['anverso', 'reverso'].includes(p[7]) && typeof data.datos === 'string' && data.datos.length <= 900000 && /^data:image\/(jpeg|png|webp);base64,/.test(data.datos);
     }
-    if (p[4] === 'riders') return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'riders');
+    if (p[4] === 'riders') return lee ? verSec(o, g, 'riders') : permiso(o, g, 'riders');
     if (p[4] === 'eventos') {
-      if (p.length <= 6) return lee ? (veOf(o) || enBanda(o, g)) : permiso(o, g, 'hojas');
-      if (p[6] === 'compartido') return lee ? (veOf(o) || (enBanda(o, g) && miembro(o, g).permisos?.economia !== false)) : editaOf(o);
-      return editaOf(o);
+      if (p.length <= 6) return lee ? verSec(o, g, 'hojas') : permiso(o, g, 'hojas');
+      if (p[6] === 'compartido') return lee ? veEconomia(o, g) : editaOfS(o, 'finanzas');
+      if (p[6] === 'privado') { const prod = p[7] === 'produccion'; return lee ? noConsulta(o) && veOfS(o, prod ? 'hojas' : 'finanzas') : editaOfS(o, prod ? 'hojas' : 'finanzas'); }
+      return false;
     }
   }
   return false;

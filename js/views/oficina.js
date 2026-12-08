@@ -1,7 +1,9 @@
 // Oficinas: el administrador crea oficinas; el responsable de cada oficina gestiona su equipo y sus roles.
 import { h, setHTML, $, $$, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
-import { leerFinanzas } from '../db.js';
+import { leerFinanzas, nombreRolOf, guardarPermisosStaff, permisosOfDe, APARTADOS_OF } from '../db.js';
+import { tablaPermisos, leerPermisos, ajustarPermisos, textoPermisos } from '../permisos.js';
+const abiertosPerm = new Set();
 import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
@@ -15,9 +17,8 @@ import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
 import { state, editaOf, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
-  responsable: 'Todo en la oficina + añadir compañeros y cambiar sus roles',
-  editor: 'Bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda',
-  consulta: 'Solo ver las bandas y hojas de ruta de la oficina (sin finanzas)'
+  responsable: 'Todo en la oficina, añadir compañeros y decidir qué ve y qué edita cada persona',
+  editor: 'Por defecto ve y edita todo; el responsable puede quitarle apartados o dejárselos solo para ver'
 };
 
 export function vista(_, __, main) {
@@ -60,14 +61,16 @@ export function vista(_, __, main) {
     ${!of ? (enVistaLector() ? h`<div class="vacio">Estás viendo «Mis bandas». Cambia a una oficina en el selector de arriba.</div>` : '') : h`
     <div class="rejilla dos">
       <section class="caja"><h2>Equipo de ${of.nombre}</h2>
-        ${!state.esSuper ? h`<p>Tu rol: <span class="rol rol-${miRol}">${ROLES_OFICINA[miRol] || ''}</span></p>` : ''}
+        ${!state.esSuper ? h`<p>Tu rol: <span class="rol rol-${miRol === 'consulta' ? 'editor' : miRol}">${nombreRolOf(miRol)}</span></p>` : ''}
         <ul class="contactos" id="staff">
           ${adminEmails().map((m) => h`<li><strong>${m}</strong> <span class="rol rol-admin">Administrador</span></li>`)}
           ${staff.map((s) => h`<li><strong>${s.nombre || s.id}</strong> <span class="muted">${s.id}</span>${estadoStaff(s) ? h` <span class="badge">${estadoStaff(s)}</span>` : ''}
-            ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${s.rol === k ? 'selected' : ''}>${t}</option>`)}</select>
+            ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${(s.rol === 'consulta' ? 'editor' : s.rol) === k ? 'selected' : ''}>${t}</option>`)}</select>
               ${s.id !== state.email ? h`<button class="btn sm" type="button" data-invitar-staff="${s.id}">${s.invitadoEn ? 'Reenviar invitación' : 'Enviar invitación'}</button>` : ''}
               ${s.id !== state.email ? h`<button class="btn sm danger" type="button" data-quitar="${s.id}">Quitar</button>` : ''}</div>`
-              : h` <span class="rol">${ROLES_OFICINA[s.rol] || s.rol}</span>`}</li>`)}
+              : h` <span class="rol">${nombreRolOf(s.rol)}</span>`}
+            ${s.rol !== 'responsable' ? h`<details class="perm-det" data-staff="${s.id}" ${abiertosPerm.has(s.id) ? 'open' : ''}><summary>Qué ve y qué edita · <span class="muted">${textoPermisos(permisosOfDe(s))}</span></summary>
+              ${!resp ? h`<p class="muted mini">Solo el responsable de la oficina puede cambiarlo.</p>` : ''}${tablaPermisos(APARTADOS_OF, permisosOfDe(s), { email: s.id, deshabilitado: !resp, ambito: 'of' })}</details>` : ''}</li>`)}
         </ul>
         ${resp ? h`<form id="f-staff" class="form" novalidate><h3>Añadir compañero</h3><div class="campos">
           <label class="campo"><span>Correo de Google</span><input name="email" type="email" inputmode="email" autocomplete="off"></label>
@@ -155,6 +158,13 @@ export function vista(_, __, main) {
     catch (er) { toast(er.message, 'error'); } finally { b.disabled = false; }
   });
   $('#staff')?.addEventListener('change', async (e) => {
+    const c = e.target.closest('[data-perm]');
+    if (c) {
+      const det = c.closest('[data-staff]'); abiertosPerm.add(det.dataset.staff); ajustarPermisos(det, c);
+      try { const pm = leerPermisos(det); await guardarPermisosStaff(of.id, det.dataset.staff, pm); det.querySelector('summary .muted').textContent = textoPermisos(pm); toast('Permisos guardados'); }
+      catch (er) { toast(er.message, 'error'); vista(_, __, main); }
+      return;
+    }
     const s = e.target.closest('[data-rol]'); if (!s) return;
     if (s.dataset.rol === state.email && s.value !== 'responsable' && !state.esSuper &&
       !await confirmar('Cambiar tu propio rol', 'Si dejas de ser responsable ya no podrás gestionar el equipo. ¿Seguro?', 'Cambiar', 'danger')) { vista(_, __, main); return; }

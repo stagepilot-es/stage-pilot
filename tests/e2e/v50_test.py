@@ -76,6 +76,7 @@ async def main():
         opts = await pg.eval_on_selector_all('#r-duenio option', 'os => os.map(o => o.value)')
         ok(opts == ['g_acoples'], f'La banda solo puede crear para sí misma ({opts})')
         await pg.fill('[name=nombre]', 'Coche de Ana'); await pg.click('#f-rec [type=submit]'); await pg.wait_for_url(re.compile(r'#/recurso/vehiculos/'))
+        await pg.wait_for_function("document.querySelector('#vista').innerText.includes('Coche de Ana')", timeout=5000)
         ok('Coche de Ana' in await pg.inner_text('#vista'), 'La editora crea un vehículo de la banda')
         await pg.screenshot(path='v50_02_banda.png')
         ok(await pg.evaluate(ESCRIBE, 'oficinas/o_mt/vehiculos/zz') == 'permission-denied', 'Reglas: la banda no escribe en lo de la oficina')

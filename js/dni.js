@@ -2,15 +2,15 @@
 // Solo lo ven la oficina y quien edita la banda; solo lo cambia quien edita la banda (firestore.rules → /dni).
 // Las fotos se reducen y se vuelven a dibujar en JPEG: así ocupan poco y pierden los datos ocultos (ubicación, móvil…).
 import { h, setHTML, toast, confirmar, modal } from './util.js';
-import { interno, veOficina, editaBanda } from './db.js';
+import { interno, verSec, permisoBanda } from './db.js';
 
 const F = () => interno.F;
 const refDni = (g, mid) => F().doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'dni', mid);
 const refCara = (g, mid, lado) => F().doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'dni', mid, 'caras', lado);
 export const LADOS = { anverso: 'Anverso (cara de la foto)', reverso: 'Reverso' };
 
-export const veDni = (g) => !!g && (veOficina(g.oficinaId) || editaBanda(g.oficinaId, g.id));
-export const editaDni = (g) => !!g && editaBanda(g.oficinaId, g.id);
+export const veDni = (g) => !!g && verSec(g.oficinaId, g.id, 'dni');
+export const editaDni = (g) => !!g && permisoBanda(g.oficinaId, g.id, 'dni');
 const idValido = (mid) => /^[a-z0-9]{4,20}$/.test(mid || '');
 
 export async function leerDnis(g) {

@@ -60,7 +60,7 @@ async def main():
         await pg.click('[data-p="ana@banda.demo"]'); await pg.wait_for_selector('.tarjeta')
         t = await pg.inner_text('#vista')
         ok('Ruido Blanco' in t and 'Teatro Principal' not in t, 'Ana solo ve Los Acoples')
-        ok(await pg.locator('.cab .rol-editor').count() == 1, 'Ana aparece como Editor de banda')
+        ok('Integrante de banda' in (await pg.get_attribute('.cab .rol', 'title') or ''), 'Ana aparece como Integrante de banda')
         # Persona nueva con enlace
         await pg.click('#demo-cambiar'); await pg.wait_for_selector('.personas')
         await pg.click('[data-nuevo]'); await pg.wait_for_selector('.tarjeta')

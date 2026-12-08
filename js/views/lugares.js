@@ -1,7 +1,7 @@
 // Buscador de restaurantes, hoteles y puntos de interés cerca del recinto, del hotel o de cualquier dirección.
 import { h, setHTML, $, toast, modal, ir, fmtNum, fmtFecha, todayISO, safeUrl, telHref, normaliza, store } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, puedeEditarAlgo, eventosVisibles, puedeEditar, oficinaActiva, actualizarEvento, editaOf, enVistaLector } from '../db.js';
+import { state, puedeEditarAlgo, eventosVisibles, puedeEditar, oficinaActiva, actualizarEvento, editaOf, enVistaLector, editaApart } from '../db.js';
 const CAT_A_DIR = { restaurantes: 'restaurante', cafeterias: 'restaurante', bares: 'restaurante', hoteles: 'hotel' };
 const puedeGuardar = () => eventosVisibles().some(puedeEditar) || puedeEditarAlgo();
 import { CATEGORIAS, lugaresOSM, lugaresGoogle, geocodificar, gmapsLugar, cabeEnParking, TIPOS_PARKING, gmapsBuscar, gmapsEmbedBusqueda } from '../geo.js';
@@ -201,7 +201,7 @@ function pintarRes() {
         ${r.telefono ? h`<a class="btn sm" href="${telHref(r.telefono)}">${ico('tel')} Llamar</a>` : ''}
         ${safeUrl(r.web) ? h`<a class="btn sm" target="_blank" rel="noopener" href="${safeUrl(r.web)}">Web</a>` : ''}
         ${puedeGuardar() ? h`<button class="btn sm" type="button" data-guardar="${resultados.indexOf(r)}">${ico('guardar')} A la hoja</button>` : ''}
-        ${!enVistaLector() && editaOf(state.vista) ? h`<button class="btn sm" type="button" data-dir="${resultados.indexOf(r)}">${ico('directorio')} Al directorio</button>` : ''}
+        ${editaApart('directorio') ? h`<button class="btn sm" type="button" data-dir="${resultados.indexOf(r)}">${ico('directorio')} Al directorio</button>` : ''}
       </div></article>`)}</div>`);
   $('#l-res').onclick = async (e) => {
     const d = e.target.closest('[data-dir]');

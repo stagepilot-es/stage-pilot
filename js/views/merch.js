@@ -4,7 +4,7 @@
 // (firestore.rules → /merch, /merch/{id}/privado/coste, /pedidosMerch y /ventasMerch).
 import { h, setHTML, $, $$, toast, confirmar, ir, store, compartirArchivo, normaliza, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, interno, veOficina, gestionaMerch, veMerch } from '../db.js';
+import { state, interno, veOficina, gestionaMerch, veMerch, verOfS } from '../db.js';
 import { pestanasRecursos, bandasMerch } from './recursos.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas } from '../form.js';
 import { CAT_MERCH, TALLAS_CAMISETA } from '../catalogos.js';
@@ -14,7 +14,7 @@ const col = (g) => F().collection(interno.db, 'oficinas', g.oficinaId, 'grupos',
 const refItem = (g, mid) => F().doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'merch', mid);
 const refCoste = (g, mid) => F().doc(interno.db, 'oficinas', g.oficinaId, 'grupos', g.id, 'merch', mid, 'privado', 'coste');
 export const editaMerch = (g) => !!g && gestionaMerch(g.oficinaId, g.id);
-export const veCoste = (g) => !!g && (veOficina(g.oficinaId) || gestionaMerch(g.oficinaId, g.id));
+export const veCoste = (g) => !!g && (verOfS(g.oficinaId, 'merch') || gestionaMerch(g.oficinaId, g.id));
 export const puedeVerMerch = (g) => !!g && veMerch(g.oficinaId, g.id);
 const eur = (n) => (Number(n) || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
 const stockDe = (it) => (it.variantes || []).reduce((s, v) => s + (Number(v.stock) || 0), 0);

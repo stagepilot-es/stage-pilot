@@ -5,7 +5,7 @@
 //   avisos_tokens/{id} y un proceso programado (GitHub Actions, scripts/avisos.mjs) envía los avisos.
 import { VAPID_KEY, firebaseConfig } from './config.js';
 import { store, todayISO, fmtFecha } from './util.js';
-import { state, onChange, interno, gestiona, editaOf, DEMO } from './db.js';
+import { state, onChange, interno, gestiona, editaOf, DEMO, editaOfS } from './db.js';
 
 export const TIPOS_AVISO = {
   cambios: ['Hojas de ruta nuevas o cambiadas', 'Cuando alguien crea o cambia una hoja de tus bandas'],
@@ -128,7 +128,7 @@ function revisarVehiculos() {
   if (!prefsAvisos().vehiculos) return;
   const hoy = new Date(todayISO() + 'T12:00:00');
   for (const [oid, vs] of Object.entries(state.vehiculos || {})) {
-    if (!editaOf(oid)) continue;
+    if (!editaOfS(oid, 'recursos')) continue;
     for (const v of vs) for (const [k, n] of [['itv', 'ITV'], ['seguro', 'Seguro'], ['revision', 'Revisión']]) {
       if (!v[k]) continue;
       const d = Math.round((new Date(v[k] + 'T12:00:00') - hoy) / 864e5);

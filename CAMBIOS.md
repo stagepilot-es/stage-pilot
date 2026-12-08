@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.40.0 — 09/12/2026 — Roles nuevos y permisos por persona y apartado
+- **Roles**: ahora hay cuatro: **Administrador**, **Responsable de oficina**, **Editor de oficina** e **Integrante de banda**. Desaparecen «Consulta» y «Editor de banda».
+- **El responsable decide por persona qué ve y qué edita**, apartado a apartado (hojas de ruta y preproducción, riders, ficha de la banda, vehículos y material, presskit, merchandising, DNI, viajes, directorio, finanzas). En *Mi oficina* para el personal y en la ficha de cada banda para sus integrantes: desplegable «Qué ve y qué edita» con casillas **Ve / Edita**. Quien no ve un apartado no lo edita; quien edita lo ve.
+- **Lo que ya estaba se mantiene por defecto**: el editor de oficina ve y edita todo; el integrante de banda ve su banda (sin DNI) y no edita. Los integrantes que eran «editor de banda» conservan lo que podían hacer.
+- Las personas que eran **Consulta** pasan solas a Editor de oficina con todo en «solo ver» y sin finanzas (ven lo mismo que antes). Se hace cuando entra el responsable.
+- **Solo el responsable** (o el administrador) cambia estos permisos; el editor de oficina puede invitar y quitar integrantes pero no cambiar sus permisos.
+- **Reglas de Firestore** al día: cada apartado se protege también en el servidor (**hay que publicarlas**). La demo y los perfiles de prueba (ahora tres) siguen las mismas reglas.
+- Pruebas: nueva `v69`; puestas al día `v30`, `v56` y `demo`.
+
 ## v3.39.0 — 05/12/2026 — Lista de canales grande en el rider impreso
 - En el **rider impreso / PDF**, la lista de canales sale a **letra grande** y **ocupa la página**: cada hoja lleva **hasta 32 canales** y empieza en página nueva (con 40 canales: 32 en una y 8 en la siguiente, «1 de 2» y «2 de 2»).
 - Si los textos son largos y alguna fila pasa a dos líneas, esa hoja usa una letra un poco menor para que los 32 sigan cabiendo en la misma página.

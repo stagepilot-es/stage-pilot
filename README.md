@@ -9,18 +9,16 @@ App privada de producción de eventos y hojas de ruta para **oficinas de managem
 Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier persona
  └── Oficina (MT. Cultura y Música, Oficina Norte…)
       ├── Equipo de la oficina, con rol:
-      │     Responsable → todo en su oficina + añadir compañeros y cambiar sus roles
-      │     Editor      → bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda
-      │     Consulta    → solo ver las bandas y hojas de la oficina (sin finanzas)
+      │     Responsable de oficina → todo en su oficina, añade compañeros y decide qué ve y qué edita cada persona
+      │     Editor de oficina      → por defecto ve y edita todo; el responsable puede quitarle apartados o dejárselos solo para ver
       └── Bandas
            ├── Hojas de ruta (+ finanzas, solo para la oficina)
-           └── Miembros (invitación personal por correo, o el enlace general de la banda), con rol:
-                 Lector (por defecto) → solo leer su banda
-                 Editor de banda      → además editar la ficha y las hojas de su banda (sin finanzas)
+           └── Integrantes de banda (invitación personal por correo, o el enlace general de la banda):
+                 por defecto ven su banda (sin DNI) y no editan; el responsable decide por persona qué ve y qué edita
 ```
 - **Tú, como administrador:** creas oficinas y nombras a su primer responsable (*Más → Oficinas y personal*). También puede pedirla la propia persona: entra con Google, rellena **Solicitar una oficina** y tú la apruebas o la rechazas en *Más → Oficinas y personal → Solicitudes pendientes*. Al aprobarla, esa persona queda como responsable. En *Más → Usuarios y roles* ves a todas las personas y cambias su rol en cualquier oficina o banda.
 - **Cada oficina** solo ve lo suyo. Su responsable añade compañeros y les da rol, siempre dentro de su oficina. No puede tocar otras oficinas: lo impiden las reglas de la base de datos.
-- **Miembros de banda:** entran con el enlace directo de su banda y quedan como **lectores**. Solo pasan a editar si el administrador o la oficina les da el rol *Editor de banda*.
+- **Miembros de banda:** entran con el enlace directo de su banda y quedan como **integrantes**: ven su banda y no editan. El responsable de la oficina marca, persona a persona y apartado a apartado, qué ve y qué edita (*Qué ve y qué edita*).
 - Con **Cambiar enlace** se anula el anterior. La oficina puede quitar el acceso a cualquier miembro.
 - **Invitaciones por correo (v3.27):** la oficina invita a cada compañero (*Mi oficina → Añadir compañero*) y a cada persona de la banda (*ficha de la banda → Invitaciones y miembros*). Sale un correo por persona desde el Gmail de la oficina. El acceso queda preparado con su rol y unido a su nombre; la persona entra con la cuenta de Google de **ese mismo correo** (con otra no ve nada). La oficina ve si ya ha entrado.
 - **Pregunta (v3.32):** botón del bocadillo en la cabecera o *Más → Pregunta*. Un chat que contesta preguntas normales («¿a qué hora es el concierto mañana?», «¿dónde dormimos el sábado?») con el dato y un enlace a la hoja. Funciona en el dispositivo, sin IA ni coste, y solo con lo que cada persona ya puede ver.

@@ -1,7 +1,7 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
+import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES, verOfS, editaOfS, rolOficina, veEconomia, veApart } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { pintarBloqueForm } from './formulario.js';
@@ -22,6 +22,7 @@ let mesCal = todayISO().slice(0, 7);
 const colorGrupo = (ev) => state.grupos[ev.grupoId]?.color || 'var(--acento)';
 const nombresGrupos = (ev) => [state.grupos[ev.grupoId]?.nombre].filter(Boolean);
 const puedeCrear = () => gruposVisibles().some(puedeEditar);
+const verFin = (ev) => verOfS(ev.oficinaId, 'finanzas') && rolOficina(ev.oficinaId) !== 'consulta';
 
 // =================== LISTADO ===================
 export function lista(_, __, main) {
@@ -230,15 +231,15 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dato('Hospital / urgencias', ev.emergencias?.hospital)}${dato('Responsable de seguridad', ev.emergencias?.responsable)}${dato('Evacuación', ev.emergencias?.notas)}
         ${dirVenue ? h`<div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar('urgencias hospital cerca de ' + dirVenue)}">${ico('mapa')} Urgencias más cercanas</a></div>` : ''}</section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
-      ${!gestiona(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
-      ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
+      ${!verFin(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
+      ${verFin(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
     </div>
     <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
   </div>`);
 
   Rec.activarDetalle(ev);
   // Datos económicos que la oficina ha decidido compartir con la banda
-  if ($('#economia') && permisoBanda(ev.oficinaId, ev.grupoId, 'economia')) leerCompartido(ev).then((c) => {
+  if ($('#economia') && veEconomia(ev.oficinaId, ev.grupoId)) leerCompartido(ev).then((c) => {
     const box = $('#economia'); if (!box || !c) return;
     const filas = [['cache', fmtEuro], ['entradas', (v) => String(v)], ['precio', fmtEuro], ['porcentaje', (v) => v + ' %'], ['taquilla', fmtEuro], ['merch', fmtEuro], ['resultado', fmtEuro]]
       .filter(([k]) => c[k] !== undefined);
@@ -301,7 +302,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     pintarPreproduccion($('#pre-lista'), ev);
     pintarBloqueForm($('#pre-form'), ev, () => pintarPreproduccion($('#pre-lista'), state.eventos.find((x) => x.id === ev.id) || ev));
   }
-  if (gestiona(ev)) {
+  if (verFin(ev)) {
     try {
       const fz = await leerFinanzas(ev);
       const box = $('#finanzas'); if (!box || !location.hash.includes(ev.id)) return;
@@ -341,7 +342,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   const desdeDir = params.dir ? Object.values(state.directorio).flat().find((x) => x.id === params.dir) : null;
   if (desdeDir && !orig) aplicarDir(ev, desdeDir);
   let fz = orig ? await leerFinanzas(orig) : null;
-  const verFz = editaOf(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista));
+  const verFz = editaOfS(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista), 'finanzas');
   fz = fz || {};
   const v = ev.venue || {}, p = ev.promotor || {}, ho = ev.hotel || {};
   const ofRec = orig?.oficinaId || state.grupos[ev.grupoId]?.oficinaId || (enVistaLector() ? '' : state.vista);
@@ -620,7 +621,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
     d.venue.lat = d.venue.lat === '' ? null : Number(d.venue.lat);
     d.venue.lng = d.venue.lng === '' ? null : Number(d.venue.lng);
-    const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
+    const fzData = d.fz && editaOfS(state.grupos[d.grupoId]?.oficinaId, 'finanzas') ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
     const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'party', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
@@ -642,7 +643,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
 }
 
 // ---------- Directorio ----------
-function dirDisponible() { return !enVistaLector() && editaOf(state.vista) && (state.directorio[state.vista] || []).length > 0; }
+function dirDisponible() { return veApart('directorio') && (state.directorio[state.vista] || []).length > 0; }
 function aplicarDir(ev, f) {
   if (f.categoria === 'hotel') ev.hotel = { nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), telefono: f.telefono || '', dirId: f.id };
   else {

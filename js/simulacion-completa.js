@@ -137,7 +137,7 @@ export async function crearBandaCompleta(alAvanzar = () => {}) {
   const logoOf = logoOficina(); const marcaOf = { estetica: 'hielo', acento: '#4fc3f7', titulos: 'cartel' };
   const contactoOf = '911 222 333 · oficina@faro.simulacion.invalid';
   await set(of, { nombre: 'SIM · Faro Producciones (banda completa)', contacto: contactoOf, placesKey: '', simulacion: true, completa: true, logoUrl: logoOf, marca: marcaOf, ...yo });
-  const equipo = [['responsable', 'Irene Faro'], ['editor', 'Hugo Montes'], ['editor', 'Sergio Marín'], ['consulta', 'Clara Ruiz']];
+  const equipo = [['responsable', 'Irene Faro'], ['editor', 'Hugo Montes'], ['editor', 'Sergio Marín'], ['editor', 'Clara Ruiz']];
   for (const [k, [rol, nom]] of equipo.entries()) {
     const email = `${nom.toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(' ', '.')}.${k}${DOM}`;
     await set(F.doc(db, 'oficinas', oid, 'staff', email), { email, nombre: nom, rol, ...yo });

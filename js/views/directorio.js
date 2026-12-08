@@ -2,7 +2,7 @@
 // Fichas con notas (con fecha y autor), filtros, enlace a Google Maps, uso en hojas de ruta e importación desde Google Maps.
 import { h, setHTML, $, $$, toast, confirmar, ir, normaliza, safeUrl, telHref, store, compartirArchivo, fmtFecha, debounce } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, editaOf, oficinaActiva, directorioActivo, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio } from '../db.js';
+import { state, enVistaLector, editaOf, oficinaActiva, directorioActivo, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio, editaOfS, editaApart } from '../db.js';
 import { CATEGORIAS_DIR, CAT_DIR_UNO } from '../catalogos.js';
 import { campo } from '../form.js';
 import { gmapsLugar, geocodificar } from '../geo.js';
@@ -12,7 +12,7 @@ const filtros = store.get('filtrosDir', { cat: '', texto: '', ciudad: '' });
 // Color de cada categoría: variables de css/estilos.css (--cat-*)
 const COLORES = Object.fromEntries(['sala', 'festival', 'hotel', 'ensayo', 'restaurante', 'otro'].map((k) => [k, `var(--cat-${k})`]));
 const estrellas = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
-const puede = () => !enVistaLector() && editaOf(state.vista);
+const puede = () => editaApart('directorio');
 
 function sinOficina(main) {
   setHTML(main, h`<div class="pagina"><h1 class="titulo">Directorio</h1><div class="vacio">${enVistaLector() ? 'El directorio es de las oficinas. Cambia a una oficina en el selector de arriba.' : 'Elige o crea una oficina.'}</div></div>`);
@@ -72,7 +72,7 @@ export function lista(_, __, main) {
 export function detalle(id, _p, main = $('#vista')) {
   const f = (state.directorio[state.vista] || []).find((x) => x.id === id) || Object.values(state.directorio).flat().find((x) => x.id === id);
   if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'Ficha no encontrada.' : 'Cargando…'} <a href="#/directorio">Volver</a></div>`); return; }
-  const ed = editaOf(f.oficinaId);
+  const ed = editaOfS(f.oficinaId, 'directorio');
   const dato = (k, v) => (v ? h`<div class="dato"><span>${k}</span><div>${v}</div></div>` : '');
   const usos = state.eventos.filter((e) => e.venue?.dirId === f.id || e.hotel?.dirId === f.id || (e.venue?.nombre && e.venue.nombre === f.nombre) || (e.hotel?.nombre && e.hotel.nombre === f.nombre));
   setHTML(main, h`<div class="pagina ficha" style="--gc:${COLORES[f.categoria] || COLORES.otro}">
@@ -128,7 +128,7 @@ export function editar(id, params = {}, main = $('#vista')) {
   if (!oficinaActiva()) return sinOficina(main);
   const f = id ? (state.directorio[state.vista] || []).find((x) => x.id === id) : { categoria: params.cat || filtros.cat || 'sala', nombre: params.nombre || '', direccion: params.direccion || '', ciudad: params.ciudad || '', url: params.url || '', lat: params.lat ? Number(params.lat) : null, lng: params.lng ? Number(params.lng) : null, telefono: params.tel || '', web: params.web || '' };
   if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado' : 'Cargando…'}</div>`); return; }
-  if (!editaOf(state.vista)) { ir('/directorio'); return; }
+  if (!editaApart('directorio')) { ir('/directorio'); return; }
   setHTML(main, h`<div class="pagina">
     <a href="#${id ? '/directorio/' + id : '/directorio'}" class="volver">${ico('atras')} Cancelar</a>
     <h1 class="titulo">${id ? 'Editar ficha' : 'Nueva ficha del directorio'}</h1>

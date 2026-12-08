@@ -5,7 +5,7 @@
 // (el mismo vehículo o material en dos sitios el mismo día) y la furgoneta alimenta la calculadora de viajes.
 import { h, setHTML, $, $$, toast, confirmar, ir, normaliza, store, compartirArchivo, fmtFecha, fmtEuro, todayISO, debounce } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, editaOf, editaBanda, permisoBanda, veOficina, veMerch, oficinaActiva, guardarRecurso, borrarRecurso } from '../db.js';
+import { state, enVistaLector, editaOf, editaBanda, permisoBanda, veOficina, veMerch, oficinaActiva, guardarRecurso, borrarRecurso, verOfS, editaOfS, editaApart } from '../db.js';
 import { campo } from '../form.js';
 
 // ---------- Catálogos ----------
@@ -39,14 +39,14 @@ const deBandas = (tipo, oid) => bandasVista(oid).flatMap((g) => state.recBanda?.
 // Todo lo que se ve de una oficina: lo suyo y lo exclusivo de sus bandas (en la vista de banda, solo lo de las bandas)
 export const recursosDe = (oid, tipo) => (!oid || oid === '__lector' ? deBandas(tipo, oid) : [...(state[tipo]?.[oid] || []), ...deBandas(tipo, oid)]);
 // Lo que puede usar una hoja de ruta: lo de la oficina (si la ve) y lo de su banda; nunca lo de otras bandas
-export const recursosEvento = (oid, gid, tipo) => [...(oid && veOficina(oid) ? state[tipo]?.[oid] || [] : []), ...(gid ? state.recBanda?.[tipo]?.[gid] || [] : [])];
+export const recursosEvento = (oid, gid, tipo) => [...(oid && verOfS(oid, 'recursos') ? state[tipo]?.[oid] || [] : []), ...(gid ? state.recBanda?.[tipo]?.[gid] || [] : [])];
 export const nombreDuenio = (f) => (f.grupoId ? state.grupos[f.grupoId]?.nombre || 'Banda' : 'Oficina');
-const puedeFicha = (f) => (f.grupoId ? editaBanda(f.oficinaId, f.grupoId) : !enVistaLector() && editaOf(f.oficinaId || state.vista));
+const puedeFicha = (f) => (f.grupoId ? permisoBanda(f.oficinaId, f.grupoId, 'recursos') : !enVistaLector() && editaOfS(f.oficinaId || state.vista, 'recursos'));
 // Dueños que puede elegir quien crea o mueve una ficha
 function duenios() {
   const out = [];
-  if (!enVistaLector() && oficinaActiva() && editaOf(state.vista)) out.push({ gid: '', oid: state.vista, nombre: `Oficina · ${oficinaActiva().nombre || ''}` });
-  bandasVista().filter((g) => editaBanda(g.oficinaId, g.id)).forEach((g) => out.push({ gid: g.id, oid: g.oficinaId, nombre: `Solo ${g.nombre}` }));
+  if (oficinaActiva() && editaApart('recursos')) out.push({ gid: '', oid: state.vista, nombre: `Oficina · ${oficinaActiva().nombre || ''}` });
+  bandasVista().filter((g) => permisoBanda(g.oficinaId, g.id, 'recursos')).forEach((g) => out.push({ gid: g.id, oid: g.oficinaId, nombre: `Solo ${g.nombre}` }));
   return out;
 }
 const puede = () => duenios().length > 0;
@@ -249,7 +249,7 @@ export function editar(tipo, id, main = $('#vista')) {
 
 // =================== EN LA HOJA DE RUTA ===================
 // Formulario: elegir vehículos y material de la oficina y los exclusivos de la banda de la hoja
-const puedeElegir = (oid, gid) => !!oid && (veOficina(oid) || !!(gid && permisoBanda(oid, gid, 'hojas')));
+const puedeElegir = (oid, gid) => !!oid && (verOfS(oid, 'recursos') || !!(gid && permisoBanda(oid, gid, 'hojas')));
 export function seccionForm(ev, oid) {
   const gid = ev.grupoId || '';
   const puedeVer = puedeElegir(oid, gid);
@@ -310,7 +310,7 @@ export function leerForm(form, ev, oid) {
 export function seccionDetalle(ev) {
   if (!ev.vehiculos?.length && !ev.material?.length) return '';
   const visibles = new Set(recursosDe(ev.oficinaId, 'vehiculos').map((x) => x.id));
-  const ch = veOficina(ev.oficinaId) ? choquesDe(ev) : [];
+  const ch = verOfS(ev.oficinaId, 'recursos') ? choquesDe(ev) : [];
   const porCase = {};
   (ev.material || []).forEach((m) => { (porCase[m.flightcase || 'Sin case'] ||= []).push(m); });
   return h`<section class="caja ancha" id="rec-hoja"><h2>Vehículos y material</h2>

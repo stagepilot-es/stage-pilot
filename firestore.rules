@@ -5,12 +5,14 @@ rules_version = '2';
 //  ROLES
 //   · Administrador general (correo de abajo): puede hacerlo TODO y dar cualquier rol.
 //   · Oficina (oficinas/{oid}/staff/{email}.rol):
-//       responsable → todo en su oficina + añadir/quitar compañeros y cambiar roles de la oficina
-//       editor      → bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda
-//       consulta    → solo ver las bandas y hojas de su oficina (sin finanzas)
-//   · Banda (oficinas/{oid}/grupos/{gid}/lectores/{email}.rol):
-//       lector (por defecto) → solo leer su banda
-//       editor              → además editar la ficha y las hojas de ruta de su banda (sin finanzas)
+//       responsable → todo en su oficina + añadir/quitar compañeros y decidir qué ve y qué edita cada persona
+//       editor      → («Editor de oficina») por defecto ve y edita todo; el responsable puede quitarle apartados
+//                     o dejárselos solo para ver (staff.permisos: «<apartado>» = editar, «<apartado>Ver» = ver)
+//       consulta    → ANTIGUO: ya no se ofrece; la app lo pasa a editor con todo en «solo ver»
+//   · Banda (oficinas/{oid}/grupos/{gid}/lectores/{email}):
+//       integrante de banda → por defecto ve su banda (sin DNI) y no edita; el responsable decide por persona
+//                     qué apartados ve y cuáles edita (lectores.permisos). El rol antiguo «editor de banda» ya no
+//                     se ofrece; si un documento antiguo lo tiene, sus permisos por defecto siguen igual.
 //
 //  El correo del administrador (en minúsculas) debe coincidir con js/config.js.
 // =====================================================================
@@ -32,25 +34,43 @@ service cloud.firestore {
     function veOficina(oid) { return esSuper() || enOficina(oid); }
     function editaOf(oid)   { return esSuper() || (enOficina(oid) && rolOf(oid) in ['responsable', 'editor']); }
     function respOf(oid)    { return esSuper() || (enOficina(oid) && rolOf(oid) == 'responsable'); }
-    function rolOficinaValido() { return nuevo().rol in ['responsable', 'editor', 'consulta']; }
+    function rolOficinaValido() { return nuevo().rol in ['responsable', 'editor', 'consulta'] && permisosOfValidos(); }
+    // Permisos por apartado del personal de oficina (los decide el responsable). Sin nada guardado: ve y edita todo.
+    function permStaff(oid) { return get(rutaStaff(oid)).data.get('permisos', {}); }
+    function veOfS(oid, s)  { return esSuper() || (enOficina(oid) && (rolOf(oid) == 'responsable' || permStaff(oid).get(s + 'Ver', true) == true)); }
+    function editaOfS(oid, s) {
+      return esSuper() || (enOficina(oid) && (rolOf(oid) == 'responsable'
+        || (rolOf(oid) == 'editor' && permStaff(oid).get(s, true) == true && permStaff(oid).get(s + 'Ver', true) == true)));
+    }
+    function noConsulta(oid) { return esSuper() || (enOficina(oid) && rolOf(oid) != 'consulta'); }
+    function permisosOfValidos() {
+      return !('permisos' in nuevo()) || (nuevo().permisos is map
+        && nuevo().permisos.keys().hasOnly(['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer',
+          'merch', 'merchVer', 'dni', 'dniVer', 'viajes', 'viajesVer', 'directorio', 'directorioVer', 'finanzas', 'finanzasVer'])
+        && nuevo().permisos.values().hasOnly([true, false]));
+    }
 
     // --- Banda ---
     function rutaMiembro(oid, gid) { return /databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/lectores/$(correo()); }
     function enBanda(oid, gid)     { return dentro() && exists(rutaMiembro(oid, gid)); }
     function miembro(oid, gid)     { return get(rutaMiembro(oid, gid)).data; }
-    // Permiso individual de un miembro (lo decide la oficina). Sin permisos guardados vale el rol: editor = sí, lector = no.
-    function permisoBanda(oid, gid, p) {
-      return editaOf(oid) || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get(p, miembro(oid, gid).get('rol', 'lector') == 'editor'));
-    }
+    // Permisos individuales de un integrante de banda (los decide el responsable de la oficina).
+    //   «<apartado>» = puede editarlo · «<apartado>Ver» = puede verlo. Sin nada guardado: ve todo menos el DNI y no edita
+    //   (el rol antiguo «editor de banda» conserva lo de antes: edita y ve el DNI).
+    function permM(oid, gid)  { return miembro(oid, gid).get('permisos', {}); }
+    function edRolM(oid, gid) { return miembro(oid, gid).get('rol', 'lector') == 'editor'; }
+    function verM(oid, gid, s) { return enBanda(oid, gid) && permM(oid, gid).get(s + 'Ver', s != 'dni' || edRolM(oid, gid)) == true; }
+    function puedeM(oid, gid, p) { return verM(oid, gid, p) && permM(oid, gid).get(p, edRolM(oid, gid)) == true; }
+    function permisoBanda(oid, gid, p) { return editaOfS(oid, p) || puedeM(oid, gid, p); }
+    function verSec(oid, gid, s)  { return veOfS(oid, s) || verM(oid, gid, s); }
     function editaBanda(oid, gid)  { return permisoBanda(oid, gid, 'banda'); }
-    // Merchandising: lo gestiona la oficina y quien tenga «merch»; lo ve además quien tenga «merchVer»
     function gestionaMerch(oid, gid) { return permisoBanda(oid, gid, 'merch'); }
-    // «merchVer» vale sí si no está guardado (la banda ve su merch salvo que la oficina se lo quite a alguien)
-    function veMerch(oid, gid)       { return veOficina(oid) || permisoBanda(oid, gid, 'merch')
-      || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get('merchVer', true) == true); }
-    function veEconomia(oid, gid)  { return veOficina(oid) || (enBanda(oid, gid) && miembro(oid, gid).get('permisos', {}).get('economia', true) == true); }
+    function veMerch(oid, gid)       { return verSec(oid, gid, 'merch') || gestionaMerch(oid, gid); }
+    function veEconomia(oid, gid)  { return veOfS(oid, 'finanzas') || (enBanda(oid, gid) && permM(oid, gid).get('economia', true) == true); }
     function permisosValidos() {
-      return !('permisos' in nuevo()) || (nuevo().permisos is map && nuevo().permisos.keys().hasOnly(['hojas', 'banda', 'riders', 'economia', 'merch', 'merchVer'])
+      return !('permisos' in nuevo()) || (nuevo().permisos is map
+        && nuevo().permisos.keys().hasOnly(['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer',
+          'merch', 'merchVer', 'dni', 'dniVer', 'economia'])
         && nuevo().permisos.values().hasOnly([true, false]));
     }
 
@@ -65,11 +85,11 @@ service cloud.firestore {
     // ---------- Invitaciones personales a bandas (la oficina deja el acceso preparado para ese correo) ----------
     match /bandasIdx/{id} {
       allow read: if esSuper() || (dentro() && resource.data.email == correo());
-      allow create, update: if editaOf(nuevo().oficina) && firmado()
+      allow create, update: if editaOfS(nuevo().oficina, 'banda') && firmado()
         && nuevo().keys().hasOnly(['email', 'oficina', 'grupo', 'updatedAt', 'updatedBy'])
         && nuevo().email is string && nuevo().grupo is string
         && id == nuevo().email + '__' + nuevo().oficina + '__' + nuevo().grupo;
-      allow delete: if editaOf(resource.data.oficina) || (dentro() && resource.data.email == correo());
+      allow delete: if editaOfS(resource.data.oficina, 'banda') || (dentro() && resource.data.email == correo());
     }
     // ---------- Índice de bandas a las que se ha unido cada uno ----------
     match /usuarios/{mail} {
@@ -133,13 +153,13 @@ service cloud.firestore {
     // leer ESE formulario y escribir su respuesta mientras no caduque ni esté revisado. Nunca toca la hoja de ruta:
     // la oficina lo revisa y aplica lo que quiera. La oficina (responsable y editores) lo crea, lo lista y lo cambia.
     match /formularios/{fid} {
-      allow get: if (resource.data.caduca > request.time && resource.data.estado != 'revisado') || editaOf(resource.data.oficinaId);
-      allow list: if editaOf(resource.data.oficinaId);
-      allow create: if editaOf(nuevo().oficinaId) && firmado() && fid.size() >= 24
+      allow get: if (resource.data.caduca > request.time && resource.data.estado != 'revisado') || editaOfS(resource.data.oficinaId, 'hojas');
+      allow list: if editaOfS(resource.data.oficinaId, 'hojas');
+      allow create: if editaOfS(nuevo().oficinaId, 'hojas') && firmado() && fid.size() >= 24
         && nuevo().estado == 'enviado' && nuevo().caduca is timestamp && nuevo().caduca < request.time + duration.value(121, 'd')
         && nuevo().eventoId is string && nuevo().grupoId is string && nuevo().campos is list && nuevo().campos.size() <= 80
         && !('respuesta' in nuevo());
-      allow update: if (editaOf(resource.data.oficinaId) && firmado() && nuevo().oficinaId == resource.data.oficinaId
+      allow update: if (editaOfS(resource.data.oficinaId, 'hojas') && firmado() && nuevo().oficinaId == resource.data.oficinaId
             && nuevo().caduca < request.time + duration.value(121, 'd'))
         || (resource.data.caduca > request.time && resource.data.estado in ['enviado', 'respondido']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['respuesta', 'respondidoAt', 'estado'])
@@ -150,14 +170,14 @@ service cloud.firestore {
             && nuevo().respuesta.get('preguntas', {}) is map && nuevo().respuesta.get('preguntas', {}).size() <= 30
             && nuevo().respuesta.get('nombre', '') is string && nuevo().respuesta.get('nombre', '').size() <= 120
             && nuevo().respuesta.get('comentario', '') is string && nuevo().respuesta.get('comentario', '').size() <= 1000);
-      allow delete: if editaOf(resource.data.oficinaId);
+      allow delete: if editaOfS(resource.data.oficinaId, 'hojas');
     }
 
     // Presskit de la oficina (grupoId == '') o de una banda: el id (aleatorio, ≥ 24 caracteres) es la llave del enlace público.
     // Sin sesión solo se lee ESE presskit y sus archivos mientras el enlace esté activo. Lo cambia la oficina
     // y, el de la banda, quien edita la ficha de la banda.
-    function puedePK(d) { return d.grupoId == '' ? editaOf(d.oficinaId) : editaBanda(d.oficinaId, d.grupoId); }
-    function vePK(d)    { return veOficina(d.oficinaId) || (d.grupoId != '' && enBanda(d.oficinaId, d.grupoId)); }
+    function puedePK(d) { return d.grupoId == '' ? editaOfS(d.oficinaId, 'presskit') : permisoBanda(d.oficinaId, d.grupoId, 'presskit'); }
+    function vePK(d)    { return veOfS(d.oficinaId, 'presskit') || (d.grupoId != '' && verM(d.oficinaId, d.grupoId, 'presskit')); }
     function presskitOk() {
       return nuevo().oficinaId is string && nuevo().grupoId is string && nuevo().titulo is string && nuevo().titulo.size() <= 200
         && nuevo().get('bio', '') is string && nuevo().get('bio', '').size() <= 8000 && nuevo().publico is bool
@@ -184,7 +204,7 @@ service cloud.firestore {
     // El id (aleatorio, ≥ 24 caracteres) es la llave del enlace. Sin sesión solo se lee ESA copia y sus planos
     // mientras el enlace esté activo. La crea y la cambia quien puede editar los riders de la banda.
     function puedeRP(d) { return permisoBanda(d.oficinaId, d.grupoId, 'riders'); }
-    function veRP(d)    { return veOficina(d.oficinaId) || enBanda(d.oficinaId, d.grupoId); }
+    function veRP(d)    { return verSec(d.oficinaId, d.grupoId, 'riders'); }
     function riderPubOk() {
       return nuevo().oficinaId is string && nuevo().grupoId is string && nuevo().riderId is string && nuevo().publico is bool
         && nuevo().rider is map && nuevo().get('oficina', {}) is map && nuevo().get('banda', {}) is map
@@ -237,22 +257,22 @@ service cloud.firestore {
         allow delete: if esSuper();
       }
       match /rutas/{rid} {
-        allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado();
-        allow delete: if editaOf(oid);
+        allow read: if veOfS(oid, 'viajes');
+        allow create, update: if editaOfS(oid, 'viajes') && firmado();
+        allow delete: if editaOfS(oid, 'viajes');
       }
       // Directorio: hoteles, salas, festivales, locales de ensayo, restaurantes
       match /directorio/{id} {
-        allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
-        allow delete: if editaOf(oid);
+        allow read: if veOfS(oid, 'directorio');
+        allow create, update: if editaOfS(oid, 'directorio') && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOfS(oid, 'directorio');
       }
 
       // Vehículos e inventario de material de la oficina
       // Ajustes de la oficina: autorrelleno (etiquetas aprendidas y cuentas de correo de solo lectura)
       match /ajustes/{doc} {
         allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado() && ((doc == 'autorrelleno'
+        allow create, update: if editaOfS(oid, 'hojas') && firmado() && ((doc == 'autorrelleno'
           && nuevo().keys().hasOnly(['mapa', 'correos', 'busqueda', 'updatedAt', 'updatedBy'])
           && (!('mapa' in nuevo()) || (nuevo().mapa is map && nuevo().mapa.size() <= 400))
           && (!('correos' in nuevo()) || (nuevo().correos is list && nuevo().correos.size() <= 10))
@@ -265,30 +285,30 @@ service cloud.firestore {
         allow delete: if respOf(oid);
       }
       match /vehiculos/{id} {
-        allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
-        allow delete: if editaOf(oid);
+        allow read: if veOfS(oid, 'recursos');
+        allow create, update: if editaOfS(oid, 'recursos') && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOfS(oid, 'recursos');
       }
       match /material/{id} {
-        allow read: if veOficina(oid);
-        allow create, update: if editaOf(oid) && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
-        allow delete: if editaOf(oid);
+        allow read: if veOfS(oid, 'recursos');
+        allow create, update: if editaOfS(oid, 'recursos') && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+        allow delete: if editaOfS(oid, 'recursos');
       }
 
       // ---------- Bandas ----------
       match /grupos/{gid} {
         allow read: if veOficina(oid) || enBanda(oid, gid);
-        allow create: if editaOf(oid) && firmado() && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
+        allow create: if editaOfS(oid, 'banda') && firmado() && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
           && imagenOk('logo', 200000) && imagenOk('portada', 400000);
         // «compartir» (qué datos económicos ve la banda) solo lo cambia el responsable
         allow update: if editaBanda(oid, gid) && firmado() && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
           && imagenOk('logo', 200000) && imagenOk('portada', 400000)
           && (respOf(oid) || nuevo().get('compartir', null) == resource.data.get('compartir', null));
-        allow delete: if editaOf(oid);
+        allow delete: if editaOfS(oid, 'banda');
 
         // Token secreto del enlace de invitación
         match /privado/{doc} {
-          allow read, write: if editaOf(oid);
+          allow read, write: if editaOfS(oid, 'banda');
         }
 
         // Miembros de la banda
@@ -298,7 +318,8 @@ service cloud.firestore {
           // El administrador puede añadir miembros directamente (p. ej. la simulación)
           allow create: if (esSuper() && nuevo().email == mail && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']))
             // Invitación personal: la oficina deja preparado el acceso de ese correo con su rol
-            || (editaOf(oid) && firmado() && nuevo().email == mail
+            || (editaOfS(oid, 'banda') && firmado() && nuevo().email == mail
+              && (!('permisos' in nuevo()) || respOf(oid))
               && nuevo().keys().hasOnly(['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'])
               && nuevo().rol in ['lector', 'editor'] && permisosValidos()
               && (!('miembroId' in nuevo()) || (nuevo().miembroId is string && nuevo().miembroId.size() <= 40)))
@@ -310,12 +331,13 @@ service cloud.firestore {
             // enlace sin caducidad, o todavía en fecha
             && (get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion).data.get('caduca', null) == null
               || request.time < get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gid)/privado/invitacion).data.caduca);
-          // Cambiar el rol (lector / editor de banda): administrador y oficina (responsable o editor)
-          allow update: if (editaOf(oid) && nuevo().email == resource.data.email
-            && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']) && permisosValidos())
+          // Cambiar permisos: administrador y responsable. El resto de cambios (vincular a un nombre…): quien edita las bandas
+          allow update: if (editaOfS(oid, 'banda') && nuevo().email == resource.data.email
+            && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']) && permisosValidos()
+            && (respOf(oid) || (nuevo().get('permisos', null) == resource.data.get('permisos', null) && nuevo().get('rol', 'lector') == resource.data.get('rol', 'lector'))))
             // la propia persona solo marca cuándo entró por primera vez
             || (dentro() && correo() == mail && nuevo().diff(resource.data).affectedKeys().hasOnly(['entroEn']));
-          allow delete: if editaOf(oid) || (dentro() && correo() == mail);
+          allow delete: if editaOfS(oid, 'banda') || (dentro() && correo() == mail);
         }
 
         // ---------- Merchandising de la banda: lo ve quien tiene permiso de verlo; lo cambia quien lo gestiona.
@@ -329,13 +351,13 @@ service cloud.firestore {
             && imagenOk('foto', 250000);
           allow delete: if gestionaMerch(oid, gid);
           match /privado/{doc} {
-            allow read: if veOficina(oid) || gestionaMerch(oid, gid);
+            allow read: if veOfS(oid, 'merch') || gestionaMerch(oid, gid);
             allow write: if gestionaMerch(oid, gid) && doc == 'coste';
           }
         }
         // Pedidos de merch al proveedor (al marcarlos recibidos suman al stock)
         match /pedidosMerch/{pid} {
-          allow read: if veOficina(oid) || gestionaMerch(oid, gid);
+          allow read: if veOfS(oid, 'merch') || gestionaMerch(oid, gid);
           allow create, update: if gestionaMerch(oid, gid) && firmado()
             && nuevo().proveedor is string && nuevo().proveedor.size() <= 200
             && nuevo().estado in ['pedido', 'recibido', 'cancelado']
@@ -345,10 +367,10 @@ service cloud.firestore {
 
         // Vehículos y material de uso exclusivo de la banda: los ven sus miembros y la oficina
         match /{tipo}/{id} {
-          allow read: if tipo in ['vehiculos', 'material'] && (veOficina(oid) || enBanda(oid, gid));
-          allow create, update: if tipo in ['vehiculos', 'material'] && editaBanda(oid, gid) && firmado()
+          allow read: if tipo in ['vehiculos', 'material'] && verSec(oid, gid, 'recursos');
+          allow create, update: if tipo in ['vehiculos', 'material'] && permisoBanda(oid, gid, 'recursos') && firmado()
             && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
-          allow delete: if tipo in ['vehiculos', 'material'] && editaBanda(oid, gid);
+          allow delete: if tipo in ['vehiculos', 'material'] && permisoBanda(oid, gid, 'recursos');
         }
 
         // Ventas de merch por concierto (una ficha por hoja de ruta)
@@ -361,23 +383,23 @@ service cloud.firestore {
 
         // ---------- DNI de los miembros: solo la oficina (verlo) y quien edita la banda (verlo y cambiarlo) ----------
         match /dni/{mid} {
-          allow read: if veOficina(oid) || editaBanda(oid, gid);
-          allow create, update: if editaBanda(oid, gid) && firmado() && mid.matches('^[a-z0-9]{4,20}$')
+          allow read: if verSec(oid, gid, 'dni');
+          allow create, update: if permisoBanda(oid, gid, 'dni') && firmado() && mid.matches('^[a-z0-9]{4,20}$')
             && nuevo().keys().hasOnly(['nombre', 'numero', 'caducidad', 'anverso', 'reverso', 'updatedAt', 'updatedBy'])
             && nuevo().get('numero', '') is string && nuevo().get('numero', '').size() <= 30
             && nuevo().get('nombre', '') is string && nuevo().get('nombre', '').size() <= 120;
-          allow delete: if editaBanda(oid, gid);
+          allow delete: if permisoBanda(oid, gid, 'dni');
           match /caras/{lado} {
-            allow read: if veOficina(oid) || editaBanda(oid, gid);
-            allow create, update: if editaBanda(oid, gid) && firmado() && lado in ['anverso', 'reverso']
+            allow read: if verSec(oid, gid, 'dni');
+            allow create, update: if permisoBanda(oid, gid, 'dni') && firmado() && lado in ['anverso', 'reverso']
               && nuevo().datos is string && nuevo().datos.size() <= 900000 && nuevo().datos.matches('^data:image/(jpeg|png|webp);base64,.*');
-            allow delete: if editaBanda(oid, gid);
+            allow delete: if permisoBanda(oid, gid, 'dni');
           }
         }
 
         // ---------- Riders (técnico + hospitality + stage plot) y su PDF adjunto en trozos ----------
         match /riders/{rid} {
-          allow read: if veOficina(oid) || enBanda(oid, gid);
+          allow read: if verSec(oid, gid, 'riders');
           allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
             && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200
             && (!('plot' in nuevo()) || (nuevo().plot is map && nuevo().plot.get('items', []).size() <= 400))
@@ -386,13 +408,13 @@ service cloud.firestore {
           allow delete: if permisoBanda(oid, gid, 'riders');
           // Plano de iluminación y otros adjuntos (imagen o PDF en trozos de base64)
           match /adjuntos/{parte} {
-            allow read: if veOficina(oid) || enBanda(oid, gid);
+            allow read: if verSec(oid, gid, 'riders');
             allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
               && nuevo().datos is string && nuevo().datos.size() <= 900000 && parte.matches('^[a-z0-9]{4,16}-[0-9]{1,2}$');
             allow delete: if permisoBanda(oid, gid, 'riders');
           }
           match /pdf/{parte} {
-            allow read: if veOficina(oid) || enBanda(oid, gid);
+            allow read: if verSec(oid, gid, 'riders');
             allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
               && nuevo().datos is string && nuevo().datos.size() <= 900000 && parte.matches('^p[0-9]{1,2}$');
             allow delete: if permisoBanda(oid, gid, 'riders');
@@ -401,7 +423,7 @@ service cloud.firestore {
 
         // ---------- Hojas de ruta ----------
         match /eventos/{eid} {
-          allow read: if veOficina(oid) || enBanda(oid, gid);
+          allow read: if verSec(oid, gid, 'hojas');
           allow create, update: if permisoBanda(oid, gid, 'hojas') && firmado()
             && nuevo().oficinaId == oid && nuevo().grupoId == gid
             && nuevo().titulo is string && nuevo().titulo.size() <= 200
@@ -410,12 +432,13 @@ service cloud.firestore {
 
           // Finanzas: administrador y oficina (responsable o editor)
           match /privado/{doc} {
-            allow read, write: if editaOf(oid);
+            allow read: if noConsulta(oid) && ((doc == 'produccion' && veOfS(oid, 'hojas')) || (doc != 'produccion' && veOfS(oid, 'finanzas')));
+            allow write: if (doc == 'produccion' && editaOfS(oid, 'hojas')) || (doc != 'produccion' && editaOfS(oid, 'finanzas'));
           }
           // Datos económicos que la oficina decide enseñar a la banda (copia con solo los campos permitidos)
           match /compartido/{doc} {
             allow read: if veEconomia(oid, gid);
-            allow write: if editaOf(oid);
+            allow write: if editaOfS(oid, 'finanzas');
           }
         }
       }
