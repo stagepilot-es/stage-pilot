@@ -53,7 +53,7 @@ function puede(op, path, data) {
   const miembro = (o, g) => S.get(`oficinas/${o}/grupos/${g}/lectores/${e}`);
   const permM = (o, g) => miembro(o, g)?.permisos || {};
   const edRolM = (o, g) => miembro(o, g)?.rol === 'editor';
-  const verM = (o, g, k) => enBanda(o, g) && (permM(o, g)[k + 'Ver'] ?? (k !== 'dni' || edRolM(o, g))) === true;
+  const verM = (o, g, k) => enBanda(o, g) && (permM(o, g)[k + 'Ver'] ?? (!['dni', 'presskit'].includes(k) || edRolM(o, g))) === true;
   const puedeM = (o, g, k) => verM(o, g, k) && (permM(o, g)[k] ?? (k === 'directorio' || edRolM(o, g))) === true;
   const permiso = (o, g, k) => editaOfS(o, k) || puedeM(o, g, k);
   const verSec = (o, g, k) => veOfS(o, k) || verM(o, g, k);
@@ -150,12 +150,16 @@ function puede(op, path, data) {
   if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
   if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && permOk(data.permisos, CLAVES_OF) && data.email === p[3];
   if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
+  // Directorio de la oficina compartido con una banda (como accesoDirOf en firestore.rules)
+  const accesoDirOf = (o) => { const a = S.get(`oficinas/${o}/dirAcceso/${e}`); return !!a && verM(o, a.gid, 'directorio') && S.get(`oficinas/${o}/grupos/${a.gid}`)?.dirOficina === true; };
+  if (p[2] === 'dirAcceso') return p[3] === e && (lee || op === 'delete' || (data?.updatedBy === e && typeof data.gid === 'string' && enBanda(o, data.gid) && S.get(`oficinas/${o}/grupos/${data.gid}`)?.dirOficina === true));
+  if (p[2] === 'directorio' && lee && accesoDirOf(o)) return true;
   const SEC = { rutas: 'viajes', directorio: 'directorio', vehiculos: 'recursos', material: 'recursos' };
   if (SEC[p[2]]) return lee ? veOfS(o, SEC[p[2]]) : editaOfS(o, SEC[p[2]]);
   if (p[2] === 'ajustes') return lee ? veOf(o) : op === 'delete' ? respOf(o) : editaOfS(o, 'hojas') && data?.updatedBy === e && ['autorrelleno', 'formulario'].includes(p[3]);
   if (p[2] === 'grupos') {
     const g = p[3];
-    if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o : editaOfS(o, 'banda');
+    if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o && (editaOfS(o, 'directorio') || (data.dirOficina ?? false) === (S.get(path)?.dirOficina ?? false)) : editaOfS(o, 'banda');
     if (p[4] === 'privado') return editaOfS(o, 'banda');
     if (p[4] === 'lectores') {
       if (lee) return veOf(o) || p[5] === e;
