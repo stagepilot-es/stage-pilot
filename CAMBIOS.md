@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.44.0 — 09/12/2026 — Apariencia personal de cada integrante de banda
+- **Cada integrante de banda puede elegir su apariencia** en *Ajustes → Apariencia → Mi apariencia*: estética, color de acento, títulos, tipo de letra, alineación y todos los colores. Empieza siempre con la de la oficina y solo la ve esa persona.
+- Se guarda en su ficha de usuario, así le sigue en todos sus dispositivos. Botón **«Volver a la de la oficina»** para quitarla. El logo y los PDF siguen siendo los de la oficina.
+- Reglas: cada persona solo puede guardar su propia apariencia, con una lista cerrada de campos (**hay que publicarlas**).
+- Pruebas: nueva `v74` (móvil vertical, horizontal y escritorio).
+
 ## v3.43.0 — 09/12/2026 — Permisos solo en un sitio, desplegables arreglados, presskits por banda y directorios de banda
 - **Qué ve y qué edita cada persona se cambia solo en Más → Personas y permisos.** En *Mi oficina* y en la ficha de cada banda ya no están las tablas: sale un resumen y un enlace.
 - **Arreglo: los desplegables se cerraban solos** (sobre todo con un integrante de banda): cada vez que llegaban datos nuevos la pantalla se volvía a pintar y todo se plegaba. Ahora lo que abres sigue abierto hasta que cambias de pantalla. También se corta una escritura que se repetía al entrar un integrante por primera vez.

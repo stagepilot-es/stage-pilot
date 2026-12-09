@@ -194,7 +194,10 @@ const TITULO_BASE = window.__spTitulo || document.title;
 function identidadActiva() {
   if (enVistaLector()) {
     const g = gruposVisibles()[0];
-    return g ? { nombre: g.oficinaNombre || APP_NAME, marca: g.oficinaMarca || {}, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+    // Cada integrante puede cambiar colores, letra y alineación a su gusto (Ajustes → Mi apariencia); el logo sigue siendo el de la oficina
+    const ap = state.como ? null : state.apariencia;
+    const marca = ap ? { ...(g?.oficinaMarca || {}), ...ap } : (g?.oficinaMarca || {});
+    return g ? { nombre: g.oficinaNombre || APP_NAME, marca, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca, logo: '' };
   }
   const of = oficinaActiva();
   return of ? { nombre: of.nombre || APP_NAME, marca: of.marca || {}, logo: of.logoUrl || '' } : { nombre: APP_NAME, marca: {}, logo: '' };

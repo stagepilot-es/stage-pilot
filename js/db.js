@@ -188,6 +188,14 @@ export const puedeEditar = (item) => !!item && (item.grupoId ? permisoBanda(item
 export const gestiona = (item) => !!item && editaOfS(item.oficinaId, item.grupoId ? 'hojas' : 'banda');   // preproducción y enlaces de una hoja; miembros y borrar una banda
 export const puedeEditarAlgo = () => state.esSuper || state.staffDe.some((o) => editaOfS(o, 'hojas')) || Object.keys(state.permBanda).some((g) => editaM(g, 'hojas'));
 export const enVistaLector = () => state.vista === '__lector';
+// Apariencia personal del integrante de banda (colores, letra, alineación). null = la de la oficina.
+// Se guarda en su ficha de usuario (usuarios/{correo}), así le sigue en todos sus dispositivos.
+export async function guardarApariencia(m) {
+  if (state.como) throw new Error('No se puede cambiar mientras ves la app como otra persona.');
+  await F.setDoc(F.doc(db, 'usuarios', state.email), { apariencia: m || null }, { merge: true });
+  state.apariencia = m || null;
+  emit('apariencia');
+}
 // Apartados según la oficina que se está viendo
 const ofActual = () => state.vista || state.staffDe[0] || '';
 export const veApart = (s) => !enVistaLector() && !!ofActual() && verOfS(ofActual(), s);
@@ -361,6 +369,7 @@ export function iniciar(onAuth) {
       ]);
       si.docs.forEach((d) => { const x = d.data(); if (x.oficina) { state.staffDe.push(x.oficina); state.rolIdx[x.oficina] = x.rol; } });
       state.bandasLector = ui?.exists() ? (ui.data().bandas || []) : [];
+      state.apariencia = ui?.exists() ? (ui.data().apariencia || null) : null;
       // Bandas a las que le ha invitado la oficina por correo (ya tiene su rol puesto)
       bi.docs.forEach((d) => { const x = d.data(), k = `${x.oficina}/${x.grupo}`; if (x.oficina && x.grupo && !state.bandasLector.includes(k)) state.bandasLector.push(k); });
       if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', await miSolicitud());

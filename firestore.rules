@@ -102,8 +102,15 @@ service cloud.firestore {
     match /usuarios/{mail} {
       allow read: if esSuper() || (dentro() && correo() == mail);
       allow create, update: if dentro() && correo() == mail
-        && nuevo().keys().hasOnly(['bandas'])
-        && nuevo().bandas is list && nuevo().bandas.size() <= 50;
+        && nuevo().keys().hasOnly(['bandas', 'apariencia'])
+        && nuevo().get('bandas', []) is list && nuevo().get('bandas', []).size() <= 50
+        // Apariencia personal del integrante de banda (colores, letra y alineación); null = la de la oficina
+        && (nuevo().get('apariencia', null) == null
+          || (nuevo().apariencia is map
+            && nuevo().apariencia.keys().hasOnly(['estetica', 'acento', 'titulos', 'letra', 'alinear', 'colores'])
+            && nuevo().apariencia.get('colores', {}) is map
+            && nuevo().apariencia.get('colores', {}).keys().hasOnly(['cab', 'cab2', 'claro', 'oscuro'])
+            && nuevo().apariencia.get('acento', '') is string && nuevo().apariencia.get('acento', '').size() <= 7));
       allow delete: if dentro() && correo() == mail;
     }
 
