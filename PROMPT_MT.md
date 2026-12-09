@@ -37,6 +37,7 @@ Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
 | Oficina | **Editor de oficina** | Por defecto ve y edita todo; el responsable puede quitarle apartados o dejárselos solo para ver |
 | Banda | **Integrante de banda** | Por defecto ve su banda (sin DNI) y no edita; el responsable decide por persona qué ve y qué edita |
 
+- **Personas y permisos (v3.42):** en Más, solo para el responsable (y el administrador), `#/personas` reúne a todo el equipo de la oficina y a los integrantes de todas sus bandas, con su tabla Ve / Edita.
 - **Permisos por persona y apartado (v3.40):** solo el responsable (o el administrador) marca para cada persona **Ve / Edita** por apartado: hojas y preproducción, riders, ficha de banda, vehículos y material, presskit, merchandising, DNI, viajes, directorio y finanzas (personal de oficina: `staff/{email}.permisos`; integrantes: `lectores/{email}.permisos`; claves «apartado» = edita y «apartadoVer» = ve; «economia» solo para integrantes). Sin nada guardado vale el valor por defecto de cada rol. Las reglas usan `veOfS()`, `editaOfS()`, `verSec()` y `permisoBanda()`. El rol antiguo «consulta» se migra a editor de oficina con todo en solo ver; el rol de banda «editor» ya no se ofrece (los que lo tienen conservan sus permisos). Interfaz: `js/permisos.js`.
 
 - Una oficina tiene varias bandas. Ninguna oficina ve ni toca otra oficina.
