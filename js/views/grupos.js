@@ -1,7 +1,7 @@
 // Bandas: listado, ficha (con enlace de invitación y miembros) y edición
 import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayISO, compartirTexto } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, salirDeBanda, permisosDe, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda, APARTADOS_BA, editaApart } from '../db.js';
+import { state, esStaff, veDirBanda, editaDirBanda, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, salirDeBanda, permisosDe, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda, APARTADOS_BA, editaApart } from '../db.js';
 import { tablaPermisos, leerPermisos, ajustarPermisos, textoPermisos } from '../permisos.js';
 const abiertosPerm = new Set();   // personas cuyo «Qué ve y qué edita» está abierto (se mantiene al repintar)
 import { store } from '../util.js';
@@ -61,9 +61,10 @@ export async function detalle(id, _p, main = $('#vista')) {
     <a href="#/grupos" class="volver">${ico('atras')} ${deOficina ? 'Bandas' : 'Mis bandas'}</a>
     ${imgSrc(g.portada) ? h`<div class="portada"><img src="${imgSrc(g.portada)}" alt="Portada de ${g.nombre}"></div>` : ''}
     <header class="ficha-cab ${imgSrc(g.portada) ? 'sobre-portada' : ''}">${avatarBanda(g, true)}
-      <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
-        ${!deOficina ? h`<p>Tu rol: <span class="rol rol-lector">Integrante de banda</span></p>
-          <p class="mini muted mis-permisos">${textoPermisos(permisosDe(state.permBanda[id]))}</p>` : ''}</div></header>
+      <div><h1>${g.nombre}</h1></div></header>
+    <div class="ficha-info"><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
+      ${!deOficina ? h`<p>Tu rol: <span class="rol rol-lector">Integrante de banda</span></p>
+        <p class="mini muted mis-permisos">${textoPermisos(permisosDe(state.permBanda[id]))}</p>` : ''}</div>
     <div class="acciones">
       ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       ${creaHojas ? h`<a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
@@ -76,6 +77,9 @@ export async function detalle(id, _p, main = $('#vista')) {
     <div class="rejilla">
       <section class="caja" id="riders-banda"><h2>Riders</h2><div class="r-lista"><p class="muted">Cargando…</p></div>
         <div class="fila-btn">${puedeRiders(g) ? h`<a class="btn sm primary" href="#/rider/${id}/nuevo">${ico('mas1')} Nuevo rider</a>` : ''}<a class="btn sm" href="#/riders?grupo=${id}">Ver repositorio</a></div></section>
+      ${veDirBanda(id) ? h`<section class="caja" id="dir-banda"><h2>Directorio de sitios</h2>
+        <p class="muted">${(state.dirBanda[id] || []).length ? `${state.dirBanda[id].length} sitio${state.dirBanda[id].length === 1 ? '' : 's'} guardado${state.dirBanda[id].length === 1 ? '' : 's'}` : 'Salas, hoteles, restaurantes y locales de ensayo de la banda.'}</p>
+        <div class="fila-btn">${editaDirBanda(id) ? h`<a class="btn sm primary" href="#/directorio/nuevo?banda=${id}">${ico('mas1')} Añadir sitio</a>` : ''}<a class="btn sm" href="#/directorio?banda=${id}">Ver directorio</a></div></section>` : ''}
       ${gest ? h`<section class="caja ancha privado" id="invitacion"><h2>✉️ Invitaciones y miembros (solo la oficina)</h2>
         ${bloqueInvitarBanda(g)}
         <details class="inv-general"><summary>Enlace general de la banda (sin correo)</summary>
