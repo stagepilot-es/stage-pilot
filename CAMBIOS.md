@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.43.0 — 09/12/2026 — Permisos solo en un sitio, desplegables arreglados, presskits por banda y directorios de banda
+- **Qué ve y qué edita cada persona se cambia solo en Más → Personas y permisos.** En *Mi oficina* y en la ficha de cada banda ya no están las tablas: sale un resumen y un enlace.
+- **Arreglo: los desplegables se cerraban solos** (sobre todo con un integrante de banda): cada vez que llegaban datos nuevos la pantalla se volvía a pintar y todo se plegaba. Ahora lo que abres sigue abierto hasta que cambias de pantalla. También se corta una escritura que se repetía al entrar un integrante por primera vez.
+- **Presskits por banda desde la oficina**: en *Mi oficina* hay un bloque «Presskits de las bandas» para crear, editar y **borrar** el presskit de cada banda. También se puede borrar desde la ficha de la banda.
+- **Directorio en el menú de la banda**: los integrantes tienen «Directorio» abajo y ven y editan el de **su** banda (no el de las demás).
+- **La oficina ve los directorios de sus bandas** en pestañas (Oficina · cada banda) dentro de *Directorio*.
+- **Compartir el directorio de la oficina**: en *Directorio → Compartir con las bandas* se marca con qué bandas se comparte. Esas bandas lo ven en una pestaña «Oficina», **solo para consultar**. Si se desmarca, dejan de verlo al momento. Protegido también en las reglas.
+- **La banda no ve el presskit de serie.** Se le da permiso en Más → Personas y permisos (Presskit · Ve). Las reglas lo protegen igual (**hay que publicarlas**).
+- Pruebas: nuevas `v72` y `v73`; puestas al día `v30`, `v61`, `v62`, `v69`, `v70` y `v301`. Batería completa en verde.
+
 ## v3.42.0 — 09/12/2026 — Personas y permisos, todo en un sitio
 - **Más → Personas y permisos** (solo lo ven el responsable de la oficina y el administrador): salen **todas las personas de la oficina**, el equipo y los integrantes de **cada banda**, con su «Qué ve y qué edita». Se marca persona a persona y se guarda al momento.
 - Buscador por nombre o correo. Prueba nueva `v71`.
