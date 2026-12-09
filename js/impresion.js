@@ -33,11 +33,18 @@ const fechaPdf = (d) => { const dd = (n) => String(n).padStart(2, '0'); return `
 export function nombrePdf(...partes) {
   return [...partes, fechaPdf(new Date())].map(limpioPdf).filter(Boolean).join(' - ');
 }
-// Igual, pero con la fecha del día del evento (AAAA-MM-DD) en vez de la de exportación (hoja de ruta).
+// Igual, pero con la fecha del evento (AAAA-MM-DD) en vez de la de exportación (hoja de ruta).
+const diaPdf = (f) => { const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f || ''); return x ? `${x[3]}-${x[2]}-${x[1]}` : ''; };
 export function nombrePdfDia(fechaISO, ...partes) {
-  const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaISO || '');
-  if (!x) return nombrePdf(...partes);
-  return [...partes, `${x[3]}-${x[2]}-${x[1]}`].map(limpioPdf).filter(Boolean).join(' - ');
+  const d = diaPdf(fechaISO);
+  return d ? [...partes, d].map(limpioPdf).filter(Boolean).join(' - ') : nombrePdf(...partes);
+}
+// Varias fechas (tour book): primera y última fecha de la gira, «12-12-2026 al 20-12-2026».
+export function nombrePdfFechas(fechas, ...partes) {
+  const f = fechas.filter(diaPdf).sort();
+  if (!f.length) return nombrePdf(...partes);
+  const tramo = f[0] === f.at(-1) ? diaPdf(f[0]) : `${diaPdf(f[0])} al ${diaPdf(f.at(-1))}`;
+  return [...partes, tramo].map(limpioPdf).filter(Boolean).join(' - ');
 }
 
 export function lanzarImpresion(nombre = '') {

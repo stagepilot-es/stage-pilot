@@ -1,6 +1,6 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
 import { imgSrc, SIMBOLO } from './marca.js';
-import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdf, nombrePdfDia } from './impresion.js';
+import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdfDia, nombrePdfFechas } from './impresion.js';
 import { h, setHTML, fmtFecha, $, safeUrl } from './util.js';
 import { state } from './db.js';
 import { tiempoGuardado, gmapsBuscar, gmapsRuta, gmapsLugar, modoViaje } from './geo.js';
@@ -202,5 +202,5 @@ export function imprimir(ev) {
 // Tour book: varias hojas de ruta en un solo documento (una por página)
 export function imprimirVarias(evs, titulo) {
   setHTML($('#print'), h`${titulo ? h`<div class="p-portada" style="${evs[0] ? marcaHoja(evs[0]).estilo : ''}"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map((e) => htmlHoja(e))}`);
-  lanzarImpresion(nombrePdf('Tour book', evs[0] ? nombresGrupos(evs[0]) : ''));
+  lanzarImpresion(nombrePdfFechas(evs.map((e) => e.fecha), 'Tour book', evs[0] ? nombresGrupos(evs[0]) : ''));
 }

@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.49.1 — 09/12/2026 — El tour book lleva las fechas de la gira
+- El PDF del tour book se llama con la primera y la última fecha de la gira en vez de la de exportación (p. ej. «Tour book - Los Acoples - 12-12-2026 al 19-12-2026»; si es una sola fecha, solo esa).
+
 ## v3.49.0 — 09/12/2026 — Hoja de ruta con enlaces a Google Maps y fecha del bolo
 - **Direcciones pulsables** en la hoja de ruta, en la app y en el PDF: recinto, descarga, hotel, lugares cercanos y hospital abren Google Maps.
 - **Rutas**: cada viaje enlaza su ruta origen → destino (en coche, furgoneta o bus por carretera; en tren, en transporte público; en avión o barco elige Google). En el recinto y en el hotel hay ruta «Hotel → recinto».

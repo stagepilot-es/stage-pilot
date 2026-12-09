@@ -1,5 +1,5 @@
 # v3.49: la hoja de ruta (PDF y pantalla) lleva enlaces a Google Maps en las direcciones, rutas origen → destino
-# y hotel → recinto; el PDF de la HDR se llama con la fecha del día del evento.
+# y hotel → recinto; el PDF de la HDR se llama con la fecha del día del evento y el tour book con las de la gira.
 import asyncio, re, subprocess, tempfile, os
 from playwright.async_api import async_playwright
 APP = 'http://127.0.0.1:8766/index.html'
@@ -41,6 +41,15 @@ async def main():
         f = os.path.join(tempfile.gettempdir(), 'hdr_v80.pdf'); await pg.pdf(path=f, format='A4')
         datos = open(f, 'rb').read()
         ok(datos.count(b'/URI') >= 3, f'El PDF tiene enlaces pulsables ({datos.count(b"/URI")})')
+        # Tour book: primera y última fecha de la gira
+        await pg.emulate_media(media='screen')
+        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('#b-tourbook')
+        await pg.evaluate("window.__SP_DEMO = false; window.__titulo = ''; window.print = () => { window.__titulo = document.title; }")
+        await pg.click('#b-tourbook'); await pg.wait_for_timeout(2500)
+        t = await pg.evaluate('window.__titulo')
+        ok(re.fullmatch(r'Tour book - [^-]+ - \d{2}-\d{2}-\d{4}( al \d{2}-\d{2}-\d{4})?', t or '') is not None, f'Nombre del tour book: «{t}»')
+        n = await pg.evaluate("import('./js/impresion.js').then((m) => [m.nombrePdfFechas(['2026-12-20', '2026-12-12'], 'Tour book', 'X'), m.nombrePdfFechas(['2026-12-12'], 'Tour book', 'X')])")
+        ok(n == ['Tour book - X - 12-12-2026 al 20-12-2026', 'Tour book - X - 12-12-2026'], f'Tramo de fechas: {n}')
         ok(not fallos, 'Sin errores de JavaScript: ' + '; '.join(fallos))
         await b.close()
     print('TODO EN VERDE' if not errores else f'{len(errores)} FALLOS')
