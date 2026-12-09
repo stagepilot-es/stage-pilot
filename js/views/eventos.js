@@ -252,14 +252,25 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${c.condiciones ? h`<div class="dato"><span>Condiciones</span><div class="pre">${c.condiciones}</div></div>` : ''}`);
     box.hidden = false;
   });
+  // Contra rider: se prepara en cuanto se abre la hoja para que al pulsar se abra al momento en otra pestaña
   const crBtn = $('#cr-abrir');
-  if (crBtn) crBtn.onclick = async () => {
-    crBtn.disabled = true;
-    try {
-      const url = URL.createObjectURL(new Blob([await bytesContraRider(ev)], { type: 'application/pdf' }));
-      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = nombreArchivoCR(ev); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (er) { toast(er.message, 'error'); } finally { crBtn.disabled = false; }
-  };
+  if (crBtn) {
+    let crUrl = null;
+    const crListo = bytesContraRider(ev).then((b) => (crUrl = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })))).catch((er) => { console.warn('contra rider', er); return null; });
+    const abrirEn = (w, url) => {
+      if (w) { w.location.href = url; return; }
+      // Si el navegador bloquea la pestaña nueva, se abre en esta misma
+      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    crBtn.onclick = async () => {
+      if (crUrl) { if (!window.open(crUrl, '_blank')) abrirEn(null, crUrl); return; }
+      const w = window.open('', '_blank'); // se abre ya, mientras termina de cargar
+      crBtn.disabled = true;
+      const url = await crListo; crBtn.disabled = false;
+      if (!url) { w?.close(); return toast('No se pudo abrir el contra rider', 'error'); }
+      abrirEn(w, url);
+    };
+  }
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const acc = b.dataset.acc;

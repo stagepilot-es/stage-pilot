@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.46.1 — 09/12/2026 — El contra rider se abre directamente
+- Al pulsar **«Abrir contra rider»** el PDF se abre al momento en otra pestaña (antes se descargaba). Se prepara al entrar en la hoja, así no hay espera.
+
 ## v3.46.0 — 09/12/2026 — Solo se ve el rol, no los permisos
 - En la ficha de la banda («Tu rol»), en la lista de integrantes y en el equipo de Mi oficina ya **solo sale el rol** de cada persona; desaparece la línea «edita: … · no ve: …».
 - Qué ve y qué edita cada uno sigue estando, solo para el responsable, en *Más → Personas y permisos*.

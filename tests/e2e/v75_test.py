@@ -42,9 +42,11 @@ async def main():
             await entrar(pg, 'luis@banda.demo')
             await pg.goto(APP + '#/evento/e1'); await pg.wait_for_selector('#cr-abrir')
             ok('prueba_rider.pdf' in await pg.inner_text('#tecnica-hoja'), f'{tag} El integrante ve el contra rider')
-            async with pg.expect_download() as dl: await pg.click('#cr-abrir')
-            d = await dl.value
-            ok(d.suggested_filename == 'prueba_rider.pdf', f'{tag} Se abre/descarga el PDF ({d.suggested_filename})')
+            await pg.wait_for_timeout(400)
+            async with ctx.expect_page() as np: await pg.click('#cr-abrir')
+            nueva = await np.value; await nueva.wait_for_timeout(300)
+            ok(nueva.url.startswith('blob:'), f'{tag} Se abre directamente en otra pestaña ({nueva.url[:20]})')
+            await nueva.close()
             if vp != (1280, 900): await pg.locator('#tecnica-hoja').screenshot(path=f'v75_hoja_{tag}.png', scale='css')
             # Y no puede escribirlo
             res = await pg.evaluate("""async () => { const F = await import('./js/demo/firebase-firestore.js'); const db = F.getFirestore();
