@@ -629,6 +629,7 @@ export async function borrarEvento(ev) {
   const ps = [F.deleteDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id))];
   if (editaOfS(ev.oficinaId, 'finanzas')) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(refCompartido(ev.oficinaId, ev.grupoId, ev.id)));
   if (editaOfS(ev.oficinaId, 'hojas')) ps.push(F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
+  for (let i = 0; i < (ev.contraRider?.partes || 0); i++) ps.push(F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'contrarider', 'p' + i)));
   await escribir(Promise.all(ps));
 }
 // Advance (checklist de producción): detalle privado + resumen visible en la hoja

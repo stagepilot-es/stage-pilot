@@ -44,6 +44,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Notificaciones** en el móvil y el ordenador (Ajustes → Notificaciones). Con la app cerrada, push gratis con FCM y GitHub Actions (ver «Notificaciones push»).
 - **Buscador de lugares con Google Maps** (gratis) y parkings según las medidas del vehículo.
 - **Parkings según el vehículo:** el buscador comprueba altura, anchura, longitud y peso máximos de cada parking con las medidas del vehículo.
+- **Contra rider de la sala o del festival** en cada hoja de ruta (Editar → Técnica del recinto): PDF de hasta 10 MB que ve y abre todo el que ve la hoja; en la hoja impresa sale su nombre.
 - **Preproducción** de cada evento (solo la oficina): checklist por fases con responsable, fecha límite y notas, en una pestaña antes de la hoja de ruta.
 - **Autorrelleno** de hojas pegando un texto o un correo, que **aprende** las etiquetas de cada oficina; buzones de la oficina para Gmail (solo lectura).
 - **Riders** por banda, **por familias** (sonido, luces, vídeo, hospitality y general) con sus apartados dentro: lista de canales, **stage plot** dibujado, contactos y PDF adjunto; se vinculan a las hojas. **Enlace para el técnico de la sala** (v3.35): se abre sin cuenta, solo lectura y con la imagen de la oficina, y se actualiza solo. Contactos y horarios arriba y bloques desplegables también para el técnico (v3.37). Cabeceras con el color de la oficina, texto justificado, **tipo de letra a elegir** y PDF sin bloques partidos (v3.36).

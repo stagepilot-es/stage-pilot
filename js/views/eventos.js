@@ -1,7 +1,7 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES, verOfS, editaOfS, rolOficina, veEconomia, veApart } from '../db.js';
+import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, actualizarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES, verOfS, editaOfS, rolOficina, veEconomia, veApart } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { pintarBloqueForm } from './formulario.js';
@@ -15,6 +15,7 @@ import { textoHoja, icsEvento, imprimir, APARTADOS_HOJA, ordenHoja, apartadosCon
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import * as Rec from './recursos.js';
+import { MAX_CR, esPdf, subirContraRider, borrarContraRider, copiarContraRider, bytesContraRider, nombreArchivoCR } from '../contrarider.js';
 import { candidatosTP, personasTP, pdfTourParty, nombrePdf, opcionesPdf, leerOpciones, enviarPdfTP } from '../tourparty.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
@@ -166,11 +167,13 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
       </section>` : ''}
 
-      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) ? h`<section class="caja"><h2>Técnica del recinto</h2>
+      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) || ev.contraRider ? h`<section class="caja" id="tecnica-hoja"><h2>Técnica del recinto</h2>
         ${dato('Corriente', v.corriente)}${dato('Límite de sonido', v.limiteDb)}${dato('Posición FOH', v.foh)}
         ${dato('Sonido del recinto', v.sonido ? h`<span class="pre">${v.sonido}</span>` : '')}${dato('Luces y vídeo', v.luces ? h`<span class="pre">${v.luces}</span>` : '')}
         ${dato('Efectos permitidos', v.efectos)}${dato('Seguridad', v.seguridad)}
-        ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}</section>` : ''}
+        ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}
+        ${dato('Contra rider', ev.contraRider ? h`${ev.contraRider.nombre} <span class="muted">(${Math.round((ev.contraRider.bytes || 0) / 1024)} KB)</span>` : '')}
+        ${ev.contraRider ? h`<div class="fila-btn"><button type="button" class="btn sm" id="cr-abrir">${ico('documento')}<span>Abrir contra rider</span></button></div>` : ''}</section>` : ''}
       ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? h`<section class="caja"><h2>Show</h2>
         ${dato('Duración del set', ev.show.duracion)}${dato('Intro / bases', ev.show.bases)}
         ${ev.show.setlist ? h`<h3>Setlist</h3><ol class="setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}</section>` : ''}
@@ -249,6 +252,14 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${c.condiciones ? h`<div class="dato"><span>Condiciones</span><div class="pre">${c.condiciones}</div></div>` : ''}`);
     box.hidden = false;
   });
+  const crBtn = $('#cr-abrir');
+  if (crBtn) crBtn.onclick = async () => {
+    crBtn.disabled = true;
+    try {
+      const url = URL.createObjectURL(new Blob([await bytesContraRider(ev)], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.download = nombreArchivoCR(ev); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (er) { toast(er.message, 'error'); } finally { crBtn.disabled = false; }
+  };
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const acc = b.dataset.acc;
@@ -394,6 +405,10 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Efectos permitidos', 'venue.efectos', v.efectos, { ph: 'Humo/haze, pirotecnia, confeti, CO₂…', full: true })}
         ${campo('Seguridad y barrera', 'venue.seguridad', v.seguridad, { ph: 'p. ej. Foso con vallas, 6 vigilantes' })}
         ${campo('Ficha técnica del recinto (enlace)', 'venue.fichaTecnica', v.fichaTecnica, { type: 'url' })}
+        <div class="campo full" id="cr-caja"><span>Contra rider de la sala o del festival (PDF)</span>
+          <p id="cr-estado"></p>
+          <div class="fila-btn"><label class="btn sm"><input type="file" accept="application/pdf,.pdf" id="cr-file" hidden> 📎 <span id="cr-txt">${ev.contraRider ? 'Cambiar PDF' : 'Adjuntar PDF'}</span></label></div>
+          <p class="medidas">📐 PDF de hasta 10 MB. Lo ve todo el que ve la hoja de ruta.</p></div>
       </div></fieldset>
 
       <fieldset><legend>Promotor / organización</legend><div class="campos">
@@ -611,6 +626,41 @@ export async function editar(id, params = {}, main = $('#vista')) {
   });
   $('#h-orden-serie').onclick = () => { hOrden = Object.keys(APARTADOS_HOJA); hOcultos = new Set(); pintarHOrden(); };
 
+  // Contra rider (PDF): se sube al guardar la hoja
+  let crActual = orig?.contraRider || null, crNuevo = null, crQuitar = false;
+  const pintarCR = () => {
+    const info = crNuevo ? { nombre: crNuevo.name, bytes: crNuevo.size } : (crQuitar ? null : crActual);
+    setHTML($('#cr-estado'), info ? h`${crNuevo ? 'Se adjuntará' : 'Adjunto'}: <strong>${info.nombre}</strong> <span class="muted">(${Math.round(info.bytes / 1024)} KB)</span> <button type="button" class="btn sm ghost danger" id="cr-quitar">Quitar</button>` : h`<span class="muted">Sin contra rider adjunto.</span>`);
+    $('#cr-txt').textContent = info ? 'Cambiar PDF' : 'Adjuntar PDF';
+  };
+  pintarCR();
+  $('#cr-file').onchange = (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!esPdf(f)) return toast('Tiene que ser un PDF', 'error');
+    if (f.size > MAX_CR) return toast('El PDF pesa más de 10 MB. Comprímelo y vuelve a intentarlo.', 'error');
+    crNuevo = f; crQuitar = false; pintarCR(); form.dataset.cambiado = '1';
+  };
+  $('#cr-estado').onclick = (e) => { if (!e.target.closest('#cr-quitar')) return; if (crNuevo) crNuevo = null; else crQuitar = true; pintarCR(); form.dataset.cambiado = '1'; };
+  const guardarContraRider = async (nuevoId, gid) => {
+    const oid = state.grupos[gid]?.oficinaId; if (!oid) return;
+    const yaAqui = id && orig?.grupoId === gid; // el PDF guardado ya está en esta hoja
+    try {
+      if (crNuevo) {
+        toast('Subiendo el contra rider…');
+        const info = await subirContraRider(oid, gid, nuevoId, crNuevo, yaAqui ? crActual : null);
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: info });
+        if (crActual && !yaAqui && id) await borrarContraRider(orig.oficinaId, orig.grupoId, orig.id, crActual);
+      } else if (crQuitar && crActual) {
+        if (yaAqui) await borrarContraRider(oid, gid, nuevoId, crActual);
+        else if (id) await borrarContraRider(orig.oficinaId, orig.grupoId, orig.id, crActual);
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: null });
+      } else if (crActual && !yaAqui) {
+        // Hoja duplicada o cambiada de banda: el PDF va con ella
+        const info = await copiarContraRider(orig, gid, nuevoId, { mover: !!id });
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: info });
+      }
+    } catch (er) { console.error(er); toast('Hoja guardada, pero el contra rider no se pudo guardar: ' + (er.code || er.message), 'aviso'); }
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
@@ -630,10 +680,12 @@ export async function editar(id, params = {}, main = $('#vista')) {
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });
     const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
     if (id && orig?.avance) limpio.avance = orig.avance; // conservar el resumen del advance
+    if (crActual && !crQuitar) limpio.contraRider = crActual;
     Object.assign(limpio, Rec.leerForm(form, ev, ofRec));
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const nuevoId = await guardarEvento(id ? orig : null, d.grupoId, limpio, fzData);
+      await guardarContraRider(nuevoId, d.grupoId);
       toast('Hoja de ruta guardada');
       ir('/evento/' + nuevoId);
     } catch (er) {

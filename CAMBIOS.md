@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.45.0 — 09/12/2026 — Contra rider de la sala o del festival en la hoja de ruta
+- **Contra rider en PDF** en cada hoja de ruta: *Editar → Técnica del recinto → Adjuntar PDF* (hasta 10 MB). Se puede cambiar o quitar.
+- En la hoja sale en *Técnica del recinto* con el botón **«Abrir contra rider»**. Lo ve todo el que ve la hoja (también los integrantes de la banda); solo lo cambia quien puede editar la hoja.
+- En el PDF de la hoja de ruta aparece su nombre. Al duplicar una hoja se copia; si la hoja cambia de banda, se va con ella; al borrar la hoja se borra.
+- Reglas: nuevo apartado `contrarider` dentro de cada hoja (**hay que publicarlas**). Prueba nueva `v75`.
+
 ## v3.44.0 — 09/12/2026 — Apariencia personal de cada integrante de banda
 - **Cada integrante de banda puede elegir su apariencia** en *Ajustes → Apariencia → Mi apariencia*: estética, color de acento, títulos, tipo de letra, alineación y todos los colores. Empieza siempre con la de la oficina y solo la ve esa persona.
 - Se guarda en su ficha de usuario, así le sigue en todos sus dispositivos. Botón **«Volver a la de la oficina»** para quitarla. El logo y los PDF siguen siendo los de la oficina.

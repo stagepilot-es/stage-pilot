@@ -195,6 +195,7 @@ function puede(op, path, data) {
     if (p[4] === 'eventos') {
       if (p.length <= 6) return lee ? verSec(o, g, 'hojas') : permiso(o, g, 'hojas');
       if (p[6] === 'compartido') return lee ? veEconomia(o, g) : editaOfS(o, 'finanzas');
+      if (p[6] === 'contrarider') { if (lee) return verSec(o, g, 'hojas'); if (!permiso(o, g, 'hojas')) return false; return op === 'delete' || (/^p[0-9]{1,2}$/.test(p[7]) && typeof data?.datos === 'string' && data.datos.length <= 900000); }
       if (p[6] === 'privado') { const prod = p[7] === 'produccion'; return lee ? noConsulta(o) && veOfS(o, prod ? 'hojas' : 'finanzas') : editaOfS(o, prod ? 'hojas' : 'finanzas'); }
       return false;
     }
