@@ -354,6 +354,7 @@ details pre { background: var(--card-2); padding: 10px; border-radius: 8px; max-
   .p-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
   .p-foot { margin-top: 18px; font-size: 8pt; color: #555; border-top: .5pt solid #999; padding-top: 4px; }
   .pre { white-space: pre-wrap; }
+  #print a.p-mapa { color: inherit; text-decoration: underline; text-decoration-thickness: .5pt; text-underline-offset: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

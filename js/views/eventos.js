@@ -10,7 +10,7 @@ import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../aut
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
 import { bloqueVentas, montarVentas } from './merch.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas, leerMarcas, campoMarcas } from '../form.js';
-import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
+import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, modoViaje, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir, APARTADOS_HOJA, ordenHoja, apartadosConDatos } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
@@ -156,7 +156,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${ev.cartelNotas ? h`<p class="pre mini">${ev.cartelNotas}</p>` : ''}</section>` : ''}
 
       ${dirVenue ? h`<section class="caja"><h2>Recinto</h2>
-        ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion)}${dato('Aforo', v.aforo)}
+        ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion ? h`<a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar(dirVenue)}">${ico('mapa')}${v.direccion}</a>` : '')}${dato('Aforo', v.aforo)}
         ${dato('Carga / descarga', v.carga)}${dato('Dirección de descarga', v.descarga ? h`${v.descarga} <a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar([v.descarga, ev.ciudad].filter(Boolean).join(', '))}">${ico('mapa')}Ubicación</a>` : '')}
         ${dato('Parking', v.parking)}${dato('Wifi', v.wifi)}${dato('Contacto', v.contacto)}
         ${dato('Tipo de recinto', TIPOS_RECINTO[v.tipo] && v.tipo ? TIPOS_RECINTO[v.tipo] : '')}${dato('Personal de carga', v.personalCarga)}${dato('Acceso a escenario', v.acceso ? ACCESO_ESCENARIO[v.acceso] : '')}
@@ -186,17 +186,18 @@ export async function detalle(id, _p, main = $('#vista')) {
           <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
           <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(', ')}</div>
           ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
-          ${x.origen && x.destino && ['furgoneta', 'coche', 'bus'].includes(x.tipo) ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino)}">${ico('mapa')} Ruta</a>` : ''}
+          ${x.origen && x.destino ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino, [], modoViaje(x.tipo))}">${ico('mapa')} Ruta</a>` : ''}
         </div>`)}</div></section>` : ''}
 
       ${ho.nombre ? h`<section class="caja"><h2>Hotel</h2>
-        ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion)}${dato('Teléfono', tel(ho.telefono))}
+        ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion ? h`<a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar(dirHotel)}">${ico('mapa')}${ho.direccion}</a>` : '')}${dato('Teléfono', tel(ho.telefono))}
         ${dato('Check-in', ho.checkin)}${dato('Check-out', ho.checkout)}${dato('Localizador', ho.localizador)}
         ${dato('Nombre de la reserva', ho.reserva)}${dato('Precio', [ho.precio, ho.pago ? PAGO_HOTEL[ho.pago] : ''].filter(Boolean).join(' · '))}
         ${dato('Recepción', ho.recepcion)}${dato('Desayuno', ho.desayuno === 'incluido' ? 'Incluido' : ho.desayuno === 'no' ? 'No incluido' : '')}
         ${dato('Parking', ho.parking)}${dato('Trayecto al recinto', ho.trayecto)}${dato('Web', safeUrl(ho.web) ? h`<a target="_blank" rel="noopener" href="${safeUrl(ho.web)}">${ho.web.replace(/^https?:\/\//, '')}</a>` : '')}
         ${ev.habitaciones?.length ? h`<h3>Habitaciones</h3><ul class="simple">${ev.habitaciones.map((r) => h`<li><strong>${r.tipo}</strong> ${r.nombre}</li>`)}</ul>` : ''}
-        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a></div>
+        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a>
+        ${dirVenue ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>
       </section>` : ''}
 
       ${Object.values(ev.entradas || {}).some(Boolean) ? h`<section class="caja"><h2>Entradas y acreditaciones</h2>

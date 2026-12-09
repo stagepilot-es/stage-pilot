@@ -1,14 +1,16 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
 import { imgSrc, SIMBOLO } from './marca.js';
-import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdf } from './impresion.js';
-import { h, setHTML, fmtFecha, $ } from './util.js';
+import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdf, nombrePdfDia } from './impresion.js';
+import { h, setHTML, fmtFecha, $, safeUrl } from './util.js';
 import { state } from './db.js';
-import { tiempoGuardado } from './geo.js';
+import { tiempoGuardado, gmapsBuscar, gmapsRuta, gmapsLugar, modoViaje } from './geo.js';
 import { TIPOS_DIA, TIPOS_VIAJE, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES } from './catalogos.js';
 const dur = (a, b) => { const m = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : null; }; const i = m(a), f = m(b); return i === null || f === null ? 0 : (f - i + 1440) % 1440; };
 const durOk = (a, b) => { const d = dur(a, b); return d > 0 && d <= 360 ? d : 0; }; // más de 6 h suele ser una hora mal puesta
 const tramoT = (a, b) => (a ? `${a}${b ? '–' + b : ''}${durOk(a, b) ? ` · ${durOk(a, b)} min` : ''}` : '');
 const minutos = (t) => { const x = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!x) return 9999; const m = +x[1] * 60 + +x[2]; return m < 360 ? m + 1440 : m; }; // la madrugada va detrás
+// Enlace a Google Maps dentro del PDF (se puede pulsar en el móvil). Guarda el largo del texto para el reparto en columnas.
+const enl = (texto, url) => { if (!texto) return ''; const u = safeUrl(url); if (!u) return texto; const r = h`<a class="p-mapa" href="${u}">${texto}</a>`; r.largo = String(texto).length; return r; };
 const conMin = (v) => (/^\d+$/.test(String(v || '').trim()) ? `${String(v).trim()} min` : v);
 const TEC = (t, m) => { const n = (v) => (v === 'banda' ? 'banda' : v === 'local' ? 'local' : ''); return [n(t) && `Téc. ${n(t)}`, n(m) && `Mesa ${n(m)}`].filter(Boolean).join(' · ') || '—'; };
 // Horas clave del día (para el resumen de arriba)
@@ -130,16 +132,20 @@ function htmlHoja(ev, soloApartados = false) {
   const tabla = (filas) => { const f = filas.filter(Boolean); return f.length ? h`<table>${f}</table>` : ''; };
   const fila = (a, b) => b ? h`<tr><th>${a}</th><td>${b}</td></tr>` : '';
   // Datos a todo el ancho en dos columnas (sin huecos en blanco)
-  const kv = (pares) => { const f = pares.filter(([, v]) => v); return f.length ? h`<dl class="p-kv">${f.map(([k, v]) => h`<div class="${String(v).length > 48 ? 'ancho' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''; };
+  const kv = (pares) => { const f = pares.filter(([, v]) => v); return f.length ? h`<dl class="p-kv">${f.map(([k, v]) => h`<div class="${(v.largo ?? String(v).length) > 48 ? 'ancho' : ''}"><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''; };
   const resumen = (ev.horario || []).filter((x) => x.hora && CLAVE.test(x.actividad || '')).slice(0, 6);
   const cartel = [...(ev.cartel || [])].sort((a, b) => minutos(a.show) - minutos(b.show));
   const mh = marcaHoja(ev);
+  const v0 = ev.venue || {}, ho = ev.hotel || {};
+  const dirVenue = [v0.nombre, v0.direccion, ev.ciudad].filter(Boolean).join(', ');
+  const dirHotel = [ho.nombre, ho.direccion].filter(Boolean).join(', ');
+  const rutaHotel = ho.nombre && dirVenue ? enl('Hotel → recinto', gmapsRuta(dirHotel, dirVenue)) : '';
   const dia = new Date(ev.fecha + 'T12:00:00');
   const t = tiempoGuardado(ev), r0 = (x) => Math.round(+x);
   const apartados = {
     tiempo: t ? h`<div class="p2-tiempo"><strong>${t.icono} ${t.texto}${t.sitio ? ` en ${t.sitio}` : ''}</strong> · ${r0(t.min)}° / ${r0(t.max)}°${t.lluvia != null ? ` · lluvia ${t.lluvia} %` : ''}${t.viento != null ? ` · viento ${r0(t.viento)} km/h` : ''}${t.hHora ? ` · a las ${t.hHora}: ${r0(t.hTemp)}°` : ''}${t.pone ? ` · puesta de sol ${t.pone}` : ''}</div>` : '',
     resumen: resumen.length ? h`<div class="p-resumen">${resumen.map((x) => h`<div><strong>${x.hora}</strong><span>${x.actividad}</span></div>`)}</div>` : '',
-    recinto: sec('Recinto', kv([['Nombre', ev.venue?.nombre], ['Dirección', ev.venue?.direccion], ['Descarga', ev.venue?.descarga], ['Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''], ['Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''], ['Personal de carga', ev.venue?.personalCarga],
+    recinto: sec('Recinto', kv([['Nombre', ev.venue?.nombre], ['Dirección', v0.direccion ? enl(v0.direccion, gmapsBuscar(dirVenue)) : dirVenue ? enl('Ver en Google Maps', gmapsBuscar(dirVenue)) : ''], ['Descarga', enl(v0.descarga, gmapsBuscar([v0.descarga, ev.ciudad].filter(Boolean).join(', ')))], ['Ruta', rutaHotel], ['Tipo', ev.venue?.tipo ? TIPOS_RECINTO[ev.venue.tipo] : ''], ['Acceso escenario', ev.venue?.acceso ? ACCESO_ESCENARIO[ev.venue.acceso] : ''], ['Personal de carga', ev.venue?.personalCarga],
       ['Escenario', [ev.venue?.cubierto === 'si' ? 'Cubierto' : ev.venue?.cubierto === 'no' ? 'Descubierto' : '', ev.venue?.boca && `Boca ${ev.venue.boca} m`, ev.venue?.fondo && `Fondo ${ev.venue.fondo} m`, ev.venue?.altura && `Altura ${ev.venue.altura} m`, ev.venue?.clearance && `Clearance ${ev.venue.clearance} m`].filter(Boolean).join(' · ')],
       ['Telón', ev.venue?.telon], ['Control de accesos', ev.venue?.controlAccesos], ['Aforo', ev.venue?.aforo], ['Carga', ev.venue?.carga], ['Parking', ev.venue?.parking], ['Wifi', ev.venue?.wifi], ['Contacto', ev.venue?.contacto]])),
     tecnica: sec('Técnica del recinto', kv([['Corriente', ev.venue?.corriente], ['Límite de sonido', ev.venue?.limiteDb], ['Posición FOH', ev.venue?.foh], ['Sonido', ev.venue?.sonido], ['Luces y vídeo', ev.venue?.luces], ['Efectos', ev.venue?.efectos], ['Seguridad', ev.venue?.seguridad], ['Ficha técnica', ev.venue?.fichaTecnica], ['Contra rider', ev.contraRider?.nombre ? `${ev.contraRider.nombre} (PDF adjunto en la hoja de ruta de la app)` : '']])),
@@ -153,8 +159,8 @@ function htmlHoja(ev, soloApartados = false) {
       <tbody>${cartel.map((c) => h`<tr><td><strong>${c.banda}</strong></td><td>${TEC(c.paTec, c.paMesa)}</td><td>${TEC(c.monTec, c.monMesa)}</td><td>${TEC(c.lucTec, c.lucMesa)}</td><td>${c.backline || '—'}</td><td>${c.tarimas || '—'}</td></tr>`)}</tbody></table>
       ${ev.cartelNotas ? h`<p class="p-nota">${ev.cartelNotas}</p>` : ''}`) : '',
     viajes: ev.viajes?.length ? sec('Viajes', h`<table class="p-grid"><tr><th>Tipo</th><th>Trayecto</th><th>Salida</th><th>Llegada</th><th>Nº / Loc.</th></tr>
-      ${ev.viajes.map((v) => h`<tr><td>${TIPOS_VIAJE[v.tipo] || v.tipo}</td><td>${v.origen} → ${v.destino}${v.notas ? h`<br><small>${v.notas}</small>` : ''}</td><td>${v.fecha ? fmtFecha(v.fecha, { day: 'numeric', month: 'short' }) + ' ' : ''}${v.salida}</td><td>${v.llegada}</td><td>${[v.numero, v.localizador].filter(Boolean).join(' / ')}</td></tr>`)}</table>`) : '',
-    hotel: ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', ev.hotel.direccion), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Reserva', ev.hotel.reserva), fila('Precio', [ev.hotel.precio, ev.hotel.pago ? PAGO_HOTEL[ev.hotel.pago] : ''].filter(Boolean).join(' · ')), fila('Recepción', ev.hotel.recepcion), fila('Desayuno', ev.hotel.desayuno === 'incluido' ? 'Incluido' : ev.hotel.desayuno === 'no' ? 'No incluido' : ''), fila('Parking', ev.hotel.parking), fila('Trayecto', ev.hotel.trayecto), fila('Localizador', ev.hotel.localizador)])}
+      ${ev.viajes.map((v) => h`<tr><td>${TIPOS_VIAJE[v.tipo] || v.tipo}</td><td>${v.origen && v.destino ? enl(`${v.origen} → ${v.destino}`, gmapsRuta(v.origen, v.destino, [], modoViaje(v.tipo))) : h`${v.origen} → ${v.destino}`}${v.notas ? h`<br><small>${v.notas}</small>` : ''}</td><td>${v.fecha ? fmtFecha(v.fecha, { day: 'numeric', month: 'short' }) + ' ' : ''}${v.salida}</td><td>${v.llegada}</td><td>${[v.numero, v.localizador].filter(Boolean).join(' / ')}</td></tr>`)}</table>`) : '',
+    hotel: ev.hotel?.nombre ? sec('Hotel', h`${tabla([fila('Hotel', ev.hotel.nombre), fila('Dirección', enl(ev.hotel.direccion || 'Ver en Google Maps', gmapsBuscar(dirHotel))), fila('Ruta', rutaHotel), fila('Teléfono', ev.hotel.telefono), fila('Check-in', ev.hotel.checkin), fila('Check-out', ev.hotel.checkout), fila('Reserva', ev.hotel.reserva), fila('Precio', [ev.hotel.precio, ev.hotel.pago ? PAGO_HOTEL[ev.hotel.pago] : ''].filter(Boolean).join(' · ')), fila('Recepción', ev.hotel.recepcion), fila('Desayuno', ev.hotel.desayuno === 'incluido' ? 'Incluido' : ev.hotel.desayuno === 'no' ? 'No incluido' : ''), fila('Parking', ev.hotel.parking), fila('Trayecto', ev.hotel.trayecto), fila('Localizador', ev.hotel.localizador)])}
       ${ev.habitaciones?.length ? h`<table class="p-grid"><tr><th>Habitación</th><th>Ocupantes</th></tr>${ev.habitaciones.map((r) => h`<tr><td>${r.tipo}</td><td>${r.nombre}</td></tr>`)}</table>` : ''}`) : '',
     vehiculos: sec('Vehículos', ev.vehiculos?.length ? h`${ev.vehiculos.map((v) => h`<p>${[v.nombre, v.matricula, v.plazas ? v.plazas + ' plazas' : ''].filter(Boolean).join(' · ')}</p>`)}` : ''),
     carga: sec('Lista de carga', ev.material?.length ? h`<ul>${ev.material.map((m) => h`<li>☐ ${m.cantidad > 1 ? m.cantidad + ' × ' : ''}${m.nombre}${m.flightcase ? ' — ' + m.flightcase : ''}</li>`)}</ul>` : ''),
@@ -166,9 +172,9 @@ function htmlHoja(ev, soloApartados = false) {
     party: ev.party?.length ? sec(`Tour party (${ev.party.length})`, h`<table class="p-grid"><tr><th>Nombre</th><th>Función</th><th>Teléfono</th><th>Dieta / alergias</th></tr>${ev.party.map((p) => h`<tr><td><strong>${p.nombre}</strong></td><td>${p.funcion || ''}</td><td>${p.telefono || ''}</td><td>${p.dieta || ''}</td></tr>`)}</table>`) : '',
     invitados: ev.invitados?.length ? sec('Lista de invitados', h`<table class="p-grid"><tr><th>Nombre</th><th>Plazas</th><th>Pase</th><th>Lo pide</th></tr>${ev.invitados.map((i) => h`<tr><td>${i.nombre}</td><td>${i.plazas}</td><td>${PASES[i.pase] || ''}</td><td>${i.pide || ''}</td></tr>`)}</table>`) : '',
     contactos: ev.contactos?.length ? sec('Contactos', h`<table class="p-grid">${ev.contactos.map((c) => h`<tr><td>${c.nombre}</td><td>${c.funcion}</td><td>${c.telefono}</td><td>${c.email}</td></tr>`)}</table>`) : '',
-    lugares: ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${l.direccion}</td></tr>`)}</table>`) : '',
+    lugares: ev.lugares?.length ? sec('Lugares cercanos', h`<table class="p-grid">${ev.lugares.map((l) => h`<tr><td>${l.nombre}</td><td>${l.categoria}</td><td>${enl(l.direccion || 'Ver en Google Maps', gmapsLugar(l))}</td></tr>`)}</table>`) : '',
     prensa: ev.prensa ? sec('Prensa y promoción', h`<p class="pre">${ev.prensa}</p>`) : '',
-    emergencias: Object.values(ev.emergencias || {}).some(Boolean) ? sec('Seguridad y emergencias', tabla([fila('Emergencias', '112'), fila('Hospital / urgencias', ev.emergencias.hospital), fila('Responsable de seguridad', ev.emergencias.responsable), fila('Evacuación', ev.emergencias.notas)])) : '',
+    emergencias: Object.values(ev.emergencias || {}).some(Boolean) ? sec('Seguridad y emergencias', tabla([fila('Emergencias', '112'), fila('Hospital / urgencias', enl(ev.emergencias.hospital, gmapsBuscar([ev.emergencias.hospital, ev.ciudad].filter(Boolean).join(', ')))), fila('Responsable de seguridad', ev.emergencias.responsable), fila('Evacuación', ev.emergencias.notas)])) : '',
     notas: ev.notas ? sec('Notas', h`<p class="pre">${ev.notas}</p>`) : '',
   };  if (soloApartados) return apartados;
 
@@ -190,7 +196,7 @@ function htmlHoja(ev, soloApartados = false) {
 
 export function imprimir(ev) {
   setHTML($('#print'), htmlHoja(ev));
-  lanzarImpresion(nombrePdf('HDR', nombresGrupos(ev), ev.ciudad || ev.venue?.nombre || ev.titulo));
+  lanzarImpresion(nombrePdfDia(ev.fecha, 'HDR', nombresGrupos(ev), ev.ciudad || ev.venue?.nombre || ev.titulo));
 }
 
 // Tour book: varias hojas de ruta en un solo documento (una por página)

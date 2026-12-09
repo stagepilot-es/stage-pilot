@@ -28,10 +28,16 @@ export const pieImpreso = (mh) => h`<footer class="p-foot p2-pie"><span>${mh.nom
 
 // Nombre del PDF: primero qué es (Rider, HDR, Tour book…), luego la banda, lo que haga falta (ciudad o bolo)
 // y al final la fecha de exportación. El navegador usa el título de la página como nombre del archivo.
+const limpioPdf = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+const fechaPdf = (d) => { const dd = (n) => String(n).padStart(2, '0'); return `${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`; };
 export function nombrePdf(...partes) {
-  const d = new Date(), dd = (n) => String(n).padStart(2, '0');
-  const limpio = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-  return [...partes, `${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`].map(limpio).filter(Boolean).join(' - ');
+  return [...partes, fechaPdf(new Date())].map(limpioPdf).filter(Boolean).join(' - ');
+}
+// Igual, pero con la fecha del día del evento (AAAA-MM-DD) en vez de la de exportación (hoja de ruta).
+export function nombrePdfDia(fechaISO, ...partes) {
+  const x = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaISO || '');
+  if (!x) return nombrePdf(...partes);
+  return [...partes, `${x[3]}-${x[2]}-${x[1]}`].map(limpioPdf).filter(Boolean).join(' - ');
 }
 
 export function lanzarImpresion(nombre = '') {

@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.49.0 — 09/12/2026 — Hoja de ruta con enlaces a Google Maps y fecha del bolo
+- **Direcciones pulsables** en la hoja de ruta, en la app y en el PDF: recinto, descarga, hotel, lugares cercanos y hospital abren Google Maps.
+- **Rutas**: cada viaje enlaza su ruta origen → destino (en coche, furgoneta o bus por carretera; en tren, en transporte público; en avión o barco elige Google). En el recinto y en el hotel hay ruta «Hotel → recinto».
+- **Nombre del PDF de la HDR**: ahora lleva la fecha del día del evento en vez de la de exportación (p. ej. «HDR - Los Acoples - Valladolid - 12-12-2026»). Rider, tour book y tour party siguen con la de exportación.
+- Prueba nueva: `tests/e2e/v80_test.py`.
+
 ## v3.48.0 — 09/12/2026 — Logo ámbar y nombres de PDF ordenados
 - **Logo nuevo en ámbar**: un foco que ilumina la ruta en «S», dentro de un aro. Es el icono de la app (pantalla de inicio, pestaña del navegador) y el de la web.
 - **Animación de entrada** con el logo nuevo: se dibuja el aro, se enciende el foco, cae la luz y aparece la «S» como antes. La de cada oficina con su marca no cambia.

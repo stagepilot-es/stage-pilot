@@ -220,8 +220,11 @@ export function gmapsLugar(l) {
   if (l.lat != null) return gmapsBuscar(`${l.lat},${l.lng}`); // coordenadas exactas
   return gmapsBuscar(l.nombre);
 }
+// Modo de la ruta según el tipo de viaje de la hoja de ruta
+export const modoViaje = (t) => (['furgoneta', 'coche', 'bus'].includes(t) ? 'driving' : t === 'tren' ? 'transit' : '');
 export function gmapsRuta(origen, destino, paradas = [], modo = 'driving') {
-  const p = new URLSearchParams({ api: '1', origin: origen, destination: destino, travelmode: modo });
+  const p = new URLSearchParams({ api: '1', origin: origen, destination: destino });
+  if (modo) p.set('travelmode', modo); // sin modo, Google Maps elige (avión, barco…)
   if (paradas.length) p.set('waypoints', paradas.join('|'));
   return 'https://www.google.com/maps/dir/?' + p.toString();
 }
