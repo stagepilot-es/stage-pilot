@@ -65,7 +65,9 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Finanzas privadas y liquidación** (caché, taquilla, merch, gastos, resultado) y **resumen económico** por banda y periodo: solo la oficina.
 - **Advance** de cada bolo (checklist), **calendario mensual**, **banner de hoy**, **novedades**, **tiempo previsto**, **documentos**, **tour book en PDF**, **calendario .ics de la gira** y **copia de seguridad**.
 - **Calculadora de viajes** (km, tiempo, combustible, peajes, coste por persona, paradas, rutas guardadas por oficina).
-- **Personas y permisos** (v3.42, Más, solo el responsable): todo el equipo y los integrantes de todas las bandas, con qué ve y qué edita cada uno.
+- **Personas y permisos** (v3.42, Más, solo el responsable): todo el equipo y los integrantes de todas las bandas, con qué ve y qué edita cada uno. Es el único sitio donde se cambian los permisos (v3.43).
+- **Presskits de las bandas** (v3.43): en Mi oficina, uno por banda (crear, editar, borrar). La banda no lo ve salvo permiso.
+- **Directorios** (v3.43): cada integrante tiene «Directorio» en su menú con el de su banda; la oficina ve el suyo y el de cada banda en pestañas, y puede compartir el suyo (solo lectura) con las bandas que elija.
 - **Directorio de sitios de cada banda** (v3.41): igual que el de la oficina pero propio de la banda; sus integrantes lo ven y lo editan por defecto (el responsable puede quitarlo por persona).
 - **Directorio de la oficina**: hoteles, salas, festivales, locales de ensayo y restaurantes, con notas, valoración y etiquetas. Se importa desde Google Maps (Takeout: CSV de listas y «Saved Places.json»; KML de My Maps; enlaces pegados) y se exporta a CSV.
 - **Lugares cercanos** (restaurantes, hoteles, puntos de interés, farmacias, gasolineras, tiendas de música…) con enlace a **Google Maps**.
