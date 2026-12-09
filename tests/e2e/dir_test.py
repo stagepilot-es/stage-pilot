@@ -83,7 +83,8 @@ async def main():
         ok(await pg.input_value('[name=categoria]') == 'restaurante' and await pg.input_value('[name=nombre]') != '', 'Lugares cercanos → «Al directorio» abre la ficha rellena')
         # Lector no ve directorio
         await pg.click('#demo-cambiar'); await pg.wait_for_selector('.personas'); await pg.click('[data-p="luis@banda.demo"]'); await pg.wait_for_selector('.nav')
-        ok(await pg.locator('.nav a[data-nav="directorio"]').count() == 0, 'Los miembros de banda no ven el directorio')
+        await pg.goto(APP + '#/directorio'); await pg.wait_for_timeout(600)
+        ok('Directorio de ' in await pg.inner_text('.pagina') and await pg.locator('.pestanas a[href*="oficina="]').count() == 0, 'Los miembros de banda ven el de su banda, no el de la oficina (v3.43)')
         r = await pg.evaluate("""(async () => { const F = await import('./js/demo/firebase-firestore.js'); try { await F.getDoc(F.doc({}, 'oficinas', 'o_mt', 'directorio', 'd1')); return 'leido'; } catch (e) { return e.code; } })()""")
         ok(r == 'permission-denied', 'Base de datos: un lector no puede leer el directorio')
         # Consulta: ve pero no edita
