@@ -75,6 +75,7 @@ Acciones: duplicar evento, imprimir/guardar PDF con diseño de hoja de ruta, com
 Lista de próximos eventos agrupados por mes, filtro por grupo, tipo y estado, buscador, y colores de estado (pasado, hoy, próximo). Vista de gira: secuencia de fechas de un grupo con distancias entre ciudades.
 
 ### 5.3 bis Directorio de la oficina
+- (v3.41) Cada banda tiene además su **directorio de sitios** (`oficinas/{oid}/grupos/{gid}/directorio`), en `#/directorio?banda=<id>` y desde la ficha de la banda. Permiso de banda `directorio`/`directorioVer`: por defecto los integrantes **ven y editan**; la oficina entra con su permiso de directorio. En la ficha de la banda, el nombre va junto a la foto y el resto de datos debajo, a todo lo ancho.
 Base de datos de hoteles, salas, festivales, locales de ensayo y restaurantes. Cada ficha guarda contacto, teléfono, email, web, enlace de Google Maps, aforo, fechas, precio, valoración, etiquetas, técnica y notas, y tiene una bitácora de notas con fecha y autor. Incluye filtros y buscador. Se importa desde Google Maps (CSV de Google Takeout, Saved Places.json, KML de My Maps y enlaces), con vista previa, tipo detectado automáticamente y aviso de duplicados. Se exporta a CSV. Se usa para rellenar el recinto y el hotel de una hoja de ruta. Lo ve la oficina y lo editan el responsable y el editor.
 
 ### 5.4 Calculadora de viajes
