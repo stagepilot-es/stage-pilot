@@ -75,6 +75,7 @@ node --check js/archivo.js     # comprobar sintaxis antes de probar
 3. Entrada en `CAMBIOS.md` (arriba, en español llano, con viñetas), y lo que toque en README y PROMPT_MT.
 4. `git -c user.name="Guille" -c user.email="martinezmartinguillermo-cmyk@users.noreply.github.com" commit` y `git push` a `main`.
 5. Si cambiaron las reglas: consola de Firebase → Firestore → Reglas. Se pega el contenido de `https://raw.githubusercontent.com/stagepilot-es/stage-pilot/<commit>/firestore.rules` en el editor (CodeMirror 6: `document.querySelector('.cm-content').cmView.view.dispatch(...)`), se pulsa **Publicar** y se comprueba tras recargar.
+   Alternativa sin navegador (v3.47): Guille entra con `gcloud auth login --no-launch-browser` (cuenta stagepilot.produccion) y pega el código; después, con el token `env -u CLOUDSDK_AUTH_ACCESS_TOKEN gcloud auth print-access-token`, se crea el ruleset (`POST firebaserules.googleapis.com/v1/projects/stage-pilot-91387/rulesets`) y se activa (`PATCH …/releases/cloud.firestore`). Guarda antes una copia de las publicadas y comprueba después que coinciden con el repositorio. Antes de publicar, `tests/reglas/ataque.mjs` en el emulador debe dar «TODO BIEN».
 6. Vuelve a publicar la demo (artefacto «Stage Pilot (demo)», slug `372135b1-5947-4c77-b92e-f52143fb27a9`) con los archivos cambiados de `.demo/`.
 
 ## Convenciones

@@ -5,7 +5,8 @@
 - Un editor con algún apartado limitado sigue viendo los miembros y puede quitarlos o vincularlos, pero en vez de los botones de invitar ve un aviso.
 - El **color de una banda** solo admite colores válidos (#rrggbb); cualquier otra cosa se ignora.
 - Reglas: función `invitaOf` (lee la ficha una sola vez para no pasar del límite de 1000 operaciones). Pruebas: `tests/e2e/v78_test.py` y 5 ataques más en `tests/reglas/ataque.mjs` (42 en total).
-- **Hay que publicar las reglas nuevas** en la consola de Firebase.
+- Reglas publicadas en Firebase el 09/12/2026 (comprobado: las publicadas son idénticas a las del repositorio).
+- Revisado: App Check ya estaba en «Aplicar» para Firestore; la clave de la API ya solo funciona desde app.stagepilot.es y los dominios de Firebase.
 
 ## v3.46.2 — 09/12/2026 — Revisión de seguridad (como un atacante)
 - Se probaron 37 ataques contra las reglas en el emulador de Firestore (leer otras oficinas, subirse el rol, robar DNI, falsear la firma, unirse sin enlace…). 33 ya estaban bloqueados; se cierran los otros 4:
@@ -14,7 +15,7 @@
   - Un responsable podía marcar su oficina como «simulación». Ahora solo lo hace el administrador.
 - **Avisos push**: ya no llegan avisos de hojas de ruta a quien no puede ver las hojas, ni de vehículos a quien no ve vehículos y material.
 - La demo reproduce las reglas nuevas. Pruebas nuevas: `tests/e2e/v77_test.py` y `tests/reglas/ataque.mjs` (ataques contra el emulador).
-- **Hay que publicar las reglas nuevas** en la consola de Firebase.
+- Reglas publicadas junto con las de v3.47.0.
 
 ## v3.46.1 — 09/12/2026 — El contra rider se abre directamente
 - Al pulsar **«Abrir contra rider»** el PDF se abre al momento en otra pestaña (antes se descargaba). Se prepara al entrar en la hoja, así no hay espera.
