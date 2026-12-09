@@ -71,6 +71,7 @@ export const state = {
   vehiculos: {},           // oid -> [vehículos]
   material: {},            // oid -> [material]
   recBanda: { vehiculos: {}, material: {} }, // gid -> [vehículos/material de uso exclusivo de la banda]
+  dirBanda: {},            // gid -> [fichas del directorio de sitios de la banda]
   formularios: {},          // oid -> [formularios enviados a promotores]
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
@@ -137,7 +138,7 @@ export const APARTADOS = {
   merch:      { t: 'Merchandising', of: true, ba: true },
   dni:        { t: 'DNI de los miembros', of: true, ba: true },
   viajes:     { t: 'Viajes y rutas', of: true, ba: false },
-  directorio: { t: 'Directorio', of: true, ba: false },
+  directorio: { t: 'Directorio de sitios', of: true, ba: true },
   finanzas:   { t: 'Finanzas y resumen económico', of: true, ba: false },
   economia:   { t: 'Datos económicos que comparte la oficina', of: false, ba: true, soloVer: true }
 };
@@ -164,10 +165,10 @@ export function editaOfS(oid, s) {
   const p = permsOf(oid);
   return p[s] !== false && p[s + 'Ver'] !== false;
 }
-// Por defecto un integrante de banda ve todo menos el DNI y no edita (el rol antiguo «editor de banda» conserva lo que tenía)
+// Por defecto un integrante de banda ve todo menos el DNI y solo edita el directorio de sitios de su banda (el rol antiguo «editor de banda» conserva lo que tenía)
 export function permisosPorRol(rol) {
   const ed = rol === 'editor', o = { economia: true };
-  APARTADOS_BA.filter((k) => !APARTADOS[k].soloVer).forEach((k) => { o[k] = ed; if (!APARTADOS[k].sinVer) o[k + 'Ver'] = k !== 'dni' || ed; });
+  APARTADOS_BA.filter((k) => !APARTADOS[k].soloVer).forEach((k) => { o[k] = ed || k === 'directorio'; if (!APARTADOS[k].sinVer) o[k + 'Ver'] = k !== 'dni' || ed; });
   return o;
 }
 export function permisosOfDe(st) { return { ...Object.fromEntries(CLAVES_PERMISOS_OF.map((k) => [k, true])), ...(st?.permisos || {}) }; }
@@ -340,7 +341,7 @@ export function iniciar(onAuth) {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
-      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, formularios: {}, vista: '', listo: false });
+      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, dirBanda: {}, formularios: {}, vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
       state.esSuper = ADMINS.map((x) => x.toLowerCase()).includes(state.email);
@@ -396,10 +397,15 @@ function suscribirEventos(oid, gid) {
     state.recBanda[tipo][gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
     emit(tipo);
   }, () => { delete state.recBanda[tipo][gid]; })));
+  // Directorio de sitios de la banda
+  sub('db:' + gid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos', gid, 'directorio'), (qs) => {
+    state.dirBanda[gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+    emit('directorio');
+  }, () => { delete state.dirBanda[gid]; }));
 }
 function quitarBanda(gid) {
-  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid);
-  delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
+  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid); unsub('db:' + gid);
+  delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.dirBanda[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
   delete eventosPor[gid]; delete state.grupos[gid]; juntarEventos();
 }
 
@@ -950,32 +956,39 @@ export async function todosLosUsuarios() {
   return Object.values(personas).sort((a, b) => (a.nombre || a.email).localeCompare(b.nombre || b.email));
 }
 
-// ---------- Directorio de la oficina ----------
-const refDir = (oid, id) => F.doc(db, 'oficinas', oid, 'directorio', id);
+// ---------- Directorio de sitios: de la oficina o de una banda (gid) ----------
+const colDir = (oid, gid = '') => (gid ? F.collection(db, 'oficinas', oid, 'grupos', gid, 'directorio') : F.collection(db, 'oficinas', oid, 'directorio'));
+const refDir = (oid, id, gid = '') => (gid ? F.doc(db, 'oficinas', oid, 'grupos', gid, 'directorio', id) : F.doc(db, 'oficinas', oid, 'directorio', id));
 export const directorioActivo = () => (enVistaLector() ? [] : state.directorio[state.vista] || []);
-export async function guardarFichaDir(oid, id, datos) {
-  const ref = id ? refDir(oid, id) : F.doc(F.collection(db, 'oficinas', oid, 'directorio'));
-  const prev = id ? (state.directorio[oid] || []).find((x) => x.id === id) : null;
+export const directorioDe = (oid, gid = '') => (gid ? state.dirBanda[gid] : state.directorio[oid]) || [];
+// Quién ve y quién edita el directorio de una banda: la oficina (con permiso de directorio) y sus integrantes (por defecto sí)
+export const veDirBanda = (gid) => { const g = state.grupos[gid]; return !!g && verSec(g.oficinaId, gid, 'directorio'); };
+export const editaDirBanda = (gid) => { const g = state.grupos[gid]; return !!g && permisoBanda(g.oficinaId, gid, 'directorio'); };
+export async function guardarFichaDir(oid, id, datos, gid = '') {
+  if (gid ? !editaDirBanda(gid) : !editaOfS(oid, 'directorio')) throw new Error('No tienes permiso para editar este directorio');
+  const ref = id ? refDir(oid, id, gid) : F.doc(colDir(oid, gid));
+  const prev = id ? directorioDe(oid, gid).find((x) => x.id === id) : null;
   const extra = prev ? { createdAt: prev.createdAt || null, createdBy: prev.createdBy || '' } : { createdAt: F.serverTimestamp(), createdBy: state.email };
-  await escribir(F.setDoc(ref, { ...datos, ...extra, ...firma() }));
+  const { grupoId, oficinaId, ...limpio } = datos;
+  await escribir(F.setDoc(ref, { ...limpio, ...extra, ...firma() }));
   return ref.id;
 }
 export async function notaDir(ficha, texto) {
   const nota = { id: Date.now().toString(36), fecha: new Date().toISOString(), autor: state.nombre || state.email, email: state.email, texto };
-  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id), { notasLog: [nota, ...(ficha.notasLog || [])], ...firma() }));
+  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId), { notasLog: [nota, ...(ficha.notasLog || [])], ...firma() }));
 }
 export async function borrarNotaDir(ficha, idNota) {
-  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id), { notasLog: (ficha.notasLog || []).filter((n) => n.id !== idNota), ...firma() }));
+  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId), { notasLog: (ficha.notasLog || []).filter((n) => n.id !== idNota), ...firma() }));
 }
 export async function borrarFichaDir(ficha) {
-  await escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id)));
-  registrar(ficha.oficinaId, 'borrar-directorio', `Ficha del directorio borrada: ${ficha.nombre}`);
+  await escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId)));
+  if (!ficha.grupoId) registrar(ficha.oficinaId, 'borrar-directorio', `Ficha del directorio borrada: ${ficha.nombre}`);
 }
-export async function importarDirectorio(oid, fichas, alAvanzar) {
+export async function importarDirectorio(oid, fichas, alAvanzar, gid = '') {
   let hechas = 0;
   for (let i = 0; i < fichas.length; i += 50) {
     const lote = fichas.slice(i, i + 50);
-    await escribir(Promise.all(lote.map((f) => F.setDoc(F.doc(F.collection(db, 'oficinas', oid, 'directorio')),
+    await escribir(Promise.all(lote.map((f) => F.setDoc(F.doc(colDir(oid, gid)),
       { ...f, origen: 'Google Maps', createdAt: F.serverTimestamp(), createdBy: state.email, ...firma() }))));
     hechas += lote.length; alAvanzar && alAvanzar(hechas);
   }
