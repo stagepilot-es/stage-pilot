@@ -1,7 +1,7 @@
 // Bandas: listado, ficha (con enlace de invitación y miembros) y edición
 import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayISO, compartirTexto } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, veDirBanda, editaDirBanda, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, salirDeBanda, permisosDe, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda, APARTADOS_BA, editaApart } from '../db.js';
+import { state, esStaff, verSec, veDirBanda, editaDirBanda, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, salirDeBanda, permisosDe, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda, APARTADOS_BA, editaApart } from '../db.js';
 import { tablaPermisos, leerPermisos, ajustarPermisos, textoPermisos } from '../permisos.js';
 const abiertosPerm = new Set();   // personas cuyo «Qué ve y qué edita» está abierto (se mantiene al repintar)
 import { store } from '../util.js';
@@ -91,7 +91,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div class="fila-btn"><label class="campo inline"><span>Los enlaces nuevos caducan</span><select id="inv-dias">${[[7, 'a los 7 días'], [30, 'a los 30 días'], [90, 'a los 90 días'], [0, 'nunca']].map(([d, t]) => h`<option value="${d}" ${store.get('diasInvitacion', 30) === d ? 'selected' : ''}>${t}</option>`)}</select></label></div>
         <p class="muted mini" id="inv-caduca"></p>
         <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p></details>
-        <h3>Miembros</h3><p class="muted mini">Todos son integrantes de banda: por defecto ven la banda (sin DNI) y no editan. El responsable de la oficina decide, persona a persona, qué ve y qué edita.</p><div id="miembros"><p class="muted">Cargando…</p></div>
+        <h3>Miembros</h3><p class="muted mini">Todos son integrantes de banda: por defecto ven la banda (sin DNI ni presskit) y solo editan el directorio de sitios. El responsable lo cambia en Más → Personas y permisos.</p><div id="miembros"><p class="muted">Cargando…</p></div>
       </section>` : ''}
       ${gest ? h`<section class="caja ancha privado" id="permisos-banda"><h2>Datos económicos que ve la banda</h2>
         <p class="mini">Por defecto la banda no ve ningún dato económico. Marca lo que quieres que vea en cada hoja de ruta de ${g.nombre}.</p>
@@ -106,7 +106,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
       ${bloqueTourParty(g)}
-      ${bloquePresskit({ oid: g.oficinaId, gid: g.id })}
+      ${verSec(g.oficinaId, id, 'presskit') || permisoBanda(g.oficinaId, id, 'presskit') ? bloquePresskit({ oid: g.oficinaId, gid: g.id }) : ''}
       ${g.rooming?.length ? h`<section class="caja" id="rooming-banda"><h2>Rooming</h2><ul class="simple">${g.rooming.map((r) => h`<li><strong>${TIPOS_HAB[r.tipo] || 'Habitación'}</strong> ${r.ocupantes}${r.notas ? h` <span class="muted mini">· ${r.notas}</span>` : ''}</li>`)}</ul>
         <p class="muted mini">${g.rooming.length} habitaci${g.rooming.length === 1 ? 'ón' : 'ones'}. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel.</p></section>` : ''}
       ${bloqueMerch(g)}
@@ -169,11 +169,10 @@ export async function detalle(id, _p, main = $('#vista')) {
     try {
       const ms = await miembrosBanda(g);
       const resp = respOf(g.oficinaId);
-      setHTML(box, ms.length ? h`<p class="muted mini">${resp ? 'Elige, persona a persona, qué ve y qué edita en la app. Los cambios se aplican al momento.' : 'Solo el responsable de la oficina decide qué ve y qué edita cada persona.'}</p>
+      setHTML(box, ms.length ? h`<p class="muted mini">${resp ? h`Qué ve y qué edita cada persona se cambia en <a href="#/personas">Más → Personas y permisos</a>.` : 'Solo el responsable de la oficina decide qué ve y qué edita cada persona.'}</p>
         <ul class="contactos miembros-perm">${ms.map((m) => { const pm = permisosDe(m); return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
         ${selectVinculo(g, m)}
-        <details class="perm-det" ${abiertosPerm.has(m.id) ? 'open' : ''}><summary>Qué ve y qué edita · <span class="muted">${textoPermisos(pm)}</span></summary>
-          ${tablaPermisos(APARTADOS_BA, pm, { email: m.id, deshabilitado: !resp })}</details>
+        <p class="mini muted">${textoPermisos(pm)}</p>
         <div class="fila-btn"><button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div></li>`; })}</ul>`
         : h`<p class="muted">Nadie se ha unido todavía.</p>`);
     } catch (e) { setHTML(box, h`<p class="muted">No se pudieron cargar: ${e.message}</p>`); }
@@ -183,12 +182,6 @@ export async function detalle(id, _p, main = $('#vista')) {
   $('#miembros').onchange = async (e) => {
     const v = e.target.closest('[data-vincular]');
     if (v) { try { await guardarVinculo(g, v.dataset.vincular, v.value); pintarMiembros(); repintarInv && repintarInv(); } catch (er) { toast(er.message, 'error'); } return; }
-    const c = e.target.closest('[data-perm]');
-    if (c) {
-      const li = c.closest('[data-miembro]'); abiertosPerm.add(li.dataset.miembro);
-      ajustarPermisos(li, c);
-      try { const pm = leerPermisos(li); await guardarPermisosMiembro(g, c.dataset.email, pm); li.querySelector('summary .muted').textContent = textoPermisos(pm); toast('Permisos guardados'); } catch (er) { toast(er.message, 'error'); pintarMiembros(); }
-    }
   };
   $('#miembros').onclick = async (e) => {
     const b = e.target.closest('[data-quitar]'); if (!b) return;
