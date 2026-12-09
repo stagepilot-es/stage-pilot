@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, ir } from './util.js';
 import { ico } from './iconos.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { aplicarTema } from './tema.js';
-import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, respOf, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, dirOficinaVisible, respOf, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
 import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
@@ -54,9 +54,16 @@ leerInvitacionDeURL();
 // Vehículos y material: la oficina y quien está en alguna banda (ve lo exclusivo de su banda)
 // Directorio de sitios: el de la oficina o el de una banda (?banda=<id>); mientras carga la banda se deja pasar y la vista lo comprueba
 const bandaQ = () => rutaActual().params.banda || '';
-const veDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || veDirBanda(g) : esStaff() && veApart('directorio'); };
+const veDirAlguna = () => Object.keys(state.grupos).some((g) => veDirBanda(g));
+const veDir = () => {
+  const { banda: g, oficina: o } = rutaActual().params;
+  if (g) return !state.grupos[g] || veDirBanda(g);
+  if (o) return true; // la vista comprueba si la oficina se lo comparte
+  return esStaff() && !enVistaLector() ? veApart('directorio') : veDirAlguna();
+};
 const editaDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || editaDirBanda(g) : editaApart('directorio'); };
-const cargandoPermisosBanda = () => !state.esSuper && state.bandasLector.some((k) => { const [o, g] = k.split('/'); return !state.staffDe.includes(o) && !(g in state.rolBanda); });
+const cargandoPermisosBanda = () => (state.staffDe.length && (!state.vista || (state.vista !== '__lector' && !state.oficinas[state.vista])))
+  || (!state.esSuper && state.bandasLector.some((k) => { const [o, g] = k.split('/'); return !state.staffDe.includes(o) && (!(g in state.rolBanda) || !state.grupos[g]); }));
 // Personas y permisos: solo el responsable de la oficina activa (o el administrador)
 const esResp = () => !enVistaLector() && !!oficinaActiva() && respOf(state.vista);
 const veRecursos = () => (esStaff() || state.bandasLector.length > 0) && veApartado('recursos');
@@ -134,7 +141,7 @@ export async function pintar() {
     const { path, params } = rutaActual();
     const r = RUTAS.find((x) => x.re.test(path));
     if (!r || (r.permiso && !r.permiso())) {
-      // Aún no han llegado los permisos de alguna banda: se espera en vez de mandar a Hojas
+      // Aún no han llegado la oficina o los permisos de alguna banda: se espera en vez de mandar a Hojas
       if (r && cargandoPermisosBanda()) { setHTML($('#vista'), h`<div class="vacio">Cargando…</div>`); return; }
       ir('/eventos'); return;
     }
@@ -230,7 +237,7 @@ function aplicarIconoPestana(src) {
 function montarShell() {
   const items = esStaff()
     ? [['grupos', '/grupos', 'Bandas'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['pre', '/preproduccion', 'Preprod.'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
-    : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
+    : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
   setHTML($('#app'), h`
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
@@ -297,7 +304,7 @@ function botonEntrar() {
 let pendientesVistos = -1;
 function ajustarNav() {
   const dir = $('.nav a[data-nav="directorio"]'), via = $('.nav a[data-nav="viajes"]');
-  if (dir) dir.hidden = !(esStaff() && veApart('directorio'));
+  if (dir) dir.hidden = !(esStaff() && !enVistaLector() ? veApart('directorio') : veDirAlguna());
   if (via) via.hidden = esStaff() && !enVistaLector() && !veApart('viajes');
   const pre = puedePre();
   const a = $('.nav a[data-nav="pre"]'), l = $('.nav a[data-nav="lugares"]');
@@ -513,14 +520,22 @@ function alternarMarca(bl) {
   guardarMarcas(o); pintarEstado(bl);
   toast(manual ? `«${nombre}»: lo vuelve a calcular la app` : `«${nombre}» marcado como ${!auto ? 'completo' : 'pendiente'}`);
 }
+// Bloques que la persona ha abierto en cada pantalla: siguen abiertos aunque la pantalla se vuelva a pintar
+// (llegan datos nuevos de la base de datos y se repinta; antes se cerraban solos al momento)
+const abiertosBloques = new Set();
+const claveBloque = (bl) => location.hash.split('?')[0] + '|' + (bl.id || '') + '|' + nombreBloque(bl);
+let rutaBloques = '';
 function marcarPlegables(raiz = document) {
+  // Al cambiar de pantalla, todo vuelve a salir plegado de serie
+  const ruta = location.hash.split('?')[0];
+  if (ruta !== rutaBloques) { rutaBloques = ruta; abiertosBloques.clear(); }
   raiz.querySelectorAll(TITULOS).forEach((tit) => {
     const bl = tit.parentElement;
     if (bl.closest(FUERA)) return;
     if (!bl.dataset.plegable) {
       bl.dataset.plegable = '1'; tit.classList.add('bloque-tit');
       tit.setAttribute('role', 'button'); tit.tabIndex = 0;
-      const plegado = !window.__spDesplegado;
+      const plegado = !window.__spDesplegado && !abiertosBloques.has(claveBloque(bl));
       bl.classList.toggle('plegado', plegado); tit.setAttribute('aria-expanded', String(!plegado));
     }
     pintarEstado(bl);
@@ -531,6 +546,7 @@ function alternarPliegue(bl, forzar) {
   const plegar = forzar ?? !bl.classList.contains('plegado');
   bl.classList.toggle('plegado', plegar);
   tituloDe(bl)?.setAttribute('aria-expanded', String(!plegar));
+  if (bl.dataset.plegable) { const k = claveBloque(bl); if (plegar) abiertosBloques.delete(k); else abiertosBloques.add(k); }
 }
 let rafPliegue = 0;
 new MutationObserver(() => { if (!rafPliegue) rafPliegue = requestAnimationFrame(() => { rafPliegue = 0; marcarPlegables(); }); })
