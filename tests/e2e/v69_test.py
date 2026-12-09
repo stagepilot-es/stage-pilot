@@ -27,17 +27,19 @@ async def main():
         ok(opciones == ['Responsable de oficina', 'Editor de oficina'], f'Roles de oficina: {opciones}')
         txt = await pg.inner_text('.pagina')
         ok('Consulta' not in txt, 'Ya no existe el rol Consulta')
-        ok(await pg.locator('#staff [data-staff] [data-perm]').count() > 0, 'El responsable ve «Qué ve y qué edita» por persona')
-        # Quitarle a Sara (editora) lo que quiera: dejar Directorio en solo ver y quitar Viajes
-        sara = pg.locator('#staff [data-staff="consulta@mt.demo"]')
+        ok(await pg.locator('#staff [data-perm]').count() == 0 and await pg.locator('#staff ~ p a[href="#/personas"], a[href="#/personas"]').count() >= 1, 'Mi oficina ya no tiene tablas: enlace a Personas y permisos')
+        # Quitarle a Sara (editora) lo que quiera, desde Más → Personas y permisos
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
+        sara = pg.locator('#p-oficina [data-staff="consulta@mt.demo"]')
         await sara.locator('summary').click()
         await sara.locator('[data-perm="viajesVer"]').uncheck(); await pg.wait_for_timeout(400)
         db = await pg.evaluate(DB); st = db['oficinas/o_mt/staff/consulta@mt.demo']
         ok(st['permisos']['viajesVer'] is False and st['permisos']['viajes'] is False, 'Quitar «Ve» también quita «Edita» y se guarda en la ficha')
         # Banda: miembros sin selector de rol y con permisos por apartado
         await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('#miembros [data-miembro]')
-        ok(await pg.locator('#miembros .sel-rol').count() == 0, 'Los miembros de banda no tienen selector de rol')
-        luis = pg.locator('#miembros [data-miembro="luis@banda.demo"]')
+        ok(await pg.locator('#miembros .sel-rol').count() == 0 and await pg.locator('#miembros [data-perm]').count() == 0, 'Los miembros de banda no tienen selector de rol ni tabla (está en Personas y permisos)')
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
+        luis = pg.locator('[data-banda="g_acoples"] [data-miembro="luis@banda.demo"]')
         await luis.locator('summary').click()
         await luis.locator('[data-perm="hojas"]').check(); await pg.wait_for_timeout(400)
         db = await pg.evaluate(DB); lm = db[f'{GA}/lectores/luis@banda.demo']
