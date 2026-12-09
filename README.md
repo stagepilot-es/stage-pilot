@@ -65,6 +65,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Finanzas privadas y liquidación** (caché, taquilla, merch, gastos, resultado) y **resumen económico** por banda y periodo: solo la oficina.
 - **Advance** de cada bolo (checklist), **calendario mensual**, **banner de hoy**, **novedades**, **tiempo previsto**, **documentos**, **tour book en PDF**, **calendario .ics de la gira** y **copia de seguridad**.
 - **Calculadora de viajes** (km, tiempo, combustible, peajes, coste por persona, paradas, rutas guardadas por oficina).
+- **Directorio de sitios de cada banda** (v3.41): igual que el de la oficina pero propio de la banda; sus integrantes lo ven y lo editan por defecto (el responsable puede quitarlo por persona).
 - **Directorio de la oficina**: hoteles, salas, festivales, locales de ensayo y restaurantes, con notas, valoración y etiquetas. Se importa desde Google Maps (Takeout: CSV de listas y «Saved Places.json»; KML de My Maps; enlaces pegados) y se exporta a CSV.
 - **Lugares cercanos** (restaurantes, hoteles, puntos de interés, farmacias, gasolineras, tiendas de música…) con enlace a **Google Maps**.
 - **Autocompletar con Gmail** (localizadores, vuelos, trenes, hoteles, fechas, horas…).
