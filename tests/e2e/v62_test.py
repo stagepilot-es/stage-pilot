@@ -99,8 +99,8 @@ async def main():
 
         # ---------- Permisos ----------
         await cambiar(); await pg.click('[data-p="luis@banda.demo"]'); await pg.wait_for_selector('.nav')
-        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('#presskit-banda [data-pk]'); await pg.wait_for_timeout(500)
-        ok(await pg.locator('#presskit-banda a[href^="#/presskit/"]').count() == 0, 'Miembro lector: ve el presskit pero no lo edita')
+        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.ficha-info'); await pg.wait_for_timeout(500)
+        ok(await pg.locator('#presskit-banda').count() == 0, 'Miembro lector: de serie no ve el presskit (v3.43)')
         res = await pg.evaluate(f"""async () => {{ const F = await import('./js/demo/firebase-firestore.js'); const db = F.getFirestore();
             try {{ await F.updateDoc(F.doc(db, 'presskits/{token}'), {{ titulo: 'x', updatedBy: 'luis@banda.demo' }}); return 'ESCRITO'; }} catch (e) {{ return 'denegado'; }} }}""")
         ok(res == 'denegado', 'Miembro lector: la base de datos no le deja cambiarlo')
