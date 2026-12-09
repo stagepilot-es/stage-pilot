@@ -165,10 +165,10 @@ export function editaOfS(oid, s) {
   const p = permsOf(oid);
   return p[s] !== false && p[s + 'Ver'] !== false;
 }
-// Por defecto un integrante de banda ve todo menos el DNI y solo edita el directorio de sitios de su banda (el rol antiguo «editor de banda» conserva lo que tenía)
+// Por defecto un integrante de banda ve todo menos el DNI y el presskit, y solo edita el directorio de sitios de su banda (el rol antiguo «editor de banda» conserva lo que tenía)
 export function permisosPorRol(rol) {
   const ed = rol === 'editor', o = { economia: true };
-  APARTADOS_BA.filter((k) => !APARTADOS[k].soloVer).forEach((k) => { o[k] = ed || k === 'directorio'; if (!APARTADOS[k].sinVer) o[k + 'Ver'] = k !== 'dni' || ed; });
+  APARTADOS_BA.filter((k) => !APARTADOS[k].soloVer).forEach((k) => { o[k] = ed || k === 'directorio'; if (!APARTADOS[k].sinVer) o[k + 'Ver'] = !['dni', 'presskit'].includes(k) || ed; });
   return o;
 }
 export function permisosOfDe(st) { return { ...Object.fromEntries(CLAVES_PERMISOS_OF.map((k) => [k, true])), ...(st?.permisos || {}) }; }
@@ -339,7 +339,7 @@ export function iniciar(onAuth) {
   A.getRedirectResult(auth).catch((e) => console.warn(e));
   A.onAuthStateChanged(auth, async (user) => {
     limpiarSubs();
-    Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
+    Object.keys(eventosPor).forEach((k) => delete eventosPor[k]); Object.keys(dirOfPor).forEach((k) => delete dirOfPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
       oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, dirBanda: {}, formularios: {}, vista: '', listo: false });
     if (!user) return onAuth('fuera');
@@ -387,6 +387,33 @@ function juntarEventos() {
 }
 
 // Escucha las hojas de ruta de una banda
+const entroAnotado = new Set();
+// Directorio de la oficina compartido con la banda (solo lectura): el integrante se apunta en dirAcceso y lo escucha
+const dirOfPor = {};   // oid -> gid por la que lo ve
+function dirOficinaCompartido(oid, gid) {
+  if (esStaffDe(oid)) return;
+  const g = state.grupos[gid];
+  if (!g?.dirOficina) {
+    if (dirOfPor[oid] === gid) { delete dirOfPor[oid]; unsub('dirof:' + oid); delete state.directorio[oid]; emit('directorio'); }
+    return;
+  }
+  if (dirOfPor[oid]) return;
+  dirOfPor[oid] = gid;
+  F.setDoc(F.doc(db, 'oficinas', oid, 'dirAcceso', state.email), { gid, ...firma() })
+    .then(() => sub('dirof:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'directorio'), (qs) => {
+      state.directorio[oid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, compartido: true })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+      emit('directorio');
+    }, () => { delete state.directorio[oid]; emit('directorio'); })))
+    .catch(() => { delete dirOfPor[oid]; });
+}
+// Integrantes que ven el directorio de la oficina (de la banda por la que lo comparten)
+export const dirOficinaVisible = (oid) => !esStaffDe(oid) && !!dirOfPor[oid] && Array.isArray(state.directorio[oid]);
+// La oficina lo comparte o deja de compartirlo con una banda
+export async function compartirDirOficina(gid, on) {
+  const g = state.grupos[gid];
+  if (!g || !editaOfS(g.oficinaId, 'directorio')) throw new Error('No tienes permiso para compartir el directorio');
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', gid), { dirOficina: !!on, ...firma() }));
+}
 function suscribirEventos(oid, gid) {
   sub('ev:' + gid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos', gid, 'eventos'), (qs) => {
     eventosPor[gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid }));
@@ -406,6 +433,7 @@ function suscribirEventos(oid, gid) {
 function quitarBanda(gid) {
   unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid); unsub('db:' + gid);
   delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.dirBanda[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
+  Object.keys(dirOfPor).filter((o) => dirOfPor[o] === gid).forEach((o) => { delete dirOfPor[o]; unsub('dirof:' + o); delete state.directorio[o]; });
   delete eventosPor[gid]; delete state.grupos[gid]; juntarEventos();
 }
 
@@ -464,11 +492,12 @@ function suscribir() {
       state.rolBanda[gid] = s.exists() ? (s.data().rol || 'lector') : null;
       if (s.exists()) state.permBanda[gid] = { rol: s.data().rol || 'lector', permisos: s.data().permisos || {} }; else delete state.permBanda[gid];
       // Primera vez que entra tras una invitación: queda anotado para que la oficina lo vea
-      if (s.exists() && !s.data().entroEn && !state.como) F.updateDoc(s.ref, { entroEn: F.serverTimestamp() }).catch(() => {});
+      // (una sola vez por banda y sesión: si no, cada respuesta de la base de datos volvía a escribir y repintaba la pantalla sin parar)
+      if (s.exists() && !s.data().entroEn && !s.metadata?.hasPendingWrites && !state.como && !entroAnotado.has(gid)) { entroAnotado.add(gid); F.updateDoc(s.ref, { entroEn: F.serverTimestamp() }).catch(() => {}); }
       emit('roles');
     }, () => {}));
     sub('g:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid), (s) => {
-      if (s.exists()) { state.grupos[gid] = { id: gid, ...s.data(), oficinaId: oid }; suscribirEventos(oid, gid); }
+      if (s.exists()) { state.grupos[gid] = { id: gid, ...s.data(), oficinaId: oid }; suscribirEventos(oid, gid); dirOficinaCompartido(oid, gid); }
       else quitarBanda(gid);
       emit('grupos');
     }, (e) => { console.warn('banda sin acceso', k, e.code); quitarBanda(gid); state.bandasLector = state.bandasLector.filter((x) => x !== k); state.listo = true; emit('grupos'); }));
