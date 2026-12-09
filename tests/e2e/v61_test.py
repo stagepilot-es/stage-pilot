@@ -68,7 +68,7 @@ async def main():
         await pg.select_option('[name=estado]', 'pedido'); await pg.click('#f-pedido [type=submit]'); await pg.wait_for_selector('#m-pedidos li')
         ok(stock(await db())['M'] == antes['M'], 'Al deshacer «Recibido» se resta lo sumado')
         # Permisos por persona: quitar «Ver el merchandising» a Luis
-        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.tabla-permisos', state='attached')
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
         await pg.evaluate("document.querySelector('[data-miembro=\"luis@banda.demo\"] details').open = true")
         chk = pg.locator('[data-perm="merchVer"][data-email="luis@banda.demo"]')
         ok(await chk.count() == 1 and await chk.is_checked(), 'Permiso «Ver el merchandising» por persona (marcado de serie)')
@@ -87,7 +87,7 @@ async def main():
         ok(res == 'denegado', 'Luis: la base de datos le niega el merch')
         # Darle a Luis gestionar el merch
         await cambiar(); await pg.click('[data-p="resp@mt.demo"]'); await pg.wait_for_selector('.nav')
-        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.tabla-permisos', state='attached')
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
         await pg.evaluate("document.querySelector('[data-miembro=\"luis@banda.demo\"] details').open = true")
         await pg.check('[data-perm="merch"][data-email="luis@banda.demo"]'); await pg.wait_for_timeout(700)
         await cambiar(); await pg.click('[data-p="luis@banda.demo"]'); await pg.wait_for_selector('.nav')
