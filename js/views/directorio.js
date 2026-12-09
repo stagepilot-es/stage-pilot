@@ -2,7 +2,7 @@
 // Fichas con notas (con fecha y autor), filtros, enlace a Google Maps, uso en hojas de ruta e importación desde Google Maps.
 import { h, setHTML, $, $$, toast, confirmar, ir, normaliza, safeUrl, telHref, store, compartirArchivo, fmtFecha, debounce } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, oficinaActiva, directorioDe, veDirBanda, editaDirBanda, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio, editaOfS, editaApart } from '../db.js';
+import { state, enVistaLector, oficinaActiva, directorioDe, veDirBanda, editaDirBanda, esStaffDe, dirOficinaVisible, compartirDirOficina, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio, editaOfS, editaApart } from '../db.js';
 import { CATEGORIAS_DIR, CAT_DIR_UNO } from '../catalogos.js';
 import { campo } from '../form.js';
 import { gmapsLugar, geocodificar } from '../geo.js';
@@ -12,10 +12,21 @@ const filtros = store.get('filtrosDir', { cat: '', texto: '', ciudad: '' });
 // Color de cada categoría: variables de css/estilos.css (--cat-*)
 const COLORES = Object.fromEntries(['sala', 'festival', 'hotel', 'ensayo', 'restaurante', 'otro'].map((k) => [k, `var(--cat-${k})`]));
 const estrellas = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
-// Ámbito: el directorio de la oficina activa o el de una banda (params.banda)
+// Ámbito: el directorio de la oficina activa, el de una banda (params.banda)
+// o, para un integrante, el de la oficina cuando se lo comparte (params.oficina, solo lectura)
+const nombreOficina = (oid) => state.oficinas[oid]?.nombre || Object.values(state.grupos).find((g) => g.oficinaId === oid)?.oficinaNombre || 'la oficina';
+const misBandasDir = () => Object.values(state.grupos).filter((g) => veDirBanda(g.id)).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
 function ambito(params = {}) {
-  const gid = params.banda && state.grupos[params.banda] ? params.banda : '';
-  if (params.banda && !gid) return { cargando: true };
+  if (params.oficina && !esStaffDe(params.oficina)) {
+    const oid = params.oficina;
+    if (!dirOficinaVisible(oid)) return Object.values(state.grupos).some((g) => g.oficinaId === oid && g.dirOficina) ? { cargando: true } : { sinOficina: true };
+    const nombre = nombreOficina(oid);
+    return { gid: '', oid, nombre, fichas: directorioDe(oid), ve: true, puede: false, q: '?oficina=' + encodeURIComponent(oid), titulo: 'Directorio de ' + nombre, compartido: true };
+  }
+  let banda = params.banda;
+  if (!banda && (enVistaLector() || !oficinaActiva())) banda = misBandasDir()[0]?.id;
+  const gid = banda && state.grupos[banda] ? banda : '';
+  if (banda && !gid) return { cargando: true };
   if (gid) {
     const g = state.grupos[gid];
     return { gid, oid: g.oficinaId, nombre: g.nombre, fichas: directorioDe(g.oficinaId, gid), ve: veDirBanda(gid), puede: editaDirBanda(gid), q: '?banda=' + encodeURIComponent(gid), titulo: 'Directorio de ' + g.nombre };
@@ -24,14 +35,37 @@ function ambito(params = {}) {
   if (!of) return { sinOficina: true };
   return { gid: '', oid: state.vista, nombre: of.nombre, fichas: directorioDe(state.vista), ve: true, puede: editaApart('directorio'), q: '', titulo: 'Directorio' };
 }
+// Pestañas: la oficina ve su directorio y el de cada banda; el integrante, el de su banda y el de la oficina si se lo comparte
+function pestanasDir(A) {
+  const t = [];
+  if (!enVistaLector() && oficinaActiva()) {
+    t.push(['', 'Oficina']);
+    misBandasDir().filter((g) => g.oficinaId === state.vista).forEach((g) => t.push(['?banda=' + encodeURIComponent(g.id), g.nombre]));
+  } else {
+    misBandasDir().forEach((g) => t.push(['?banda=' + encodeURIComponent(g.id), g.nombre]));
+    [...new Set(misBandasDir().map((g) => g.oficinaId))].filter((o) => dirOficinaVisible(o)).forEach((o) => t.push(['?oficina=' + encodeURIComponent(o), 'Oficina · ' + nombreOficina(o)]));
+  }
+  if (t.length < 2) return '';
+  return h`<nav class="pestanas pestanas-rec" aria-label="Directorios">${t.map(([q, txt]) => h`<a href="#/directorio${q}" class="${q === A.q ? 'activa' : ''}" ${q === A.q ? h`aria-current="page"` : ''}>${txt}</a>`)}</nav>`;
+}
 const parar = (A, main) => {
   if (A.cargando) { setHTML(main, h`<div class="vacio">${state.listo ? 'Banda no encontrada o sin acceso.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return true; }
   if (A.sinOficina) { sinOficina(main); return true; }
   return false;
 };
 
+// La oficina elige con qué bandas comparte su directorio (ellas solo lo consultan)
+function bloqueCompartir() {
+  const bandas = Object.values(state.grupos).filter((g) => g.oficinaId === state.vista).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  if (!bandas.length) return '';
+  const n = bandas.filter((g) => g.dirOficina).length;
+  return h`<details class="perm-det" id="d-compartir"><summary>Compartir con las bandas · <span class="muted">${n ? `${n} de ${bandas.length}` : 'con ninguna'}</span></summary>
+    <p class="muted mini">Las bandas marcadas ven este directorio (solo para consultar). No pueden cambiarlo.</p>
+    <div class="permisos">${bandas.map((g) => h`<label class="chk"><input type="checkbox" data-compartir="${g.id}" ${g.dirOficina ? 'checked' : ''}> <span>${g.nombre}</span></label>`)}</div></details>`;
+}
+
 function sinOficina(main) {
-  setHTML(main, h`<div class="pagina"><h1 class="titulo">Directorio</h1><div class="vacio">${enVistaLector() ? 'El directorio es de las oficinas. Cambia a una oficina en el selector de arriba.' : 'Elige o crea una oficina.'}</div></div>`);
+  setHTML(main, h`<div class="pagina"><h1 class="titulo">Directorio</h1><div class="vacio">${enVistaLector() || !esStaffDe(state.vista) ? 'Aún no hay ningún directorio que puedas ver.' : 'Elige o crea una oficina.'}</div></div>`);
 }
 
 // =================== LISTADO ===================
@@ -47,7 +81,6 @@ export function lista(params, __, main) {
   const cuenta = (c) => todas.filter((f) => f.categoria === c).length;
 
   setHTML(main, h`<div class="pagina">
-    ${A.gid ? h`<a href="#/grupo/${A.gid}" class="volver">${ico('atras')} ${A.nombre}</a>` : ''}
     <div class="titulo-fila"><h1 class="titulo">${A.titulo}</h1>
       <div class="fila-btn sin-margen">
         ${puede() || todas.length ? h`<details class="menu-acc"><summary class="btn" aria-label="Más opciones" title="Más opciones">⋯</summary><div class="menu-acc-lista">
@@ -56,6 +89,9 @@ export function lista(params, __, main) {
         </div></details>` : ''}
         ${puede() ? h`<a class="btn primary" href="#/directorio/nuevo${q}">${ico('mas1')}<span>Nuevo</span></a>` : ''}
       </div></div>
+    ${pestanasDir(A)}
+    ${A.compartido ? h`<p class="muted mini">Directorio de la oficina compartido con tu banda: solo para consultar.</p>` : ''}
+    ${!A.gid && !A.compartido && A.puede ? bloqueCompartir() : ''}
     <div class="chips desliza" id="d-cats">
       <button type="button" class="chip-btn ${!filtros.cat ? 'on' : ''}" data-cat="">Todo (${todas.length})</button>
       ${Object.entries(CATEGORIAS_DIR).map(([k, v]) => cuenta(k) || k !== 'otro' ? h`<button type="button" class="chip-btn ${filtros.cat === k ? 'on' : ''}" data-cat="${k}" style="--cc:${COLORES[k]}">${v} (${cuenta(k)})</button>` : '')}
@@ -76,6 +112,11 @@ export function lista(params, __, main) {
   </div>`);
 
   const repintar = () => { store.set('filtrosDir', filtros); lista(params, __, main); };
+  $('#d-compartir')?.addEventListener('change', async (e) => {
+    const c = e.target.closest('[data-compartir]'); if (!c) return;
+    try { await compartirDirOficina(c.dataset.compartir, c.checked); toast(c.checked ? 'Directorio compartido con la banda' : 'La banda ya no ve el directorio de la oficina'); }
+    catch (er) { c.checked = !c.checked; toast(er.message, 'error'); }
+  });
   $('#d-cats').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { filtros.cat = b.dataset.cat; repintar(); } };
   const buscar = debounce(() => { repintar(); const i = $('#d-texto'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300);
   $('#d-texto').addEventListener('input', (e) => { filtros.texto = e.target.value; buscar(); });
@@ -96,7 +137,7 @@ export function detalle(id, params = {}, main = $('#vista')) {
   const dato = (k, v) => (v ? h`<div class="dato"><span>${k}</span><div>${v}</div></div>` : '');
   const usos = state.eventos.filter((e) => e.venue?.dirId === f.id || e.hotel?.dirId === f.id || (e.venue?.nombre && e.venue.nombre === f.nombre) || (e.hotel?.nombre && e.hotel.nombre === f.nombre));
   setHTML(main, h`<div class="pagina ficha" style="--gc:${COLORES[f.categoria] || COLORES.otro}">
-    <a href="#/directorio${q}" class="volver">${ico('atras')} ${A.gid ? A.titulo : 'Directorio'}</a>
+    <a href="#/directorio${q}" class="volver">${ico('atras')} ${A.gid || A.compartido ? A.titulo : 'Directorio'}</a>
     <header class="ficha-cab"><div>
       <div class="t-top"><span class="badge">${CAT_DIR_UNO[f.categoria] || 'Sin categoría'}</span>${f.valoracion ? h`<span class="estrellas">${estrellas(f.valoracion)}</span>` : ''}${(f.etiquetas || []).map((e) => h`<span class="badge">${e}</span>`)}</div>
       <h1>${f.nombre}</h1><p class="sub">${[f.direccion, f.ciudad].filter(Boolean).join(', ')}</p></div></header>
