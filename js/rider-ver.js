@@ -6,7 +6,7 @@ import * as CONFIG from './config.js';
 import { h, setHTML, $ } from './util.js';
 import { variables, cssColores, imgSrc, resolver } from './marca.js';
 import { cuerpoRider, riderImpreso, TIPOS_ADJUNTO } from './rider-cuerpo.js';
-import { marcaImpresion, lanzarImpresion } from './impresion.js';
+import { marcaImpresion, lanzarImpresion, nombrePdf } from './impresion.js';
 
 const V = '10.14.1';
 const DEMO = !!window.__SP_DEMO;
@@ -87,7 +87,7 @@ function pintar(d) {
   // PDF: la MISMA plantilla que en la app (riderImpreso), ya preparada para el botón y para «Imprimir» del navegador
   const mh = marcaImpresion({ marca, nombre: of.nombre || '', contacto: of.contacto || '', logoOf, logoBanda });
   setHTML($('#print'), riderImpreso(r, banda, mh));
-  $('#tec-imprimir').onclick = () => lanzarImpresion();
+  $('#tec-imprimir').onclick = () => lanzarImpresion(nombrePdf('Rider', banda.nombre));
   plegables(main.querySelector('.tec-cuerpo'));
   // Planos: las imágenes se pintan dentro (en pantalla y en el PDF); «Ver a tamaño completo» o «Abrir PDF» los abre
   for (const a of (r.adjuntos || []).filter((x) => /^image\//.test(x.mime))) {

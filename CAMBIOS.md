@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.48.0 — 09/12/2026 — Logo ámbar y nombres de PDF ordenados
+- **Logo nuevo en ámbar**: un foco que ilumina la ruta en «S», dentro de un aro. Es el icono de la app (pantalla de inicio, pestaña del navegador) y el de la web.
+- **Animación de entrada** con el logo nuevo: se dibuja el aro, se enciende el foco, cae la luz y aparece la «S» como antes. La de cada oficina con su marca no cambia.
+- **Nombre de los PDF**: primero qué es, luego la banda y al final la fecha de exportación. En la hoja de ruta, además, la ciudad (o el bolo si no hay ciudad). Ejemplos: «HDR - Los Acoples - Valladolid - 09-12-2026», «Rider - Los Acoples - 09-12-2026», «Tour book - …», «Tour party - …». Igual desde la app y desde el enlace del técnico.
+- Prueba nueva: `tests/e2e/v79_test.py`.
+
 ## v3.47.0 — 09/12/2026 — Invitar a una banda ya no salta los límites de nadie
 - Invita a una banda (por correo o con el enlace general) **el responsable**, o un editor con permiso de bandas que **vea todos los apartados** de la banda (hojas, riders, vehículos y material, merch, directorio y finanzas). Así nadie puede invitar a una segunda cuenta suya para ver lo que tiene prohibido.
 - Un editor con algún apartado limitado sigue viendo los miembros y puede quitarlos o vincularlos, pero en vez de los botones de invitar ve un aviso.

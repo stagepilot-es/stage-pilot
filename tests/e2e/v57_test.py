@@ -53,7 +53,7 @@ async def main():
         await pg.click('#tp-correo'); await pg.wait_for_selector('.modal #mc-para')
         para = await pg.input_value('#mc-para')
         ok('paco@ruedas.demo' in para, 'Destinatarios: los correos de la tour party')
-        ok('Tour party Los Acoples.pdf' in await pg.inner_text('.modal'), 'El correo muestra el PDF adjunto')
+        ok(re.search(r'Tour party - Los Acoples - \d{2}-\d{2}-\d{4}\.pdf', await pg.inner_text('.modal')) is not None, 'El correo muestra el PDF adjunto (nombre nuevo, v3.48)')
         await pg.fill('#mc-para', 'hotel@demo.es, promotor@demo.es')
         await pg.click('.modal .btn.primary'); await pg.wait_for_timeout(800)
         cs = await pg.evaluate('window.__correosDemo || []')

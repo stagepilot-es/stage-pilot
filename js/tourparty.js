@@ -4,6 +4,7 @@
 import { state, guardarGrupo, editaBanda } from './db.js';
 import { h, setHTML, toast, $, $$, uid, compartirArchivo, store } from './util.js';
 import { pdfTabla } from './pdfsimple.js';
+import { nombrePdf as nombreDoc } from './impresion.js';
 import { revisarYEnviar, remitenteOficina } from './correo.js';
 import { veDni, leerDnis } from './dni.js';
 
@@ -44,7 +45,8 @@ export async function pdfTourParty(g, personas, campos = {}, { titulo = '', fech
     columnas, filas, pie: `${g.oficinaNombre || 'Stage Pilot'} · ${g.nombre}`, acento: g.marca?.acento || g.oficinaMarca?.acento || '#F4C430', horizontal: columnas.length > 5
   });
 }
-export const nombrePdf = (g, extra = '') => `Tour party ${g.nombre}${extra ? ' ' + extra : ''}`.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() + '.pdf';
+// Mismo orden que los demás PDF: qué es, la banda y la fecha de exportación
+export const nombrePdf = (g) => nombreDoc('Tour party', g.nombre) + '.pdf';
 
 // Opciones del PDF (se recuerdan en el dispositivo)
 export function opcionesPdf(g, id = 'tp-op') {

@@ -26,7 +26,15 @@ export const cabeceraImpresa = (mh, rotulo) => h`<header class="p2-of">
 export const cabeceraSuelta = (mh, rotulo) => h`<div class="p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''} p2-solo" style="${mh.estilo}">${cabeceraImpresa(mh, rotulo)}</div>`;
 export const pieImpreso = (mh) => h`<footer class="p-foot p2-pie"><span>${mh.nombre || 'Stage Pilot'}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>con Stage Pilot</span></footer>`;
 
-export function lanzarImpresion() {
+// Nombre del PDF: primero qué es (Rider, HDR, Tour book…), luego la banda, lo que haga falta (ciudad o bolo)
+// y al final la fecha de exportación. El navegador usa el título de la página como nombre del archivo.
+export function nombrePdf(...partes) {
+  const d = new Date(), dd = (n) => String(n).padStart(2, '0');
+  const limpio = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return [...partes, `${dd(d.getDate())}-${dd(d.getMonth() + 1)}-${d.getFullYear()}`].map(limpio).filter(Boolean).join(' - ');
+}
+
+export function lanzarImpresion(nombre = '') {
   // En pantalla #print está oculto; en @media print solo se ve #print (no hace falta limpiar después,
   // lo que evita problemas en iPhone/iPad, donde window.print() no bloquea).
   const img = $('#print img');
@@ -36,6 +44,10 @@ export function lanzarImpresion() {
     cerrar.onclick = () => { document.body.classList.remove('ver-print'); cerrar.remove(); };
     document.body.appendChild(cerrar); window.scrollTo(0, 0);
     return;
+  }
+  if (nombre) { // se pone el nombre solo mientras se imprime; después vuelve el título de siempre
+    const antes = document.title; document.title = nombre;
+    window.addEventListener('afterprint', () => { if (document.title === nombre) document.title = antes; }, { once: true });
   }
   let lanzado = false;
   const lanzar = () => { if (lanzado) return; lanzado = true; setTimeout(() => window.print(), 100); };

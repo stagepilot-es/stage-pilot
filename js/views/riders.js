@@ -6,6 +6,7 @@ import { ico } from '../iconos.js';
 import { state, interno, gruposVisibles, permisoBanda, registrar } from '../db.js';
 import { estiloInline, imgSrc, opcionesLista, letraOk, alinearOk } from '../marca.js';
 import { lanzarImpresion, marcaHoja } from '../export.js';
+import { nombrePdf } from '../impresion.js';
 import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
 import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, ALINEAR, letraRider, alinearRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider, riderImpreso } from '../rider-cuerpo.js';
 export { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, ordenRider, cuerpoRider };
@@ -177,7 +178,7 @@ export async function detalle(_, m, main = $('#vista')) {
 export async function imprimirRider(r, g) {
   setHTML($('#print'), riderImpreso(r, g, marcaHoja({ grupoId: g.id })));
   if ((r.adjuntos || []).some((a) => /^image\//.test(a.mime))) { toast('Preparando los planos…'); await cargarImagenesAdjuntos($('#print'), g, r); }
-  lanzarImpresion();
+  lanzarImpresion(nombrePdf('Rider', g.nombre));
 }
 
 // ---------- Editor ----------

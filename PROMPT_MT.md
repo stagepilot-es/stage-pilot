@@ -239,3 +239,6 @@ Código completo de todos los archivos, `firestore.rules`, `firebase.json`, mani
 6. **Seguridad**: sin `innerHTML` con datos sin escapar; sin tokens guardados; entradas validadas.
 7. **Regresión**: lo que ya funcionaba sigue funcionando.
 8. Entregar un **registro de cambios** con versión y la lista de problemas encontrados y corregidos.
+
+Logo e icono (v3.48): aro ámbar (#F0A53A) con un foco arriba y su haz de luz, y dentro la ruta en «S» (mismos trazos que `SIMBOLO`). Iconos en `icons/` (y copias en `web/…/icons`). La entrada (`#intro` en index.html, estilos en css/firma.css) anima aro → foco → luz → «S» → nombre. El símbolo de la cabecera (`SIMBOLO`) sigue tomando el color de la oficina.
+Nombre de los PDF (v3.48): `nombrePdf(...partes)` en js/impresion.js → «Tipo - Banda - [ciudad o bolo] - dd-mm-aaaa»; `lanzarImpresion(nombre)` lo pone como título mientras se imprime (el navegador lo usa como nombre del archivo) y lo devuelve en `afterprint`. Tipos: HDR, Rider, Tour book, Tour party.
