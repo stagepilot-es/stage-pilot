@@ -55,15 +55,22 @@ service cloud.firestore {
     function enBanda(oid, gid)     { return dentro() && exists(rutaMiembro(oid, gid)); }
     function miembro(oid, gid)     { return get(rutaMiembro(oid, gid)).data; }
     // Permisos individuales de un integrante de banda (los decide el responsable de la oficina).
-    //   «<apartado>» = puede editarlo · «<apartado>Ver» = puede verlo. Sin nada guardado: ve todo menos el DNI y no edita
+    //   «<apartado>» = puede editarlo · «<apartado>Ver» = puede verlo. Sin nada guardado: ve todo menos el DNI y el presskit, y solo edita el directorio de sitios
     //   (el rol antiguo «editor de banda» conserva lo de antes: edita y ve el DNI).
     function permM(oid, gid)  { return miembro(oid, gid).get('permisos', {}); }
     function edRolM(oid, gid) { return miembro(oid, gid).get('rol', 'lector') == 'editor'; }
-    function verM(oid, gid, s) { return enBanda(oid, gid) && permM(oid, gid).get(s + 'Ver', s != 'dni' || edRolM(oid, gid)) == true; }
+    function verM(oid, gid, s) { return enBanda(oid, gid) && permM(oid, gid).get(s + 'Ver', !(s in ['dni', 'presskit']) || edRolM(oid, gid)) == true; }
     function puedeM(oid, gid, p) { return verM(oid, gid, p) && permM(oid, gid).get(p, p == 'directorio' || edRolM(oid, gid)) == true; }
     function permisoBanda(oid, gid, p) { return editaOfS(oid, p) || puedeM(oid, gid, p); }
     function verSec(oid, gid, s)  { return veOfS(oid, s) || verM(oid, gid, s); }
     function editaBanda(oid, gid)  { return permisoBanda(oid, gid, 'banda'); }
+    // Directorio de la oficina compartido con una banda (solo lectura para sus integrantes con «Ve» directorio)
+    function rutaDirAcceso(oid)    { return /databases/$(database)/documents/oficinas/$(oid)/dirAcceso/$(correo()); }
+    function gidDirAcceso(oid)     { return get(rutaDirAcceso(oid)).data.gid; }
+    function accesoDirOf(oid) {
+      return dentro() && exists(rutaDirAcceso(oid)) && verM(oid, gidDirAcceso(oid), 'directorio')
+        && get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(gidDirAcceso(oid))).data.get('dirOficina', false) == true;
+    }
     function gestionaMerch(oid, gid) { return permisoBanda(oid, gid, 'merch'); }
     function veMerch(oid, gid)       { return verSec(oid, gid, 'merch') || gestionaMerch(oid, gid); }
     function veEconomia(oid, gid)  { return veOfS(oid, 'finanzas') || (enBanda(oid, gid) && permM(oid, gid).get('economia', true) == true); }
@@ -261,11 +268,19 @@ service cloud.firestore {
         allow create, update: if editaOfS(oid, 'viajes') && firmado();
         allow delete: if editaOfS(oid, 'viajes');
       }
-      // Directorio: hoteles, salas, festivales, locales de ensayo, restaurantes
+      // Directorio: hoteles, salas, festivales, locales de ensayo, restaurantes.
+      // La oficina puede compartirlo (solo lectura) con una banda: grupos/{gid}.dirOficina == true.
+      // El integrante se apunta en dirAcceso/{su correo} con la banda por la que entra; si se deja de compartir o sale de la banda, deja de verlo.
       match /directorio/{id} {
-        allow read: if veOfS(oid, 'directorio');
+        allow read: if veOfS(oid, 'directorio') || accesoDirOf(oid);
         allow create, update: if editaOfS(oid, 'directorio') && firmado() && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
         allow delete: if editaOfS(oid, 'directorio');
+      }
+      match /dirAcceso/{mail} {
+        allow read: if dentro() && correo() == mail;
+        allow create, update: if dentro() && correo() == mail && firmado() && nuevo().gid is string
+          && enBanda(oid, nuevo().gid) && get(/databases/$(database)/documents/oficinas/$(oid)/grupos/$(nuevo().gid)).data.get('dirOficina', false) == true;
+        allow delete: if dentro() && correo() == mail;
       }
 
       // Vehículos e inventario de material de la oficina
@@ -303,7 +318,8 @@ service cloud.firestore {
         // «compartir» (qué datos económicos ve la banda) solo lo cambia el responsable
         allow update: if editaBanda(oid, gid) && firmado() && nuevo().oficinaId == oid && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 120
           && imagenOk('logo', 200000) && imagenOk('portada', 400000)
-          && (respOf(oid) || nuevo().get('compartir', null) == resource.data.get('compartir', null));
+          && (respOf(oid) || nuevo().get('compartir', null) == resource.data.get('compartir', null))
+          && (editaOfS(oid, 'directorio') || nuevo().get('dirOficina', false) == resource.data.get('dirOficina', false));
         allow delete: if editaOfS(oid, 'banda');
 
         // Token secreto del enlace de invitación
