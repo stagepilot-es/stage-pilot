@@ -45,7 +45,7 @@ Debe funcionar igual en **Windows, Mac, Android, iPhone e iPad**:
 - «Cambiar enlace» invalida el anterior. La oficina puede quitar miembros y cada miembro puede salir de la banda.
 - Una persona puede estar en varias bandas u oficinas (selector de oficina en la cabecera).
 - Cada hoja de ruta pertenece a una banda (festivales: duplicar).
-- Todo se aplica en las **reglas de seguridad de Firestore**, no solo en la interfaz: nadie puede subirse el rol a sí mismo ni escribir fuera de su ámbito.
+- Todo se aplica en las **reglas de seguridad de Firestore**, no solo en la interfaz: nadie puede subirse el rol a sí mismo ni escribir fuera de su ámbito. Un editor de oficina no puede añadirse a sí mismo a una banda ni dar el rol antiguo «editor de banda» (solo el responsable). Los campos que puede escribir cualquiera con sesión (registro, avisos) tienen tamaño máximo. Los avisos push respetan qué apartados ve cada persona. `tests/reglas/ataque.mjs` lanza ataques contra las reglas en el emulador (v3.46.2).
 - Las finanzas van en una subcolección privada que solo leen el administrador y la oficina (responsable o editor).
 
 ## 5. Funcionalidades

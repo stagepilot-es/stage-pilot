@@ -1,5 +1,14 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.46.2 — 09/12/2026 — Revisión de seguridad (como un atacante)
+- Se probaron 37 ataques contra las reglas en el emulador de Firestore (leer otras oficinas, subirse el rol, robar DNI, falsear la firma, unirse sin enlace…). 33 ya estaban bloqueados; se cierran los otros 4:
+  - Un **editor de oficina** con apartados prohibidos (p. ej. DNI) podía añadirse a sí mismo a una banda con el rol antiguo «editor de banda» y verlo todo. Ahora solo el responsable da ese rol o se añade a sí mismo; el editor sigue invitando a otras personas como integrantes.
+  - Cualquiera con cuenta de Google podía escribir en el registro general o en los avisos campos enormes (hasta 1 MB) para llenar la base gratis. Ahora esos campos tienen tamaño máximo.
+  - Un responsable podía marcar su oficina como «simulación». Ahora solo lo hace el administrador.
+- **Avisos push**: ya no llegan avisos de hojas de ruta a quien no puede ver las hojas, ni de vehículos a quien no ve vehículos y material.
+- La demo reproduce las reglas nuevas. Pruebas nuevas: `tests/e2e/v77_test.py` y `tests/reglas/ataque.mjs` (ataques contra el emulador).
+- **Hay que publicar las reglas nuevas** en la consola de Firebase.
+
 ## v3.46.1 — 09/12/2026 — El contra rider se abre directamente
 - Al pulsar **«Abrir contra rider»** el PDF se abre al momento en otra pestaña (antes se descargaba). Se prepara al entrar en la hoja, así no hay espera.
 

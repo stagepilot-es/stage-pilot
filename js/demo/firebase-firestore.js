@@ -147,7 +147,7 @@ function puede(op, path, data) {
   }
   if (p[0] !== 'oficinas') return false;
   const o = p[1];
-  if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) : sup);
+  if (p.length <= 2) return lee ? (p.length === 1 ? sup : veOf(o)) : (op === 'update' ? respOf(o) && (sup || (!!(data?.simulacion) === !!(S.get(path)?.simulacion) && !!(data?.completa) === !!(S.get(path)?.completa))) : sup);
   if (p[2] === 'staff') return lee ? veOf(o) : op === 'delete' ? respOf(o) || p[3] === e : respOf(o) && okRolOf(data.rol) && permOk(data.permisos, CLAVES_OF) && data.email === p[3];
   if (p[2] === 'registro') return lee ? respOf(o) : op === 'delete' ? sup : op === 'create' && veOf(o) && data?.por === e;
   // Directorio de la oficina compartido con una banda (como accesoDirOf en firestore.rules)
@@ -170,6 +170,7 @@ function puede(op, path, data) {
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
       if (editaOfS(o, 'banda') && (!data.permisos || respOf(o)) && permOk(data.permisos, CLAVES_BA) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
+        && (respOf(o) || (data.rol === 'lector' && p[5] !== e))
         && Object.keys(data).every((k) => ['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'].includes(k))) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }

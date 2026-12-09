@@ -26,6 +26,10 @@ service cloud.firestore {
     function firmado() { return nuevo().updatedBy == correo(); }
     // Imágenes incrustadas (logo, portada): tamaño máximo para que nadie llene la base de datos
     function imagenOk(campo, max) { return !(campo in nuevo()) || (nuevo()[campo] is string && nuevo()[campo].size() <= max); }
+    // Texto corto opcional (para que nadie llene la base de datos con campos enormes)
+    function corto(campo, max) { return !(campo in nuevo()) || (nuevo()[campo] is string && nuevo()[campo].size() <= max); }
+    // Entradas de los registros de actividad: textos cortos y fecha del servidor
+    function registroOk() { return corto('accion', 60) && corto('nombre', 200) && (!('fecha' in nuevo()) || nuevo().fecha is timestamp); }
 
     // --- Oficina ---
     function rutaStaff(oid) { return /databases/$(database)/documents/oficinas/$(oid)/staff/$(correo()); }
@@ -122,6 +126,8 @@ service cloud.firestore {
       allow create, update: if dentro() && nuevo().email == correo() && firmado()
         && nuevo().keys().hasOnly(['email', 'token', 'plataforma', 'prefs', 'zona', 'proyecto', 'updatedAt', 'updatedBy'])
         && nuevo().token is string && nuevo().token.size() < 1000
+        && corto('plataforma', 20) && corto('zona', 80) && corto('proyecto', 80)
+        && (!('prefs' in nuevo()) || (nuevo().prefs is map && nuevo().prefs.size() <= 30))
         && (resource == null || resource.data.email == correo());
     }
 
@@ -131,7 +137,8 @@ service cloud.firestore {
       allow read, delete: if esSuper();
       allow create: if dentro() && nuevo().por == correo()
         && nuevo().keys().hasOnly(['accion', 'detalle', 'oficina', 'por', 'nombre', 'fecha'])
-        && nuevo().detalle is string && nuevo().detalle.size() <= 500;
+        && nuevo().detalle is string && nuevo().detalle.size() <= 500 && registroOk()
+        && nuevo().get('oficina', '') is string && nuevo().get('oficina', '').size() <= 100;
       allow update: if false;
     }
 
@@ -254,7 +261,10 @@ service cloud.firestore {
       allow read: if veOficina(oid);
       allow create: if esSuper() && firmado() && imagenOk('logoUrl', 200000) && imagenOk('portadaUrl', 400000);
       allow delete: if esSuper();
-      allow update: if respOf(oid) && firmado() && imagenOk('logoUrl', 200000) && imagenOk('portadaUrl', 400000);
+      // La marca de simulación solo la pone el administrador (la usa para recibir sus avisos y borrarla)
+      allow update: if respOf(oid) && firmado() && imagenOk('logoUrl', 200000) && imagenOk('portadaUrl', 400000)
+        && (esSuper() || (nuevo().get('simulacion', false) == resource.data.get('simulacion', false)
+          && nuevo().get('completa', false) == resource.data.get('completa', false)));
 
       match /staff/{mail} {
         allow read: if veOficina(oid);
@@ -266,7 +276,7 @@ service cloud.firestore {
         allow read: if respOf(oid);
         allow create: if veOficina(oid) && nuevo().por == correo()
           && nuevo().keys().hasOnly(['accion', 'detalle', 'por', 'nombre', 'fecha'])
-          && nuevo().detalle is string && nuevo().detalle.size() <= 500;
+          && nuevo().detalle is string && nuevo().detalle.size() <= 500 && registroOk();
         allow update: if false;
         allow delete: if esSuper();
       }
@@ -345,6 +355,8 @@ service cloud.firestore {
               && (!('permisos' in nuevo()) || respOf(oid))
               && nuevo().keys().hasOnly(['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'])
               && nuevo().rol in ['lector', 'editor'] && permisosValidos()
+              // Un editor de oficina solo invita a otros y como integrante normal: así no puede saltarse sus límites
+              && (respOf(oid) || (nuevo().rol == 'lector' && mail != correo()))
               && (!('miembroId' in nuevo()) || (nuevo().miembroId is string && nuevo().miembroId.size() <= 40)))
             || dentro() && correo() == mail
             && nuevo().keys().hasOnly(['email', 'nombre', 'token', 'unidoEn'])

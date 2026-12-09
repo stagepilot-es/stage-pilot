@@ -61,12 +61,15 @@ const avisar = (emails, tipo, msg) => { for (const e of new Set(emails)) if (por
 // Personas de cada banda y oficina (con caché)
 const cacheStaff = new Map(), cacheBanda = new Map();
 async function staffDe(oid) { if (!cacheStaff.has(oid)) cacheStaff.set(oid, (await db.collection(`oficinas/${oid}/staff`).get()).docs.map((d) => ({ email: d.id, ...d.data() }))); return cacheStaff.get(oid); }
-async function bandaDe(oid, gid) { const k = oid + '/' + gid; if (!cacheBanda.has(k)) cacheBanda.set(k, (await db.collection(`oficinas/${oid}/grupos/${gid}/lectores`).get()).docs.map((d) => d.id)); return cacheBanda.get(k); }
+async function bandaDe(oid, gid) { const k = oid + '/' + gid; if (!cacheBanda.has(k)) cacheBanda.set(k, (await db.collection(`oficinas/${oid}/grupos/${gid}/lectores`).get()).docs.map((d) => ({ email: d.id, ...d.data() }))); return cacheBanda.get(k); }
+// Solo avisa a quien puede ver ese apartado (mismos permisos que veOfS y verM en firestore.rules)
+const veStaff = (s, sec) => s.rol === 'responsable' || (s.permisos || {})[sec + 'Ver'] !== false;
+const veMiembro = (m, sec) => { const v = (m.permisos || {})[sec + 'Ver']; return v === undefined ? (!['dni', 'presskit'].includes(sec) || m.rol === 'editor') : v === true; };
 // El administrador recibe los avisos de las oficinas de simulación (para probar) y de las que es personal o miembro
 const simulaciones = new Set();
 const extra = (oid) => (simulaciones.has(oid) ? ADMINS : []);
-const gestores = async (oid) => (await staffDe(oid)).filter((s) => ['responsable', 'editor'].includes(s.rol)).map((s) => s.email).concat(extra(oid));
-const todos = async (oid, gid) => [...(await staffDe(oid)).map((s) => s.email), ...(await bandaDe(oid, gid)), ...extra(oid)];
+const gestores = async (oid, sec = 'hojas') => (await staffDe(oid)).filter((s) => ['responsable', 'editor'].includes(s.rol) && veStaff(s, sec)).map((s) => s.email).concat(extra(oid));
+const todos = async (oid, gid, sec = 'hojas') => [...(await staffDe(oid)).filter((s) => veStaff(s, sec)).map((s) => s.email), ...(await bandaDe(oid, gid)).filter((m) => veMiembro(m, sec)).map((m) => m.email), ...extra(oid)];
 function horaClave(e) {
   const h = (e.horario || []).filter((x) => x.hora);
   const cita = h.find((x) => /citaci|llegada|carga|salida/i.test(x.actividad || '')) || h[0];
@@ -123,7 +126,7 @@ for (const of of oficinas) {
         if (!x[k]) continue;
         const dias = Math.round((new Date(x[k] + 'T12:00:00Z') - new Date(hoy + 'T12:00:00Z')) / 864e5);
         if (![30, 7, 1, 0, -1].includes(dias)) continue;
-        avisar(await gestores(oid), 'vehiculos', { titulo: `${n} · ${x.nombre}`, cuerpo: dias < 0 ? 'Caducó ayer.' : dias === 0 ? 'Caduca hoy.' : `Caduca en ${dias} día(s).`, url: `#/recurso/vehiculos/${v.id}`, tag: `veh-${v.id}-${k}` });
+        avisar(await gestores(oid, 'recursos'), 'vehiculos', { titulo: `${n} · ${x.nombre}`, cuerpo: dias < 0 ? 'Caducó ayer.' : dias === 0 ? 'Caduca hoy.' : `Caduca en ${dias} día(s).`, url: `#/recurso/vehiculos/${v.id}`, tag: `veh-${v.id}-${k}` });
       }
     }
   }

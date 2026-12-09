@@ -134,6 +134,7 @@ js/db.js                                   → datos, roles por oficina y banda,
 js/geo.js · js/gmail.js · js/export.js     → mapas/rutas/lugares · Gmail · PDF/compartir/calendario
 js/views/*.js                              → pantallas (eventos, grupos=bandas, oficina, usuarios, viajes, lugares, gmail, ajustes)
 firestore.rules                            → seguridad: roles, oficinas, bandas y enlaces
+tests/reglas/ataque.mjs                    → ataques contra las reglas en el emulador (debe dar «TODO BIEN»)
 PROMPT_MT.md                               → prompt maestro + protocolo de revisión
 CAMBIOS.md                                 → registro de versiones y revisiones
 ```
