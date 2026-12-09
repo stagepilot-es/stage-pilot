@@ -46,6 +46,17 @@ service cloud.firestore {
       return esSuper() || (enOficina(oid) && (rolOf(oid) == 'responsable'
         || (rolOf(oid) == 'editor' && permStaff(oid).get(s, true) == true && permStaff(oid).get(s + 'Ver', true) == true)));
     }
+    // Invitar a una banda (enlace o correo): el responsable, o un editor con permiso de bandas que vea todo lo que vería
+    // un integrante nuevo. Así nadie se salta sus propios límites invitando a una segunda cuenta suya.
+    // (lee la ficha de la persona una sola vez: las reglas no pueden evaluar más de 1000 expresiones por petición)
+    function invitaOf(oid) { return esSuper() || (enOficina(oid) && invitaSt(get(rutaStaff(oid)).data)); }
+    function invitaSt(st) {
+      let p = st.get('permisos', {});
+      return st.rol == 'responsable' || (st.rol == 'editor' && p.get('banda', true) == true
+        && p.get('directorio', true) == true && p.get('directorioVer', true) == true && p.get('hojasVer', true) == true
+        && p.get('ridersVer', true) == true && p.get('recursosVer', true) == true && p.get('merchVer', true) == true
+        && p.get('finanzasVer', true) == true);
+    }
     function noConsulta(oid) { return esSuper() || (enOficina(oid) && rolOf(oid) != 'consulta'); }
     function permisosOfValidos() {
       return !('permisos' in nuevo()) || (nuevo().permisos is map
@@ -341,7 +352,8 @@ service cloud.firestore {
 
         // Token secreto del enlace de invitación
         match /privado/{doc} {
-          allow read, write: if editaOfS(oid, 'banda');
+          allow read, create, update: if invitaOf(oid);
+          allow delete: if editaOfS(oid, 'banda');
         }
 
         // Miembros de la banda
@@ -351,7 +363,7 @@ service cloud.firestore {
           // El administrador puede añadir miembros directamente (p. ej. la simulación)
           allow create: if (esSuper() && nuevo().email == mail && (!('rol' in nuevo()) || nuevo().rol in ['lector', 'editor']))
             // Invitación personal: la oficina deja preparado el acceso de ese correo con su rol
-            || (editaOfS(oid, 'banda') && firmado() && nuevo().email == mail
+            || (invitaOf(oid) && firmado() && nuevo().email == mail
               && (!('permisos' in nuevo()) || respOf(oid))
               && nuevo().keys().hasOnly(['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'])
               && nuevo().rol in ['lector', 'editor'] && permisosValidos()

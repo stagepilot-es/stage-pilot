@@ -1,5 +1,12 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.47.0 — 09/12/2026 — Invitar a una banda ya no salta los límites de nadie
+- Invita a una banda (por correo o con el enlace general) **el responsable**, o un editor con permiso de bandas que **vea todos los apartados** de la banda (hojas, riders, vehículos y material, merch, directorio y finanzas). Así nadie puede invitar a una segunda cuenta suya para ver lo que tiene prohibido.
+- Un editor con algún apartado limitado sigue viendo los miembros y puede quitarlos o vincularlos, pero en vez de los botones de invitar ve un aviso.
+- El **color de una banda** solo admite colores válidos (#rrggbb); cualquier otra cosa se ignora.
+- Reglas: función `invitaOf` (lee la ficha una sola vez para no pasar del límite de 1000 operaciones). Pruebas: `tests/e2e/v78_test.py` y 5 ataques más en `tests/reglas/ataque.mjs` (42 en total).
+- **Hay que publicar las reglas nuevas** en la consola de Firebase.
+
 ## v3.46.2 — 09/12/2026 — Revisión de seguridad (como un atacante)
 - Se probaron 37 ataques contra las reglas en el emulador de Firestore (leer otras oficinas, subirse el rol, robar DNI, falsear la firma, unirse sin enlace…). 33 ya estaban bloqueados; se cierran los otros 4:
   - Un **editor de oficina** con apartados prohibidos (p. ej. DNI) podía añadirse a sí mismo a una banda con el rol antiguo «editor de banda» y verlo todo. Ahora solo el responsable da ese rol o se añade a sí mismo; el editor sigue invitando a otras personas como integrantes.

@@ -185,6 +185,10 @@ export const esStaffDe = veOficina;
 export const esStaff = () => state.esSuper || state.staffDe.length > 0;
 // Para eventos (oficinaId + grupoId) y para bandas (oficinaId + id)
 export const puedeEditar = (item) => !!item && (item.grupoId ? permisoBanda(item.oficinaId, item.grupoId, 'hojas') : editaBanda(item.oficinaId, item.id));
+// Invitar a una banda (enlace o correo): el responsable, o un editor con permiso de bandas que vea todo lo que vería
+// un integrante nuevo. Así nadie se salta sus propios límites invitando a una segunda cuenta suya (igual que invitaOf en firestore.rules).
+export const invitaBanda = (oid) => { const r = rolOficina(oid); if (r === 'admin' || r === 'responsable') return true;
+  return r === 'editor' && editaOfS(oid, 'banda') && editaOfS(oid, 'directorio') && ['hojas', 'riders', 'recursos', 'merch', 'finanzas'].every((s) => verOfS(oid, s)); };
 export const gestiona = (item) => !!item && editaOfS(item.oficinaId, item.grupoId ? 'hojas' : 'banda');   // preproducción y enlaces de una hoja; miembros y borrar una banda
 export const puedeEditarAlgo = () => state.esSuper || state.staffDe.some((o) => editaOfS(o, 'hojas')) || Object.keys(state.permBanda).some((g) => editaM(g, 'hojas'));
 export const enVistaLector = () => state.vista === '__lector';
@@ -470,7 +474,7 @@ function suscribirOficina(oid) {
   }, () => { delete state.formularios[oid]; }));
   sub('gs:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos'), (qs) => {
     const vivos = new Set();
-    qs.docs.forEach((d) => { vivos.add(d.id); state.grupos[d.id] = { id: d.id, ...d.data(), oficinaId: oid }; suscribirEventos(oid, d.id); });
+    qs.docs.forEach((d) => { vivos.add(d.id); state.grupos[d.id] = grupoLimpio(d.id, d.data(), oid); suscribirEventos(oid, d.id); });
     Object.values(state.grupos).filter((g) => g.oficinaId === oid && !vivos.has(g.id)).forEach((g) => quitarBanda(g.id));
     if (!qs.docs.length) state.listo = true;
     emit('grupos');
@@ -506,7 +510,7 @@ function suscribir() {
       emit('roles');
     }, () => {}));
     sub('g:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid), (s) => {
-      if (s.exists()) { state.grupos[gid] = { id: gid, ...s.data(), oficinaId: oid }; suscribirEventos(oid, gid); dirOficinaCompartido(oid, gid); }
+      if (s.exists()) { state.grupos[gid] = grupoLimpio(gid, s.data(), oid); suscribirEventos(oid, gid); dirOficinaCompartido(oid, gid); }
       else quitarBanda(gid);
       emit('grupos');
     }, (e) => { console.warn('banda sin acceso', k, e.code); quitarBanda(gid); state.bandasLector = state.bandasLector.filter((x) => x !== k); state.listo = true; emit('grupos'); }));
@@ -707,6 +711,14 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   if (registro) registrar(oid, 'borrar-banda', `Banda borrada: ${g.nombre || gid} (${evs.docs.length} hojas)`);
 }
 
+// Banda leída de la base de datos: el color va a estilos (style="--gc:…"), así que solo se acepta un #hex
+const COLOR_OK = /^#[0-9a-f]{3,8}$/i;
+function grupoLimpio(id, datos, oid) {
+  const g = { id, ...datos, oficinaId: oid };
+  if (g.color != null && !COLOR_OK.test(String(g.color))) delete g.color;
+  return g;
+}
+
 // ---------- Registro de actividad ----------
 // Cada oficina guarda quién hizo los cambios importantes (roles, borrados, permisos). Solo se puede añadir:
 // nadie puede editar ni borrar entradas (salvo el administrador). El registro general guarda lo que afecta
@@ -835,7 +847,7 @@ export async function salirDeBanda(g) {
 const refBandaIdx = (email, g) => F.doc(db, 'bandasIdx', `${email}__${g.oficinaId}__${g.id}`);
 export const urlApp = () => location.href.split('#')[0].split('?')[0];
 export async function invitarMiembro(g, { email, nombre = '', miembroId = '', permisos = null }) {
-  if (!editaOfS(g.oficinaId, 'banda')) throw new Error('No tienes permiso');
+  if (!invitaBanda(g.oficinaId)) throw new Error('Invitar a la banda lo hace el responsable de la oficina');
   email = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Correo no válido');
   const refL = F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email);

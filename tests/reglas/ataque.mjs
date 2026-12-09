@@ -2,7 +2,7 @@
 // Cada línea intenta algo que un atacante haría (debe denegarse) o un uso normal (debe permitirse).
 // Uso (una vez: npm i firebase-tools @firebase/rules-unit-testing firebase en una carpeta aparte, con Java instalado):
 //   RULES=/ruta/a/firestore.rules npx firebase emulators:exec --only firestore --project demo-sp "node ataque.mjs"
-// Debe terminar en «TODO BIEN».
+// Debe terminar en «TODO BIEN». Con VER=1 enseña por qué se deniega cada cosa.
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ await env.withSecurityRulesDisabled(async (c) => {
 });
 const R = [];
 const prueba = async (nombre, esperado, fn) => {
-  let ok; try { await fn(); ok = true; } catch { ok = false; }
+  let ok; try { await fn(); ok = true; } catch (e) { ok = false; if (process.env.VER) console.log(nombre, "→", String(e.message).slice(0, 300)); }
   R.push([ok === esperado ? 'OK ' : 'MAL', nombre, ok ? 'permitido' : 'denegado']);
 };
 const P = true, N = false; // P = debe permitirse, N = debe denegarse
@@ -59,6 +59,9 @@ await prueba('Robar el token de avisos de otro', N, () => setDoc(doc(yo('malo@x.
 await prueba('Extraño llena la base con el registro (900 KB)', N, () => setDoc(doc(yo('malo@x.es'), 'registro/r1'), { accion: big, detalle: '', oficina: '', por: 'malo@x.es', nombre: '', fecha: serverTimestamp() }));
 await prueba('Extraño llena la base con avisos_tokens (900 KB)', N, () => setDoc(doc(yo('malo@x.es'), 'avisos_tokens/t9'), { email: 'malo@x.es', token: 'x', zona: big, ...f('malo@x.es') }));
 await prueba('Responsable marca su oficina como simulación', N, () => updateDoc(doc(yo('resp@x.es'), O), { simulacion: true, ...f('resp@x.es') }));
+await prueba('Editor con límites lee el enlace de invitación', N, () => getDoc(doc(yo('ed@x.es'), G + '/privado/invitacion')));
+await prueba('Editor con límites cambia el enlace de invitación', N, () => setDoc(doc(yo('ed@x.es'), G + '/privado/invitacion'), { token: 'MIO', caduca: null, ...f('ed@x.es') }));
+await prueba('Editor con límites invita a otra cuenta suya', N, () => setDoc(doc(yo('ed@x.es'), G + '/lectores/ed.otra@x.es'), { email: 'ed.otra@x.es', nombre: '', rol: 'lector', ...f('ed@x.es') }));
 // --- Usos normales (deben seguir funcionando) ---
 await prueba('Responsable lee DNI', P, () => getDoc(doc(yo('resp@x.es'), G + '/dni/abcd1')));
 await prueba('Responsable cambia la oficina', P, () => updateDoc(doc(yo('resp@x.es'), O), { nombre: 'Of 2', ...f('resp@x.es') }));
@@ -72,6 +75,8 @@ await prueba('Registro de oficina normal', P, () => setDoc(doc(yo('ed2@x.es'), O
 await prueba('Activar avisos normal', P, () => setDoc(doc(yo('lec@x.es'), 'avisos_tokens/t2'), { email: 'lec@x.es', token: 'tok', plataforma: 'Android', prefs: { cambios: true, recordatorios: true }, zona: 'Europe/Madrid', proyecto: 'stage-pilot-91387', ...f('lec@x.es') }));
 await prueba('Promotor responde', P, () => updateDoc(doc(env.unauthenticatedContext().firestore(), 'formularios/' + 'f'.repeat(32)), { respuesta: { nombre: 'P', campos: { a: 'b' } }, estado: 'respondido', respondidoAt: serverTimestamp() }));
 await prueba('Admin marca simulación', P, () => updateDoc(doc(yo('stagepilot.produccion@gmail.com'), O), { simulacion: true, ...f('stagepilot.produccion@gmail.com') }));
+await prueba('Editor sin límites lee el enlace de invitación', P, () => getDoc(doc(yo('ed2@x.es'), G + '/privado/invitacion')));
+await prueba('Editor con límites borra la banda (incluido el enlace)', P, () => deleteDoc(doc(yo('ed@x.es'), G + '/privado/invitacion')));
 for (const r of R) console.log(r.join(' | '));
 console.log(R.some((r) => r[0] === 'MAL') ? 'HAY FALLOS' : 'TODO BIEN');
 await env.cleanup();

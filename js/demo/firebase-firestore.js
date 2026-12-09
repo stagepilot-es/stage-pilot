@@ -160,7 +160,9 @@ function puede(op, path, data) {
   if (p[2] === 'grupos') {
     const g = p[3];
     if (p.length <= 4) return lee ? (p.length === 3 ? veOf(o) : veOf(o) || enBanda(o, g)) : op === 'update' ? editaBanda(o, g) && data.oficinaId === o && (editaOfS(o, 'directorio') || (data.dirOficina ?? false) === (S.get(path)?.dirOficina ?? false)) : editaOfS(o, 'banda');
-    if (p[4] === 'privado') return editaOfS(o, 'banda');
+    // Como invitaOf en firestore.rules: invita el responsable o un editor que ve todo lo de la banda
+    const invitaOf = (o) => respOf(o) || (editaOfS(o, 'banda') && editaOfS(o, 'directorio') && ['hojas', 'riders', 'recursos', 'merch', 'finanzas'].every((s) => veOfS(o, s)));
+    if (p[4] === 'privado') return op === 'delete' ? editaOfS(o, 'banda') : invitaOf(o);
     if (p[4] === 'lectores') {
       if (lee) return veOf(o) || p[5] === e;
       if (op === 'delete') return editaOfS(o, 'banda') || p[5] === e;
@@ -169,7 +171,7 @@ function puede(op, path, data) {
         && (respOf(o) || (JSON.stringify(data.permisos ?? prev.permisos ?? null) === JSON.stringify(prev.permisos ?? null) && (data.rol ?? prev.rol ?? 'lector') === (prev.rol ?? 'lector'))); }
       const inv = S.get(`oficinas/${o}/grupos/${g}/privado/invitacion`);
       if (sup) return true;
-      if (editaOfS(o, 'banda') && (!data.permisos || respOf(o)) && permOk(data.permisos, CLAVES_BA) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
+      if (invitaOf(o) && (!data.permisos || respOf(o)) && permOk(data.permisos, CLAVES_BA) && data?.email === p[5] && data.updatedBy === e && ['lector', 'editor'].includes(data.rol)
         && (respOf(o) || (data.rol === 'lector' && p[5] !== e))
         && Object.keys(data).every((k) => ['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'].includes(k))) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
