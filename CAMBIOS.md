@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.41.0 — 09/12/2026 — Datos de la banda bajo la foto y directorio de sitios de cada banda
+- **Ficha de la banda**: el nombre se queda junto a la foto; el estilo, la oficina, «Tu rol» y lo que puede editar cada uno pasan **debajo de la foto**, a todo lo ancho (ya no se aprietan en una columna estrecha).
+- **Directorio de sitios de la banda**: cada banda tiene el suyo (salas, hoteles, restaurantes, locales de ensayo…), con las mismas fichas, notas, filtros e importación de Google Maps que el de la oficina. Se abre desde la ficha de la banda.
+  - **Por defecto sus integrantes lo ven y lo editan.** El responsable puede quitárselo a cada persona en «Qué ve y qué edita» (apartado *Directorio de sitios*).
+  - La oficina lo ve y lo edita con su permiso de directorio. Es aparte del directorio de la oficina, que sigue siendo solo de la oficina.
+- Arreglo: al abrir un apartado nada más entrar, un integrante de banda ya no salta a Hojas mientras se cargan sus permisos.
+- **Reglas de Firestore** al día (**hay que publicarlas**). Prueba nueva `v70`.
+
 ## v3.40.0 — 09/12/2026 — Roles nuevos y permisos por persona y apartado
 - **Roles**: ahora hay cuatro: **Administrador**, **Responsable de oficina**, **Editor de oficina** e **Integrante de banda**. Desaparecen «Consulta» y «Editor de banda».
 - **El responsable decide por persona qué ve y qué edita**, apartado a apartado (hojas de ruta y preproducción, riders, ficha de la banda, vehículos y material, presskit, merchandising, DNI, viajes, directorio, finanzas). En *Mi oficina* para el personal y en la ficha de cada banda para sus integrantes: desplegable «Qué ve y qué edita» con casillas **Ve / Edita**. Quien no ve un apartado no lo edita; quien edita lo ve.
