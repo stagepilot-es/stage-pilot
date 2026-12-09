@@ -25,7 +25,7 @@ async def main():
         evs = [k for k in db if k.startswith(gk + '/eventos/') and k.count('/') == 5]
         ok(len(evs) == 9, f'9 hojas ({len(evs)})')
         ok(db[gk + '/riders/rider-completo/pdf/p0']['datos'].startswith('JVBERi0'), 'PDF del rider guardado')
-        await pg.wait_for_selector('#riders-banda .lista-riders'); await pg.wait_for_selector('.tabla-permisos', state='attached')
+        await pg.wait_for_selector('#riders-banda .lista-riders'); await pg.wait_for_selector('#miembros [data-miembro]', state='attached')
         await pg.screenshot(path='c_banda.png', full_page=True)
         e1 = [k for k in evs if 'Tribeca' in db[k]['titulo']][0].split('/')[-1]
         await pg.goto(APP + f'#/evento/{e1}?tab=hoja'); await pg.wait_for_selector('#finanzas table', timeout=8000); await pg.wait_for_timeout(500)
