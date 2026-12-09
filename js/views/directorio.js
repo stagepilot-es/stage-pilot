@@ -1,8 +1,8 @@
-// Directorio de la oficina: hoteles, salas, festivales, locales de ensayo y restaurantes.
+// Directorio de sitios (de la oficina, o de una banda con ?banda=<id>): hoteles, salas, festivales, locales de ensayo y restaurantes.
 // Fichas con notas (con fecha y autor), filtros, enlace a Google Maps, uso en hojas de ruta e importación desde Google Maps.
 import { h, setHTML, $, $$, toast, confirmar, ir, normaliza, safeUrl, telHref, store, compartirArchivo, fmtFecha, debounce } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, editaOf, oficinaActiva, directorioActivo, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio, editaOfS, editaApart } from '../db.js';
+import { state, enVistaLector, oficinaActiva, directorioDe, veDirBanda, editaDirBanda, guardarFichaDir, borrarFichaDir, notaDir, borrarNotaDir, importarDirectorio, editaOfS, editaApart } from '../db.js';
 import { CATEGORIAS_DIR, CAT_DIR_UNO } from '../catalogos.js';
 import { campo } from '../form.js';
 import { gmapsLugar, geocodificar } from '../geo.js';
@@ -12,16 +12,33 @@ const filtros = store.get('filtrosDir', { cat: '', texto: '', ciudad: '' });
 // Color de cada categoría: variables de css/estilos.css (--cat-*)
 const COLORES = Object.fromEntries(['sala', 'festival', 'hotel', 'ensayo', 'restaurante', 'otro'].map((k) => [k, `var(--cat-${k})`]));
 const estrellas = (n) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
-const puede = () => editaApart('directorio');
+// Ámbito: el directorio de la oficina activa o el de una banda (params.banda)
+function ambito(params = {}) {
+  const gid = params.banda && state.grupos[params.banda] ? params.banda : '';
+  if (params.banda && !gid) return { cargando: true };
+  if (gid) {
+    const g = state.grupos[gid];
+    return { gid, oid: g.oficinaId, nombre: g.nombre, fichas: directorioDe(g.oficinaId, gid), ve: veDirBanda(gid), puede: editaDirBanda(gid), q: '?banda=' + encodeURIComponent(gid), titulo: 'Directorio de ' + g.nombre };
+  }
+  const of = oficinaActiva();
+  if (!of) return { sinOficina: true };
+  return { gid: '', oid: state.vista, nombre: of.nombre, fichas: directorioDe(state.vista), ve: true, puede: editaApart('directorio'), q: '', titulo: 'Directorio' };
+}
+const parar = (A, main) => {
+  if (A.cargando) { setHTML(main, h`<div class="vacio">${state.listo ? 'Banda no encontrada o sin acceso.' : 'Cargando…'} <a href="#/grupos">Volver</a></div>`); return true; }
+  if (A.sinOficina) { sinOficina(main); return true; }
+  return false;
+};
 
 function sinOficina(main) {
   setHTML(main, h`<div class="pagina"><h1 class="titulo">Directorio</h1><div class="vacio">${enVistaLector() ? 'El directorio es de las oficinas. Cambia a una oficina en el selector de arriba.' : 'Elige o crea una oficina.'}</div></div>`);
 }
 
 // =================== LISTADO ===================
-export function lista(_, __, main) {
-  if (!oficinaActiva()) return sinOficina(main);
-  const todas = directorioActivo();
+export function lista(params, __, main) {
+  const A = ambito(params); if (parar(A, main)) return;
+  const puede = () => A.puede, q = A.q;
+  const todas = A.fichas;
   const t = normaliza(filtros.texto);
   const ciudades = [...new Set(todas.map((f) => f.ciudad).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   if (filtros.ciudad && !ciudades.includes(filtros.ciudad)) filtros.ciudad = '';
@@ -30,13 +47,14 @@ export function lista(_, __, main) {
   const cuenta = (c) => todas.filter((f) => f.categoria === c).length;
 
   setHTML(main, h`<div class="pagina">
-    <div class="titulo-fila"><h1 class="titulo">Directorio</h1>
+    ${A.gid ? h`<a href="#/grupo/${A.gid}" class="volver">${ico('atras')} ${A.nombre}</a>` : ''}
+    <div class="titulo-fila"><h1 class="titulo">${A.titulo}</h1>
       <div class="fila-btn sin-margen">
         ${puede() || todas.length ? h`<details class="menu-acc"><summary class="btn" aria-label="Más opciones" title="Más opciones">⋯</summary><div class="menu-acc-lista">
-          ${puede() ? h`<a href="#/directorio/importar">${ico('mapa')}<span>Importar de Google Maps</span></a>` : ''}
+          ${puede() ? h`<a href="#/directorio/importar${q}">${ico('mapa')}<span>Importar de Google Maps</span></a>` : ''}
           ${todas.length ? h`<button type="button" id="d-exportar">${ico('compartir')}<span>Exportar CSV</span></button>` : ''}
         </div></details>` : ''}
-        ${puede() ? h`<a class="btn primary" href="#/directorio/nuevo">${ico('mas1')}<span>Nuevo</span></a>` : ''}
+        ${puede() ? h`<a class="btn primary" href="#/directorio/nuevo${q}">${ico('mas1')}<span>Nuevo</span></a>` : ''}
       </div></div>
     <div class="chips desliza" id="d-cats">
       <button type="button" class="chip-btn ${!filtros.cat ? 'on' : ''}" data-cat="">Todo (${todas.length})</button>
@@ -46,9 +64,9 @@ export function lista(_, __, main) {
       <label class="buscador">${ico('buscar')}<input id="d-texto" type="search" placeholder="Buscar nombre, ciudad, contacto, notas…" value="${filtros.texto}"></label>
       ${ciudades.length > 1 ? h`<select id="d-ciudad"><option value="">Ciudad: todas</option>${ciudades.map((c) => h`<option ${filtros.ciudad === c ? 'selected' : ''}>${c}</option>`)}</select>` : ''}
     </div>
-    ${!state.listo ? h`<div class="vacio">Cargando…</div>` : !fichas.length ? h`<div class="vacio">${ico('lugares', 'xl')}<p>${todas.length ? 'No hay resultados con esos filtros.' : 'El directorio está vacío.'}</p>
-      ${puede() && !todas.length ? h`<p><a class="btn primary" href="#/directorio/nuevo">Añadir el primero</a> <a class="btn" href="#/directorio/importar">Importar de Google Maps</a></p>` : ''}</div>`
-    : h`<div class="tarjetas grid">${fichas.map((f) => h`<a class="tarjeta dir" href="#/directorio/${f.id}" style="--gc:${COLORES[f.categoria] || COLORES.otro}">
+    ${!state.listo ? h`<div class="vacio">Cargando…</div>` : !fichas.length ? h`<div class="vacio">${ico('lugares', 'xl')}<p>${todas.length ? 'No hay resultados con esos filtros.' : 'El directorio está vacío.'}</p>${A.gid && !todas.length ? h`<p class="muted mini">Guarda aquí las salas, hoteles, restaurantes y locales de ensayo de la banda. Lo ven y lo editan sus integrantes y la oficina.</p>` : ''}
+      ${puede() && !todas.length ? h`<p><a class="btn primary" href="#/directorio/nuevo${q}">Añadir el primero</a> <a class="btn" href="#/directorio/importar${q}">Importar de Google Maps</a></p>` : ''}</div>`
+    : h`<div class="tarjetas grid">${fichas.map((f) => h`<a class="tarjeta dir" href="#/directorio/${f.id}${q}" style="--gc:${COLORES[f.categoria] || COLORES.otro}">
         <div class="t-cuerpo">
           <div class="t-top"><span class="badge" style="color:${COLORES[f.categoria] || COLORES.otro}">${CAT_DIR_UNO[f.categoria] || 'Sin categoría'}</span>${f.valoracion ? h`<span class="estrellas">${estrellas(f.valoracion)}</span>` : ''}</div>
           <h3>${f.nombre}</h3>
@@ -57,33 +75,35 @@ export function lista(_, __, main) {
         </div></a>`)}</div>`}
   </div>`);
 
-  const repintar = () => { store.set('filtrosDir', filtros); lista(_, __, main); };
+  const repintar = () => { store.set('filtrosDir', filtros); lista(params, __, main); };
   $('#d-cats').onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { filtros.cat = b.dataset.cat; repintar(); } };
   const buscar = debounce(() => { repintar(); const i = $('#d-texto'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300);
   $('#d-texto').addEventListener('input', (e) => { filtros.texto = e.target.value; buscar(); });
   $('#d-ciudad')?.addEventListener('change', (e) => { filtros.ciudad = e.target.value; repintar(); });
   $('#d-exportar')?.addEventListener('click', () => {
-    const nombre = `directorio-${normaliza(oficinaActiva()?.nombre || 'oficina').replace(/[^a-z0-9]+/g, '-')}.csv`;
+    const nombre = `directorio-${normaliza(A.nombre || 'oficina').replace(/[^a-z0-9]+/g, '-')}.csv`;
     compartirArchivo(nombre, aCSV(fichas, CAT_DIR_UNO), 'text/csv');
   });
 }
 
 // =================== FICHA ===================
-export function detalle(id, _p, main = $('#vista')) {
-  const f = (state.directorio[state.vista] || []).find((x) => x.id === id) || Object.values(state.directorio).flat().find((x) => x.id === id);
-  if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'Ficha no encontrada.' : 'Cargando…'} <a href="#/directorio">Volver</a></div>`); return; }
-  const ed = editaOfS(f.oficinaId, 'directorio');
+export function detalle(id, params = {}, main = $('#vista')) {
+  const A = ambito(params); if (A.cargando) return parar(A, main);
+  const q = A.q;
+  const f = A.gid ? A.fichas.find((x) => x.id === id) : (state.directorio[state.vista] || []).find((x) => x.id === id) || Object.values(state.directorio).flat().find((x) => x.id === id);
+  if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'Ficha no encontrada.' : 'Cargando…'} <a href="#/directorio${q}">Volver</a></div>`); return; }
+  const ed = A.gid ? A.puede : editaOfS(f.oficinaId, 'directorio');
   const dato = (k, v) => (v ? h`<div class="dato"><span>${k}</span><div>${v}</div></div>` : '');
   const usos = state.eventos.filter((e) => e.venue?.dirId === f.id || e.hotel?.dirId === f.id || (e.venue?.nombre && e.venue.nombre === f.nombre) || (e.hotel?.nombre && e.hotel.nombre === f.nombre));
   setHTML(main, h`<div class="pagina ficha" style="--gc:${COLORES[f.categoria] || COLORES.otro}">
-    <a href="#/directorio" class="volver">${ico('atras')} Directorio</a>
+    <a href="#/directorio${q}" class="volver">${ico('atras')} ${A.gid ? A.titulo : 'Directorio'}</a>
     <header class="ficha-cab"><div>
       <div class="t-top"><span class="badge">${CAT_DIR_UNO[f.categoria] || 'Sin categoría'}</span>${f.valoracion ? h`<span class="estrellas">${estrellas(f.valoracion)}</span>` : ''}${(f.etiquetas || []).map((e) => h`<span class="badge">${e}</span>`)}</div>
       <h1>${f.nombre}</h1><p class="sub">${[f.direccion, f.ciudad].filter(Boolean).join(', ')}</p></div></header>
     <div class="acciones">
-      ${ed ? h`<a class="btn primary" href="#/directorio/${f.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
+      ${ed ? h`<a class="btn primary" href="#/directorio/${f.id}/editar${q}">${ico('editar')}<span>Editar</span></a>` : ''}
       <a class="btn" target="_blank" rel="noopener" href="${safeUrl(gmapsLugar({ nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), lat: f.lat, lng: f.lng, url: f.url }))}">${ico('mapa')}<span>Google Maps</span></a>
-      ${ed && ['sala', 'festival', 'ensayo', 'hotel'].includes(f.categoria) ? h`<a class="btn" href="#/evento/nuevo?dir=${f.id}">${ico('eventos')}<span>Usar en hoja de ruta</span></a>` : ''}
+      ${!A.gid && ed && ['sala', 'festival', 'ensayo', 'hotel'].includes(f.categoria) ? h`<a class="btn" href="#/evento/nuevo?dir=${f.id}">${ico('eventos')}<span>Usar en hoja de ruta</span></a>` : ''}
       ${f.lat ? h`<a class="btn" href="#/lugares">${ico('lugares')}<span>Cerca</span></a>` : ''}
       ${ed ? h`<button class="btn danger" type="button" id="b-borrar">${ico('borrar')}<span>Borrar</span></button>` : ''}
     </div>
@@ -119,19 +139,21 @@ export function detalle(id, _p, main = $('#vista')) {
   });
   $('#b-borrar')?.addEventListener('click', async () => {
     if (!await confirmar('Borrar del directorio', `¿Borrar «${f.nombre}»? Las hojas de ruta que lo usan no cambian.`, 'Borrar', 'danger')) return;
-    try { await borrarFichaDir(f); toast('Borrado del directorio'); ir('/directorio'); } catch (er) { toast(er.message, 'error'); }
+    try { await borrarFichaDir(f); toast('Borrado del directorio'); ir('/directorio' + q); } catch (er) { toast(er.message, 'error'); }
   });
 }
 
 // =================== EDICIÓN ===================
 export function editar(id, params = {}, main = $('#vista')) {
-  if (!oficinaActiva()) return sinOficina(main);
-  const f = id ? (state.directorio[state.vista] || []).find((x) => x.id === id) : { categoria: params.cat || filtros.cat || 'sala', nombre: params.nombre || '', direccion: params.direccion || '', ciudad: params.ciudad || '', url: params.url || '', lat: params.lat ? Number(params.lat) : null, lng: params.lng ? Number(params.lng) : null, telefono: params.tel || '', web: params.web || '' };
+  const A = ambito(params); if (parar(A, main)) return;
+  const q = A.q;
+  const f = id ? A.fichas.find((x) => x.id === id) : { categoria: params.cat || filtros.cat || 'sala', nombre: params.nombre || '', direccion: params.direccion || '', ciudad: params.ciudad || '', url: params.url || '', lat: params.lat ? Number(params.lat) : null, lng: params.lng ? Number(params.lng) : null, telefono: params.tel || '', web: params.web || '' };
   if (!f) { setHTML(main, h`<div class="vacio">${state.listo ? 'No encontrado' : 'Cargando…'}</div>`); return; }
-  if (!editaApart('directorio')) { ir('/directorio'); return; }
+  if (!A.puede) { ir('/directorio' + q); return; }
+  const volver = (id ? '/directorio/' + id : '/directorio') + q;
   setHTML(main, h`<div class="pagina">
-    <a href="#${id ? '/directorio/' + id : '/directorio'}" class="volver">${ico('atras')} Cancelar</a>
-    <h1 class="titulo">${id ? 'Editar ficha' : 'Nueva ficha del directorio'}</h1>
+    <a href="#${volver}" class="volver">${ico('atras')} Cancelar</a>
+    <h1 class="titulo">${id ? 'Editar ficha' : A.gid ? 'Nueva ficha en el directorio de ' + A.nombre : 'Nueva ficha del directorio'}</h1>
     <form id="f-dir" class="form" novalidate>
       <fieldset><legend>Datos</legend><div class="campos">
         ${campo('Tipo', 'categoria', f.categoria || 'otro', { type: 'select', opts: CAT_DIR_UNO })}
@@ -156,7 +178,7 @@ export function editar(id, params = {}, main = $('#vista')) {
         ${campo('Técnica, carga y acceso / info para la banda', 'tecnica', f.tecnica, { type: 'textarea', full: true, rows: 3, ph: 'Equipo de la sala, muelle, horarios de carga, camerinos…' })}
         ${campo('Notas generales', 'notas', f.notas, { type: 'textarea', full: true, rows: 3 })}
       </div><p class="muted mini">Las notas con fecha y autor se añaden desde la ficha, en la «Bitácora de notas».</p></fieldset>
-      <div class="barra-guardar"><a class="btn ghost" href="#${id ? '/directorio/' + id : '/directorio'}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar</span></button></div>
+      <div class="barra-guardar"><a class="btn ghost" href="#${volver}">Cancelar</a><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar</span></button></div>
     </form></div>`);
   const form = $('#f-dir');
   $('#b-loc').onclick = async () => {
@@ -184,18 +206,20 @@ export function editar(id, params = {}, main = $('#vista')) {
       notasLog: f.notasLog || [], lista: f.lista || '', origen: f.origen || ''
     };
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
-    try { const nid = await guardarFichaDir(state.vista, id, datos); toast('Guardado en el directorio'); ir('/directorio/' + nid); }
+    try { const nid = await guardarFichaDir(A.oid, id, datos, A.gid); toast('Guardado en el directorio'); ir('/directorio/' + nid + q); }
     catch (er) { toast('No se pudo guardar: ' + er.message, 'error'); btn.disabled = false; }
   };
 }
 
 // =================== IMPORTAR DE GOOGLE MAPS ===================
-let propuestas = [];
-export function importar(_, __, main) {
-  if (!oficinaActiva()) return sinOficina(main);
-  if (!puede()) { ir('/directorio'); return; }
+let propuestas = [], propuestasDe = '';
+export function importar(params, __, main) {
+  const A = ambito(params); if (parar(A, main)) return;
+  const q = A.q;
+  if (!A.puede) { ir('/directorio' + q); return; }
+  if (propuestasDe !== A.oid + '/' + A.gid) { propuestas = []; propuestasDe = A.oid + '/' + A.gid; }
   setHTML(main, h`<div class="pagina">
-    <a href="#/directorio" class="volver">${ico('atras')} Directorio</a>
+    <a href="#/directorio${q}" class="volver">${ico('atras')} ${A.titulo}</a>
     <h1 class="titulo">Importar de Google Maps</h1>
     <div class="rejilla dos">
       <section class="caja"><h2>1 · Saca tus listas de Google Maps</h2>
@@ -217,7 +241,7 @@ export function importar(_, __, main) {
     <section class="caja" id="i-previa" hidden></section>
   </div>`);
 
-  const existentes = () => state.directorio[state.vista] || [];
+  const existentes = () => directorioDe(A.oid, A.gid);
   const añadir = (nuevas) => {
     nuevas.forEach((p) => { p.duplicado = esDuplicado(p, existentes()) || esDuplicado(p, propuestas); p.marcado = !p.duplicado; });
     propuestas = [...propuestas, ...nuevas];
@@ -254,7 +278,7 @@ export function importar(_, __, main) {
           <td><input data-k="ciudad" value="${p.ciudad}"></td>
           <td><input data-k="notas" value="${p.notas}"></td></tr>`)}</tbody></table></div>
       ${sinTipo ? h`<p class="muted mini">${sinTipo} sitio(s) sin tipo detectado se guardarán con el tipo elegido arriba.</p>` : ''}
-      <div class="barra-guardar"><button class="btn primary" type="button" id="i-importar" ${marcadas.length ? '' : 'disabled'}>${ico('guardar')}<span>Importar ${marcadas.length} al directorio de ${oficinaActiva()?.nombre || ''}</span></button></div>`);
+      <div class="barra-guardar"><button class="btn primary" type="button" id="i-importar" ${marcadas.length ? '' : 'disabled'}>${ico('guardar')}<span>Importar ${marcadas.length} al directorio de ${A.nombre || ''}</span></button></div>`);
     box.oninput = box.onchange = (e) => {
       const tr = e.target.closest('tr[data-i]'); const k = e.target.dataset.k; if (!tr || !k) return;
       const p = propuestas[+tr.dataset.i];
@@ -272,9 +296,9 @@ export function importar(_, __, main) {
       }));
       const btn = $('#i-importar'); btn.disabled = true;
       try {
-        const n = await importarDirectorio(state.vista, lote, (k) => { btn.lastChild.textContent = ` Importando ${k}/${lote.length}…`; });
+        const n = await importarDirectorio(A.oid, lote, (k) => { btn.lastChild.textContent = ` Importando ${k}/${lote.length}…`; }, A.gid);
         toast(`${n} sitio(s) importados al directorio`);
-        propuestas = []; ir('/directorio');
+        propuestas = []; ir('/directorio' + q);
       } catch (er) { toast('No se pudo importar: ' + er.message, 'error'); btn.disabled = false; }
     };
   }
