@@ -10,7 +10,7 @@ import { editorMarca, activarEditor } from '../marca.js';
 import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
 import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
 import { bloqueMigrar, montarMigrar } from '../migrar.js';
-import { bloquePresskit, montarPresskit } from '../presskit.js';
+import { bloquePresskit, montarPresskit, bloquePresskitsBandas, montarPresskitsBandas } from '../presskit.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
@@ -69,9 +69,9 @@ export function vista(_, __, main) {
               ${s.id !== state.email ? h`<button class="btn sm" type="button" data-invitar-staff="${s.id}">${s.invitadoEn ? 'Reenviar invitación' : 'Enviar invitación'}</button>` : ''}
               ${s.id !== state.email ? h`<button class="btn sm danger" type="button" data-quitar="${s.id}">Quitar</button>` : ''}</div>`
               : h` <span class="rol">${nombreRolOf(s.rol)}</span>`}
-            ${s.rol !== 'responsable' ? h`<details class="perm-det" data-staff="${s.id}" ${abiertosPerm.has(s.id) ? 'open' : ''}><summary>Qué ve y qué edita · <span class="muted">${textoPermisos(permisosOfDe(s))}</span></summary>
-              ${!resp ? h`<p class="muted mini">Solo el responsable de la oficina puede cambiarlo.</p>` : ''}${tablaPermisos(APARTADOS_OF, permisosOfDe(s), { email: s.id, deshabilitado: !resp, ambito: 'of' })}</details>` : ''}</li>`)}
+            ${s.rol !== 'responsable' ? h`<p class="mini muted">${textoPermisos(permisosOfDe(s))}</p>` : ''}</li>`)}
         </ul>
+        ${resp ? h`<p class="mini"><a href="#/personas">Qué ve y qué edita cada persona: Más → Personas y permisos</a></p>` : ''}
         ${resp ? h`<form id="f-staff" class="form" novalidate><h3>Añadir compañero</h3><div class="campos">
           <label class="campo"><span>Correo de Google</span><input name="email" type="email" inputmode="email" autocomplete="off"></label>
           <label class="campo"><span>Nombre</span><input name="nombre" autocomplete="off"></label>
@@ -93,6 +93,7 @@ export function vista(_, __, main) {
       </section>
     </div>
     ${bloquePresskit({ oid: of.id, gid: '' })}
+    ${bloquePresskitsBandas(of.id)}
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética', colores: true })}
@@ -150,6 +151,7 @@ export function vista(_, __, main) {
   montarPerfiles();
   montarMigrar();
   montarPresskit($('#presskit-oficina'));
+  montarPresskitsBandas($('#presskits-bandas'));
   $('#staff')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
     const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;
@@ -158,13 +160,6 @@ export function vista(_, __, main) {
     catch (er) { toast(er.message, 'error'); } finally { b.disabled = false; }
   });
   $('#staff')?.addEventListener('change', async (e) => {
-    const c = e.target.closest('[data-perm]');
-    if (c) {
-      const det = c.closest('[data-staff]'); abiertosPerm.add(det.dataset.staff); ajustarPermisos(det, c);
-      try { const pm = leerPermisos(det); await guardarPermisosStaff(of.id, det.dataset.staff, pm); det.querySelector('summary .muted').textContent = textoPermisos(pm); toast('Permisos guardados'); }
-      catch (er) { toast(er.message, 'error'); vista(_, __, main); }
-      return;
-    }
     const s = e.target.closest('[data-rol]'); if (!s) return;
     if (s.dataset.rol === state.email && s.value !== 'responsable' && !state.esSuper &&
       !await confirmar('Cambiar tu propio rol', 'Si dejas de ser responsable ya no podrás gestionar el equipo. ¿Seguro?', 'Cambiar', 'danger')) { vista(_, __, main); return; }
