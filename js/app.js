@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, ir } from './util.js';
 import { ico } from './iconos.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { aplicarTema } from './tema.js';
-import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, respOf, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
 import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
@@ -24,6 +24,7 @@ import { bandasMerch } from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
 import * as Pregunta from './views/pregunta.js';
+import * as Personas from './views/personas.js';
 import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
@@ -56,6 +57,8 @@ const bandaQ = () => rutaActual().params.banda || '';
 const veDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || veDirBanda(g) : esStaff() && veApart('directorio'); };
 const editaDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || editaDirBanda(g) : editaApart('directorio'); };
 const cargandoPermisosBanda = () => !state.esSuper && state.bandasLector.some((k) => { const [o, g] = k.split('/'); return !state.staffDe.includes(o) && !(g in state.rolBanda); });
+// Personas y permisos: solo el responsable de la oficina activa (o el administrador)
+const esResp = () => !enVistaLector() && !!oficinaActiva() && respOf(state.vista);
 const veRecursos = () => (esStaff() || state.bandasLector.length > 0) && veApartado('recursos');
 const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
@@ -98,6 +101,7 @@ const RUTAS = [
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
+  { re: /^\/personas$/, v: Personas.vista, nav: 'mas', permiso: () => esResp() },
   { re: /^\/ajustes$/, v: Ajustes.vista, nav: 'mas' },
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
@@ -247,6 +251,7 @@ function montarShell() {
 function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
+    esResp() && ['grupos', '/personas', 'Personas y permisos', 'Todo el equipo y los integrantes de cada banda: quién ve y quién edita cada apartado'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     ['pregunta', '/pregunta', 'Pregunta', 'Chat: pregunta en lenguaje normal por horarios, hotel, viajes o contactos'],
     veApartado('riders') && ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
