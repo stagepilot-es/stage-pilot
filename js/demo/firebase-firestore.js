@@ -54,7 +54,7 @@ function puede(op, path, data) {
   const permM = (o, g) => miembro(o, g)?.permisos || {};
   const edRolM = (o, g) => miembro(o, g)?.rol === 'editor';
   const verM = (o, g, k) => enBanda(o, g) && (permM(o, g)[k + 'Ver'] ?? (k !== 'dni' || edRolM(o, g))) === true;
-  const puedeM = (o, g, k) => verM(o, g, k) && (permM(o, g)[k] ?? edRolM(o, g)) === true;
+  const puedeM = (o, g, k) => verM(o, g, k) && (permM(o, g)[k] ?? (k === 'directorio' || edRolM(o, g))) === true;
   const permiso = (o, g, k) => editaOfS(o, k) || puedeM(o, g, k);
   const verSec = (o, g, k) => veOfS(o, k) || verM(o, g, k);
   const editaBanda = (o, g) => permiso(o, g, 'banda');
@@ -62,7 +62,7 @@ function puede(op, path, data) {
   const veMerch = (o, g) => verSec(o, g, 'merch') || gestionaMerch(o, g);
   const veEconomia = (o, g) => veOfS(o, 'finanzas') || (enBanda(o, g) && (permM(o, g).economia ?? true) === true);
   const CLAVES_OF = ['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer', 'merch', 'merchVer', 'dni', 'dniVer', 'viajes', 'viajesVer', 'directorio', 'directorioVer', 'finanzas', 'finanzasVer'];
-  const CLAVES_BA = ['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer', 'merch', 'merchVer', 'dni', 'dniVer', 'economia'];
+  const CLAVES_BA = ['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer', 'merch', 'merchVer', 'dni', 'dniVer', 'directorio', 'directorioVer', 'economia'];
   const permOk = (pm, claves) => !pm || (typeof pm === 'object' && Object.keys(pm).every((k) => claves.includes(k) && typeof pm[k] === 'boolean'));
   const lee = op === 'read', okRolOf = (r) => ['responsable', 'editor', 'consulta'].includes(r);
   if (p[0] === 'staffIdx') {
@@ -169,6 +169,7 @@ function puede(op, path, data) {
         && Object.keys(data).every((k) => ['email', 'nombre', 'rol', 'permisos', 'miembroId', 'invitadoEn', 'invitadoPor', 'updatedAt', 'updatedBy'].includes(k))) return true;
       return p[5] === e && !!inv && data?.token === inv.token && (!inv.caduca || inv.caduca.seconds * 1000 > Date.now());
     }
+    if (p[4] === 'directorio') return lee ? verSec(o, g, 'directorio') : op === 'delete' ? permiso(o, g, 'directorio') : permiso(o, g, 'directorio') && data?.updatedBy === e && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
     if (p[4] === 'vehiculos' || p[4] === 'material') return lee ? verSec(o, g, 'recursos') : op === 'delete' ? permiso(o, g, 'recursos') : permiso(o, g, 'recursos') && typeof data.nombre === 'string' && data.nombre.length > 0 && data.nombre.length <= 200;
     if (p[4] === 'ventasMerch') return lee ? veMerch(o, g) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && Array.isArray(data.lineas) && data.lineas.length <= 400 && data.eventoId === p[5];
     if (p[4] === 'pedidosMerch') return lee ? (veOfS(o, 'merch') || gestionaMerch(o, g)) : op === 'delete' ? gestionaMerch(o, g) : gestionaMerch(o, g) && data.updatedBy === e && typeof data.proveedor === 'string' && data.proveedor.length <= 200 && ['pedido', 'recibido', 'cancelado'].includes(data.estado) && Array.isArray(data.lineas) && data.lineas.length <= 200;
