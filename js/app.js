@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, ir } from './util.js';
 import { ico } from './iconos.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { aplicarTema } from './tema.js';
-import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
 import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
@@ -51,6 +51,11 @@ leerInvitacionDeURL();
 
 // ---------- Rutas ----------
 // Vehículos y material: la oficina y quien está en alguna banda (ve lo exclusivo de su banda)
+// Directorio de sitios: el de la oficina o el de una banda (?banda=<id>); mientras carga la banda se deja pasar y la vista lo comprueba
+const bandaQ = () => rutaActual().params.banda || '';
+const veDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || veDirBanda(g) : esStaff() && veApart('directorio'); };
+const editaDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || editaDirBanda(g) : editaApart('directorio'); };
+const cargandoPermisosBanda = () => !state.esSuper && state.bandasLector.some((k) => { const [o, g] = k.split('/'); return !state.staffDe.includes(o) && !(g in state.rolBanda); });
 const veRecursos = () => (esStaff() || state.bandasLector.length > 0) && veApartado('recursos');
 const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
@@ -71,11 +76,11 @@ const RUTAS = [
   { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m, main) => Riders.editar(p, [m[0], m[1], 'nuevo'], main), nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)\/editar$/, v: Riders.editar, nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)$/, v: Riders.detalle, nav: 'mas' },
-  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: () => esStaff() && veApart('directorio') },
-  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: () => editaApart('directorio') },
-  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: () => editaApart('directorio') },
-  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: () => editaApart('directorio') },
-  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: () => esStaff() && veApart('directorio') },
+  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: () => veDir() },
+  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1], p), nav: 'directorio', permiso: () => veDir() },
   { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: () => esStaff() && veFinanzas() },
   { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/presskit\/([A-Za-z0-9_-]{24,64})$/, v: (p, m, main) => Presskit.editar(m[1], main), nav: 'mas' },
@@ -124,7 +129,11 @@ export async function pintar() {
   try {
     const { path, params } = rutaActual();
     const r = RUTAS.find((x) => x.re.test(path));
-    if (!r || (r.permiso && !r.permiso())) { ir('/eventos'); return; }
+    if (!r || (r.permiso && !r.permiso())) {
+      // Aún no han llegado los permisos de alguna banda: se espera en vez de mandar a Hojas
+      if (r && cargandoPermisosBanda()) { setHTML($('#vista'), h`<div class="vacio">Cargando…</div>`); return; }
+      ir('/eventos'); return;
+    }
     ajustarNav();
     $$('.nav a').forEach((a) => a.classList.toggle('activo', a.dataset.nav === r.nav || (r.nav === 'lugares' && a.dataset.nav === 'mas' && puedePre())));
     await r.v(params, path.match(r.re), $('#vista'));
