@@ -95,7 +95,7 @@ async def main():
         await pg.click('#riders-banda a[href="#/rider/g_acoples/nuevo"]'); await pg.wait_for_selector('#f-rider')
         await pg.fill('#r-nombre', 'Rider nuevo de prueba'); await pg.click('#f-rider [type=submit]'); await pg.wait_for_selector('.rider-cuerpo')
         db = await pg.evaluate(DB); ok(any(v.get('nombre') == 'Rider nuevo de prueba' for k, v in db.items() if '/riders/' in k), 'Crear un rider nuevo desde cero')
-        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.tabla-permisos', state='attached')
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
 
         # ---------- Permisos por persona ----------
         await pg.wait_for_selector('.tabla-permisos', state='attached')
