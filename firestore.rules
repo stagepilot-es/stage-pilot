@@ -60,7 +60,7 @@ service cloud.firestore {
     function permM(oid, gid)  { return miembro(oid, gid).get('permisos', {}); }
     function edRolM(oid, gid) { return miembro(oid, gid).get('rol', 'lector') == 'editor'; }
     function verM(oid, gid, s) { return enBanda(oid, gid) && permM(oid, gid).get(s + 'Ver', s != 'dni' || edRolM(oid, gid)) == true; }
-    function puedeM(oid, gid, p) { return verM(oid, gid, p) && permM(oid, gid).get(p, edRolM(oid, gid)) == true; }
+    function puedeM(oid, gid, p) { return verM(oid, gid, p) && permM(oid, gid).get(p, p == 'directorio' || edRolM(oid, gid)) == true; }
     function permisoBanda(oid, gid, p) { return editaOfS(oid, p) || puedeM(oid, gid, p); }
     function verSec(oid, gid, s)  { return veOfS(oid, s) || verM(oid, gid, s); }
     function editaBanda(oid, gid)  { return permisoBanda(oid, gid, 'banda'); }
@@ -70,7 +70,7 @@ service cloud.firestore {
     function permisosValidos() {
       return !('permisos' in nuevo()) || (nuevo().permisos is map
         && nuevo().permisos.keys().hasOnly(['hojas', 'hojasVer', 'riders', 'ridersVer', 'banda', 'recursos', 'recursosVer', 'presskit', 'presskitVer',
-          'merch', 'merchVer', 'dni', 'dniVer', 'economia'])
+          'merch', 'merchVer', 'dni', 'dniVer', 'directorio', 'directorioVer', 'economia'])
         && nuevo().permisos.values().hasOnly([true, false]));
     }
 
@@ -363,6 +363,14 @@ service cloud.firestore {
             && nuevo().estado in ['pedido', 'recibido', 'cancelado']
             && nuevo().lineas is list && nuevo().lineas.size() <= 200;
           allow delete: if gestionaMerch(oid, gid);
+        }
+
+        // Directorio de sitios de la banda: por defecto sus integrantes lo ven y lo editan (y la oficina con permiso de directorio)
+        match /directorio/{id} {
+          allow read: if verSec(oid, gid, 'directorio');
+          allow create, update: if permisoBanda(oid, gid, 'directorio') && firmado()
+            && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200;
+          allow delete: if permisoBanda(oid, gid, 'directorio');
         }
 
         // Vehículos y material de uso exclusivo de la banda: los ven sus miembros y la oficina
