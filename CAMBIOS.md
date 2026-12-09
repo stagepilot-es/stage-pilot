@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.46.0 — 09/12/2026 — Solo se ve el rol, no los permisos
+- En la ficha de la banda («Tu rol»), en la lista de integrantes y en el equipo de Mi oficina ya **solo sale el rol** de cada persona; desaparece la línea «edita: … · no ve: …».
+- Qué ve y qué edita cada uno sigue estando, solo para el responsable, en *Más → Personas y permisos*.
+- Prueba nueva: `tests/e2e/v76_test.py`.
+
 ## v3.45.0 — 09/12/2026 — Contra rider de la sala o del festival en la hoja de ruta
 - **Contra rider en PDF** en cada hoja de ruta: *Editar → Técnica del recinto → Adjuntar PDF* (hasta 10 MB). Se puede cambiar o quitar.
 - En la hoja sale en *Técnica del recinto* con el botón **«Abrir contra rider»**. Lo ve todo el que ve la hoja (también los integrantes de la banda); solo lo cambia quien puede editar la hoja.

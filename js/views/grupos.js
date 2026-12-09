@@ -63,8 +63,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     <header class="ficha-cab ${imgSrc(g.portada) ? 'sobre-portada' : ''}">${avatarBanda(g, true)}
       <div><h1>${g.nombre}</h1></div></header>
     <div class="ficha-info"><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
-      ${!deOficina ? h`<p>Tu rol: <span class="rol rol-lector">Integrante de banda</span></p>
-        <p class="mini muted mis-permisos">${textoPermisos(permisosDe(state.permBanda[id]))}</p>` : ''}</div>
+      ${!deOficina ? h`<p>Tu rol: <span class="rol rol-lector">Integrante de banda</span></p>` : ''}</div>
     <div class="acciones">
       ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       ${creaHojas ? h`<a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
@@ -170,9 +169,8 @@ export async function detalle(id, _p, main = $('#vista')) {
       const ms = await miembrosBanda(g);
       const resp = respOf(g.oficinaId);
       setHTML(box, ms.length ? h`<p class="muted mini">${resp ? h`Qué ve y qué edita cada persona se cambia en <a href="#/personas">Más → Personas y permisos</a>.` : 'Solo el responsable de la oficina decide qué ve y qué edita cada persona.'}</p>
-        <ul class="contactos miembros-perm">${ms.map((m) => { const pm = permisosDe(m); return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
+        <ul class="contactos miembros-perm">${ms.map((m) => { return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
         ${selectVinculo(g, m)}
-        <p class="mini muted">${textoPermisos(pm)}</p>
         <div class="fila-btn"><button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div></li>`; })}</ul>`
         : h`<p class="muted">Nadie se ha unido todavía.</p>`);
     } catch (e) { setHTML(box, h`<p class="muted">No se pudieron cargar: ${e.message}</p>`); }

@@ -118,7 +118,7 @@ async def main():
         await persona(pg, 'luis@banda.demo')
         await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.ficha-cab')
         ok(await pg.locator('a[href="#/evento/nuevo?grupo=g_acoples"]').count() == 1 and await pg.locator('a[href="#/grupo/g_acoples/editar"]').count() == 0, 'Luis puede crear hojas pero no editar la ficha')
-        ok('hojas de ruta' in (await pg.inner_text('.mis-permisos')).lower(), 'Luis ve sus permisos')
+        ok(await pg.locator('.mis-permisos').count() == 0, 'Luis solo ve su rol, no la lista de permisos')
         await pg.goto(APP + '#/rider/g_acoples/r1'); await pg.wait_for_selector('.rider-cuerpo')
         ok(await pg.locator('a[href="#/rider/g_acoples/r1/editar"]').count() == 0, 'Luis ve el rider pero no lo edita')
         await pg.goto(APP + '#/evento/e1'); await pg.wait_for_selector('.ficha-cab')

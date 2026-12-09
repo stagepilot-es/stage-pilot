@@ -36,7 +36,7 @@ async def main():
         await entrar(pg, 'luis@banda.demo')
         await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('.ficha-info'); await pg.wait_for_timeout(500)
         ok(await pg.locator('#presskit-banda').count() == 0, 'Integrante: de serie no ve el presskit')
-        ok('presskit' in (await pg.inner_text('.mis-permisos')).lower(), 'Sus permisos dicen que no ve el presskit')
+        ok(await pg.locator('.mis-permisos').count() == 0, 'No se muestra qué ve o no ve, solo su rol')
         # --- Se le da permiso de ver
         await entrar(pg, 'resp@mt.demo')
         await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro="luis@banda.demo"]')

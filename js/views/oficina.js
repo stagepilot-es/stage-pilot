@@ -68,8 +68,7 @@ export function vista(_, __, main) {
             ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${(s.rol === 'consulta' ? 'editor' : s.rol) === k ? 'selected' : ''}>${t}</option>`)}</select>
               ${s.id !== state.email ? h`<button class="btn sm" type="button" data-invitar-staff="${s.id}">${s.invitadoEn ? 'Reenviar invitación' : 'Enviar invitación'}</button>` : ''}
               ${s.id !== state.email ? h`<button class="btn sm danger" type="button" data-quitar="${s.id}">Quitar</button>` : ''}</div>`
-              : h` <span class="rol">${nombreRolOf(s.rol)}</span>`}
-            ${s.rol !== 'responsable' ? h`<p class="mini muted">${textoPermisos(permisosOfDe(s))}</p>` : ''}</li>`)}
+              : h` <span class="rol">${nombreRolOf(s.rol)}</span>`}</li>`)}
         </ul>
         ${resp ? h`<p class="mini"><a href="#/personas">Qué ve y qué edita cada persona: Más → Personas y permisos</a></p>` : ''}
         ${resp ? h`<form id="f-staff" class="form" novalidate><h3>Añadir compañero</h3><div class="campos">

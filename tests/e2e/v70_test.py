@@ -26,7 +26,7 @@ async def main():
         ok(await pg.locator('.ficha-cab h1').count() == 1 and await pg.locator('.ficha-cab .sub, .ficha-cab .mis-permisos').count() == 0, 'En la cabecera solo queda el nombre')
         cab = await pg.locator('.ficha-cab').bounding_box(); info = await pg.locator('.ficha-info').bounding_box()
         ok(info['y'] >= cab['y'] + cab['height'] - 6 and info['width'] > cab['width'] * 0.8, 'Estilo, rol y permisos van debajo de la foto, a todo lo ancho')
-        ok('directorio' in (await pg.inner_text('.mis-permisos')).lower(), 'Sus permisos dicen que edita el directorio de sitios')
+        ok(await pg.locator('.mis-permisos').count() == 0, 'No se muestra qué edita, solo su rol')
         ok(await pg.locator('#dir-banda').count() == 1, 'La ficha de la banda tiene «Directorio de sitios»')
         await pg.locator('#dir-banda').scroll_into_view_if_needed()
         await pg.screenshot(path='v70_01_ficha.png', clip={'x': 0, 'y': 0, 'width': 390, 'height': 844})
