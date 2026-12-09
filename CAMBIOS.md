@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.42.0 — 09/12/2026 — Personas y permisos, todo en un sitio
+- **Más → Personas y permisos** (solo lo ven el responsable de la oficina y el administrador): salen **todas las personas de la oficina**, el equipo y los integrantes de **cada banda**, con su «Qué ve y qué edita». Se marca persona a persona y se guarda al momento.
+- Buscador por nombre o correo. Prueba nueva `v71`.
+
 ## v3.41.0 — 09/12/2026 — Datos de la banda bajo la foto y directorio de sitios de cada banda
 - **Ficha de la banda**: el nombre se queda junto a la foto; el estilo, la oficina, «Tu rol» y lo que puede editar cada uno pasan **debajo de la foto**, a todo lo ancho (ya no se aprietan en una columna estrecha).
 - **Directorio de sitios de la banda**: cada banda tiene el suyo (salas, hoteles, restaurantes, locales de ensayo…), con las mismas fichas, notas, filtros e importación de Google Maps que el de la oficina. Se abre desde la ficha de la banda.
