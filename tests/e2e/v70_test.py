@@ -44,14 +44,14 @@ async def main():
         await pg.goto(APP + '#/directorio?banda=g_acoples'); await pg.wait_for_timeout(500)
         ok('Sala Prueba Banda' in await pg.inner_text('.pagina') and await pg.locator('a.btn.primary[href*="nuevo"]').count() == 1, 'Lista del directorio de la banda con «Nuevo»')
         await pg.goto(APP + '#/directorio'); await pg.wait_for_timeout(400)
-        ok('#/directorio' not in pg.url or 'banda=' in pg.url, 'El directorio de la oficina sigue cerrado para la banda')
+        ok('Directorio de Los Acoples' in await pg.inner_text('.pagina') and await pg.locator('.pestanas a[href*="oficina="]').count() == 0, 'En «Directorio» ve el de su banda, no el de la oficina (v3.43)')
         # --- La oficina (responsable) lo ve en la ficha de la banda
         await entrar(pg, 'resp@mt.demo')
         await pg.goto(APP + '#/directorio?banda=g_acoples'); await pg.wait_for_timeout(500)
         ok('Sala Prueba Banda' in await pg.inner_text('.pagina'), 'La oficina ve el directorio de la banda')
         # --- El responsable le quita «Edita» a Luis y las reglas lo frenan
-        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('#miembros [data-miembro]')
-        luis = pg.locator('#miembros [data-miembro="luis@banda.demo"]')
+        await pg.goto(APP + '#/personas'); await pg.wait_for_selector('[data-banda="g_acoples"] [data-miembro]')
+        luis = pg.locator('[data-banda="g_acoples"] [data-miembro="luis@banda.demo"]')
         await luis.locator('summary').click(); await luis.locator('[data-perm="directorio"]').uncheck(); await pg.wait_for_timeout(400)
         db = await pg.evaluate(DB)
         ok(db[f'{GA}/lectores/luis@banda.demo']['permisos']['directorio'] is False, 'Se guarda el permiso quitado')
