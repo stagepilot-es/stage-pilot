@@ -244,6 +244,8 @@ html.titulos-sobrios .cab-txt strong { font-family: var(--letra); font-weight: 7
 .ficha-cab.sobre-portada { margin-top: -38px; padding-left: 14px; position: relative; }
 .ficha-cab.sobre-portada .avatar { box-shadow: 0 0 0 4px var(--bg); }
 .ficha-cab.sobre-portada > div:last-child { padding-top: 42px; }
+.ficha-cab + .ficha-info { margin: -4px 0 16px; }
+.ficha-info > p { margin: 0 0 4px; }
 .banda-firma { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--txt-2); font-weight: 600; margin: 2px 0 10px; }
 .banda-firma img { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px; border: 1px solid var(--borde); }
 .banda-marca .acciones .btn.primary, .ficha .btn.primary { background: var(--cinta); border-color: var(--cinta-borde); color: var(--tinta); }
