@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.52.1 — 14/12/2026 — Los viajes, lo primero de la hoja
+- En la hoja de ruta de la app, el apartado «Viajes» sale el primero. El PDF no cambia (sigue el orden elegido para la hoja).
+
 ## v3.52.0 — 14/12/2026 — Mesas y casillas propias en Técnica del recinto
 - En la hoja de ruta (Editar → Técnica del recinto) hay ahora **Mesa de sonido** y **Mesa de luces**.
 - **Más casillas**: «+ Añadir casilla» crea una casilla con el nombre que quieras (monitores, backline, pantallas…). Se pueden ordenar y quitar.

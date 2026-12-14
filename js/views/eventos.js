@@ -147,6 +147,14 @@ export async function detalle(id, _p, main = $('#vista')) {
       <button type="button" role="tab" data-tab="hoja" id="t-hoja">📄 Hoja de ruta</button></div>
       <section class="caja privado preproduccion" id="preproduccion" role="tabpanel" aria-labelledby="t-pre" hidden><div id="pre-form"></div><div id="pre-lista"><p class="muted">Cargando…</p></div></section>` : ''}
     <div class="rejilla" id="panel-hoja" role="tabpanel" aria-labelledby="t-hoja">
+      ${ev.viajes?.length ? h`<section class="caja ancha" id="viajes-hoja"><h2>Viajes</h2>
+        <div class="viajes">${ev.viajes.map((x) => h`<div class="viaje">
+          <div class="v-tipo">${ico('viajes')}<strong>${TIPOS_VIAJE[x.tipo] || x.tipo}</strong>${x.fecha ? h`<small>${fmtFecha(x.fecha, { day: 'numeric', month: 'short' })}</small>` : ''}</div>
+          <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
+          <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(', ')}</div>
+          ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
+          ${x.origen && x.destino ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino, [], modoViaje(x.tipo))}">${ico('mapa')} Ruta</a>` : ''}
+        </div>`)}</div></section>` : ''}
       ${ev.horario?.length ? h`<section class="caja c-horario"><h2>Horario</h2>
         <ol class="horario">${ev.horario.map((x) => h`<li class="${/show|concierto/i.test(x.actividad || '') ? 'destacado' : ''}"><time>${x.hora || '—'}</time><span>${x.actividad}${x.fin ? h` <small class="h-fin">→ ${x.fin}${duracionMin(x.hora, x.fin) ? ` (${duracionMin(x.hora, x.fin)} min)` : ''}</small>` : ''}</span></li>`)}</ol></section>` : ''}
 
@@ -185,14 +193,6 @@ export async function detalle(id, _p, main = $('#vista')) {
 
       ${p.nombre || p.telefono || p.email ? h`<section class="caja"><h2>Promotor / organización</h2>${dato('Nombre', p.nombre)}${dato('Teléfono', tel(p.telefono))}${dato('Email', mail(p.email))}</section>` : ''}
 
-      ${ev.viajes?.length ? h`<section class="caja ancha"><h2>Viajes</h2>
-        <div class="viajes">${ev.viajes.map((x) => h`<div class="viaje">
-          <div class="v-tipo">${ico('viajes')}<strong>${TIPOS_VIAJE[x.tipo] || x.tipo}</strong>${x.fecha ? h`<small>${fmtFecha(x.fecha, { day: 'numeric', month: 'short' })}</small>` : ''}</div>
-          <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
-          <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(', ')}</div>
-          ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
-          ${x.origen && x.destino ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino, [], modoViaje(x.tipo))}">${ico('mapa')} Ruta</a>` : ''}
-        </div>`)}</div></section>` : ''}
 
       ${ho.nombre ? h`<section class="caja"><h2>Hotel</h2>
         ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion ? h`<a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar(dirHotel)}">${ico('mapa')}${ho.direccion}</a>` : '')}${dato('Teléfono', tel(ho.telefono))}
