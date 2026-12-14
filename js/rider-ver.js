@@ -7,6 +7,7 @@ import { h, setHTML, $ } from './util.js';
 import { variables, cssColores, imgSrc, resolver } from './marca.js';
 import { cuerpoRider, riderImpreso, TIPOS_ADJUNTO } from './rider-cuerpo.js';
 import { marcaImpresion, lanzarImpresion, nombrePdf } from './impresion.js';
+import { sinPieNativo, paginar } from './paginar.js';
 
 const V = '10.14.1';
 const DEMO = !!window.__SP_DEMO;
@@ -90,10 +91,13 @@ function pintar(d) {
   $('#tec-imprimir').onclick = () => lanzarImpresion(nombrePdf('Rider', banda.nombre));
   plegables(main.querySelector('.tec-cuerpo'));
   // Planos: las imágenes se pintan dentro (en pantalla y en el PDF); «Ver a tamaño completo» o «Abrir PDF» los abre
+  // Si el técnico imprime con el menú del navegador (Safari, Firefox), las hojas ya van numeradas
+  const cargas = [];
   for (const a of (r.adjuntos || []).filter((x) => /^image\//.test(x.mime))) {
     const cajas = [main, $('#print')].map((raiz) => raiz.querySelector(`[data-adj-img="${a.id}"]`)).filter(Boolean); if (!cajas.length) continue;
-    leerAdjunto(a).then((u) => cajas.forEach((box) => setHTML(box, h`<img src="${u}" alt="${TIPOS_ADJUNTO[a.tipo] || a.nombre}" class="adj-img">`)), (e) => cajas.forEach((box) => setHTML(box, h`<p class="muted">${e.message}</p>`)));
+    cargas.push(leerAdjunto(a).then((u) => cajas.forEach((box) => setHTML(box, h`<img src="${u}" alt="${TIPOS_ADJUNTO[a.tipo] || a.nombre}" class="adj-img">`)), (e) => cajas.forEach((box) => setHTML(box, h`<p class="muted">${e.message}</p>`))));
   }
+  if (sinPieNativo()) Promise.all(cargas).then(() => paginar($('#print'))).catch(() => {});
   main.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-adj-abrir]'); if (!b) return;
     const a = (r.adjuntos || []).find((x) => x.id === b.dataset.adjAbrir); if (!a) return;

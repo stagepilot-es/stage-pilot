@@ -3,6 +3,7 @@
 // documento salga igual se descargue desde donde se descargue. Lleva los colores, la letra y la alineación de la oficina.
 import { h, raw, $ } from './util.js';
 import { resolver, imgSrc, SIMBOLO, estiloTexto } from './marca.js';
+import { sinPieNativo, paginar } from './paginar.js';
 
 // Apariencia de la oficina en papel. marca = la de la oficina (con impresion: sencillo | color | cebra)
 export function marcaImpresion({ marca = {}, nombre = '', contacto = '', logoOf = '', logoBanda = '' } = {}) {
@@ -30,7 +31,8 @@ export const pieImpreso = (mh) => h`<footer class="p-foot p2-pie"><span>${mh.nom
 // así lo repite el navegador en cada hoja. Un <style> dentro de #print: se va con el documento al imprimir otro.
 const cssTxt = (t) => String(t || '').replace(/[\\"]/g, '\\$&').replace(/[\n\r]+/g, ' ').replace(/</g, '\\3c ');
 export const textoPie = (banda, oficina) => ['', banda, oficina].filter((x, i) => !i || x).join(' · ');
-export const estiloPie = (banda, oficina) => raw(`<style>@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) "${cssTxt(textoPie(banda, oficina))}"; } }</style>`);
+const escAttr = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const estiloPie = (banda, oficina) => raw(`<style data-pie="${escAttr(textoPie(banda, oficina))}">@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) "${cssTxt(textoPie(banda, oficina))}"; } }</style>`);
 
 // Nombre del PDF: primero qué es (Rider, HDR, Tour book…), luego la banda, lo que haga falta (ciudad o bolo)
 // y al final la fecha de exportación. El navegador usa el título de la página como nombre del archivo.
@@ -69,6 +71,11 @@ export function lanzarImpresion(nombre = '') {
     window.addEventListener('afterprint', () => { if (document.title === nombre) document.title = antes; }, { once: true });
   }
   let lanzado = false;
-  const lanzar = () => { if (lanzado) return; lanzado = true; setTimeout(() => window.print(), 100); };
+  // Safari, Firefox, iPhone/iPad: la app reparte las hojas y pone el pie (js/paginar.js)
+  const lanzar = async () => {
+    if (lanzado) return; lanzado = true;
+    if (sinPieNativo()) await paginar($('#print')).catch((e) => console.warn('No se pudo numerar las páginas', e));
+    setTimeout(() => window.print(), 100);
+  };
   if (img && !img.complete) { img.onload = img.onerror = lanzar; setTimeout(lanzar, 2500); } else lanzar();
 }

@@ -241,7 +241,7 @@ service cloud.firestore {
       return nuevo().oficinaId is string && nuevo().grupoId is string && nuevo().riderId is string && nuevo().publico is bool
         && nuevo().rider is map && nuevo().get('oficina', {}) is map && nuevo().get('banda', {}) is map
         && nuevo().rider.get('plot', {}).get('items', []).size() <= 400 && nuevo().rider.get('canales', []).size() <= 128
-        && nuevo().rider.get('adjuntos', []).size() <= 8
+        && nuevo().rider.get('adjuntos', []).size() <= 9  // 8 planos + la portada (v3.50.2)
         && (!('logo' in nuevo().get('oficina', {})) || (nuevo().oficina.logo is string && nuevo().oficina.logo.size() <= 200000));
     }
     match /riders_publicos/{t} {
@@ -458,7 +458,7 @@ service cloud.firestore {
           allow create, update: if permisoBanda(oid, gid, 'riders') && firmado()
             && nuevo().nombre is string && nuevo().nombre.size() > 0 && nuevo().nombre.size() <= 200
             && (!('plot' in nuevo()) || (nuevo().plot is map && nuevo().plot.get('items', []).size() <= 400))
-            && (!('adjuntos' in nuevo()) || (nuevo().adjuntos is list && nuevo().adjuntos.size() <= 8))
+            && (!('adjuntos' in nuevo()) || (nuevo().adjuntos is list && nuevo().adjuntos.size() <= 9))  // 8 planos + la portada (v3.50.2)
             && (!('canales' in nuevo()) || (nuevo().canales is list && nuevo().canales.size() <= 128));
           allow delete: if permisoBanda(oid, gid, 'riders');
           // Plano de iluminación y otros adjuntos (imagen o PDF en trozos de base64)

@@ -77,6 +77,10 @@ await prueba('Promotor responde', P, () => updateDoc(doc(env.unauthenticatedCont
 await prueba('Admin marca simulación', P, () => updateDoc(doc(yo('stagepilot.produccion@gmail.com'), O), { simulacion: true, ...f('stagepilot.produccion@gmail.com') }));
 await prueba('Editor sin límites lee el enlace de invitación', P, () => getDoc(doc(yo('ed2@x.es'), G + '/privado/invitacion')));
 await prueba('Editor con límites borra la banda (incluido el enlace)', P, () => deleteDoc(doc(yo('ed@x.es'), G + '/privado/invitacion')));
+// v3.50.2: 8 planos + la portada (9 adjuntos) sí; 10 no
+const adjs = (n) => Array.from({ length: n }, (_, i) => ({ id: 'a' + i, tipo: i ? 'otro' : 'portada', partes: 1 }));
+await prueba('Responsable guarda rider con 8 planos y portada', P, () => setDoc(doc(yo('resp@x.es'), G + '/riders/rp'), { nombre: 'R', adjuntos: adjs(9), ...f('resp@x.es') }));
+await prueba('Rider con 10 adjuntos', N, () => setDoc(doc(yo('resp@x.es'), G + '/riders/rp2'), { nombre: 'R', adjuntos: adjs(10), ...f('resp@x.es') }));
 for (const r of R) console.log(r.join(' | '));
 console.log(R.some((r) => r[0] === 'MAL') ? 'HAY FALLOS' : 'TODO BIEN');
 await env.cleanup();

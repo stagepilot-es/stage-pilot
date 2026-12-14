@@ -75,6 +75,17 @@ async def main():
         # Tour party (PDF hecho en el dispositivo): el mismo orden
         tp = await pg.evaluate("import('./js/pdfsimple.js').then((m) => { const b = m.pdfTabla({ titulo: 'T', columnas: [{ t: 'A' }], filas: [['x']], pie: 'Los Acoples · MT' }); return new TextDecoder('latin1').decode(b); })")
         ok('(P\xe1gina 1 de 1 \xb7 Los Acoples \xb7 MT)' in tp, 'Tour party: «Página 1 de 1 · banda · oficina»')
+        # Safari, Firefox, iPhone/iPad: la app reparte las hojas y pone el pie ella misma (se fuerza aquí en Chrome)
+        for url, sel in (('#/rider/g_acoples/r1', '[data-acc="imprimir"]'), ('#/grupo/g_acoples', '#b-tourbook')):
+            await pg.goto(APP + url); await pg.wait_for_selector(sel)
+            await pg.evaluate("window.__spPaginar = 1; window.__SP_DEMO = false; window.print = () => {}")
+            await pg.click(sel); await pg.wait_for_timeout(3000)
+            await pg.emulate_media(media='print'); await pg.pdf(path=f, prefer_css_page_size=True)
+            txt = subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout
+            hojas = [x for x in txt.split('\f') if x.strip()]
+            pies = [re.findall(r'Página (\d+) de (\d+) · Los Acoples · MT\. Cultura y Música', x) for x in hojas]
+            ok(len(hojas) >= 2 and all(len(p) == 1 and p[0] == (str(i), str(len(hojas))) for i, p in enumerate(pies, 1)), f'{url}: sin pie nativo, una hoja por página y su pie ({[p for p in pies]})')
+            await pg.emulate_media(media='screen'); await pg.evaluate("window.__spPaginar = undefined")
         # Móvil: pestañas Editar / Vista previa
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('#r-previa iframe', state='attached'); await pg.wait_for_timeout(800)

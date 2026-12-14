@@ -767,3 +767,15 @@ body.ver-print #tec-cab, body.ver-print #pm { display: none; }
 }
 .r-orden li label.r-ord-pdf { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--txt-2); }
 .portada-mini { display: block; max-width: 220px; max-height: 140px; border-radius: var(--radio-s); border: 1px solid var(--borde); object-fit: cover; }
+/* Pie con número de página hecho por la app (Safari, Firefox, iPhone/iPad: js/paginar.js, v3.50.2) */
+.pp-corte, .pp-cab { display: none; }
+@media print { body.con-demo { padding-top: 0 !important; } #demo-banda { display: none !important; } }
+@media print {
+  #print.pp-modo { padding: 14mm 12mm 0 !important; -webkit-box-decoration-break: slice; box-decoration-break: slice; }
+  #print.pp-modo *:not(.pp-corte) { break-before: auto !important; break-after: auto !important; page-break-before: auto !important; page-break-after: auto !important; }
+  #print.pp-modo .pp-corte, #print.pp-modo .pp-cab { display: block; position: relative; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; list-style: none; break-inside: avoid; page-break-inside: avoid; }
+  #print.pp-modo tr.pp-corte, #print.pp-modo tr.pp-cab { display: table-row; }
+  #print.pp-modo .pp-corte td, #print.pp-modo .pp-cab td { position: relative; padding: 0 !important; border: 0 !important; background: none !important; }
+  #print.pp-modo .pp-corte:not(.pp-ultimo) { break-after: page !important; page-break-after: always !important; }
+  #print.pp-modo .pp-pie { position: absolute; left: 0; right: 0; bottom: 3mm; text-align: center; font-family: 'Fira Sans', system-ui, sans-serif; font-size: 8pt; color: #666; }
+}

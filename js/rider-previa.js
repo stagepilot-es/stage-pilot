@@ -7,7 +7,7 @@ const HOJAS = ['css/estilos.css', 'css/firma.css', 'css/orden.css'];
 const ANCHO = 794; // 210 mm a 96 ppp
 let cssImpresion = null;
 // Las reglas «print» pasan a valer siempre y las de pantalla dejan de valer (dentro del marco nunca se imprime)
-const css = () => (cssImpresion ||= Promise.all(HOJAS.map((u) => fetch(u).then((r) => (r.ok ? r.text() : '')).catch(() => ''))).then((ts) => ts.join('\n')
+export const css = () => (cssImpresion ||= Promise.all(HOJAS.map((u) => fetch(u).then((r) => (r.ok ? r.text() : '')).catch(() => ''))).then((ts) => ts.join('\n')
   .replace(/@media\s+screen/g, '@media sp-nunca').replace(/@media\s+print/g, '@media all').replace(/@media\s+sp-nunca/g, '@media print')));
 
 export async function montarPrevia(marco) {
