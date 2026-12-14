@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.53.0 — 15/12/2026 — Paradas de descanso en la calculadora de viajes
+- En **Viajes → Ruta** hay un apartado **Paradas de descanso**: cuántas, si es descanso o comida y cuántos minutos. Atajos «3 × 30 min» y «2 × 30 min + comida 1 h».
+- El **tiempo estimado** suma las paradas y muestra aparte lo que es conducción y lo que son paradas. En ida y vuelta se cuentan en cada sentido.
+- Se recuerdan en el dispositivo, se guardan con la ruta y, al añadir el tramo a una hoja de ruta, la hora de llegada ya las incluye (y van en las notas).
+- Prueba nueva `v85`.
+
 ## v3.52.3 — 14/12/2026 — Hoja de ruta sin huecos en el ordenador
 - En el ordenador, los apartados de la hoja de ruta se colocan en dos columnas sin dejar huecos: si uno ancho no cabe, el siguiente sube a rellenar el sitio.
 - Al abrir un apartado, el de al lado ya no se estira.

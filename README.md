@@ -68,7 +68,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Hojas de ruta** por banda: recinto con mapa, promotor, horario (plantilla de concierto), viajes, hotel y rooming list, catering, backline, merch, invitados, contactos, lugares y notas. Duplicar, mover de banda, PDF, compartir y calendario.
 - **Finanzas privadas y liquidación** (caché, taquilla, merch, gastos, resultado) y **resumen económico** por banda y periodo: solo la oficina.
 - **Advance** de cada bolo (checklist), **calendario mensual**, **banner de hoy**, **novedades**, **tiempo previsto**, **documentos**, **tour book en PDF**, **calendario .ics de la gira** y **copia de seguridad**.
-- **Calculadora de viajes** (km, tiempo, combustible, peajes, coste por persona, paradas, rutas guardadas por oficina).
+- **Calculadora de viajes** (km, tiempo, combustible, peajes, coste por persona, paradas, **paradas de descanso** (p. ej. 3 × 30 min o 2 × 30 min + comida de 1 h), rutas guardadas por oficina).
 - **Personas y permisos** (v3.42, Más, solo el responsable): todo el equipo y los integrantes de todas las bandas, con qué ve y qué edita cada uno. Es el único sitio donde se cambian los permisos (v3.43) y, desde v3.46, el único donde se ven: en la ficha de la banda y en Mi oficina solo sale el rol de cada persona.
 - **Presskits de las bandas** (v3.43): en Mi oficina, uno por banda (crear, editar, borrar). La banda no lo ve salvo permiso.
 - **Directorios** (v3.43): cada integrante tiene «Directorio» en su menú con el de su banda; la oficina ve el suyo y el de cada banda en pestañas, y puede compartir el suyo (solo lectura) con las bandas que elija.
