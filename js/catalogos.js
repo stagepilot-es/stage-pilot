@@ -48,7 +48,7 @@ export const LISTAS = {
     { k: 'show', label: 'Concierto', type: 'time', w: 'xs' }, { k: 'finShow', label: 'Fin', type: 'time', w: 'xs' },
     { k: 'paTec', label: 'P.A. técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
     { k: 'paMesa', label: 'P.A. mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
-    { k: 'monTec', label: 'Monitores técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
+    { k: 'monTec', label: 'Técnico mon.', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
     { k: 'monMesa', label: 'Monitores mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
     { k: 'lucTec', label: 'Luces técnico', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },
     { k: 'lucMesa', label: 'Luces mesa', type: 'select', opts: { '': '—', banda: 'Banda', local: 'Local' }, w: 'xs' },

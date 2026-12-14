@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.52.2 — 14/12/2026 — Cartel bien colocado
+- En Editar → Cartel, técnicos y backline, «Monitores técnico» pasa a llamarse «Técnico mon.» para que quepa en una línea.
+- En todas las listas editables, las casillas quedan a la misma altura aunque una etiqueta ocupe dos líneas.
+
 ## v3.52.1 — 14/12/2026 — Los viajes, lo primero de la hoja
 - En la hoja de ruta de la app, el apartado «Viajes» sale el primero. El PDF no cambia (sigue el orden elegido para la hoja).
 

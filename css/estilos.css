@@ -186,7 +186,7 @@ textarea { resize: vertical; }
 .lrows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .lrow { display: flex; gap: 8px; align-items: flex-end; padding: 10px; background: var(--card-2); border: 1px solid var(--borde); border-radius: var(--radio-s); }
 .lfields { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.lf { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lf { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
 .lf input, .lf select { background: var(--card); }
 .lf.w-xs { flex: 0 1 100px; } .lf.w-sm { flex: 1 1 130px; } .lf.w-md { flex: 1 1 180px; } .lf.w-lg { flex: 3 1 240px; }
 .lctl { display: flex; flex-direction: column; gap: 4px; }
