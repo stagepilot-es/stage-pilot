@@ -4,3 +4,4 @@ node_modules/
 .firebase/
 .demo/
 tests/salida/
+__pycache__/
