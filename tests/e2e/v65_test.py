@@ -20,14 +20,13 @@ async def main():
         pg = await ctx.new_page(); fallos = []
         pg.on('pageerror', lambda e: fallos.append(str(e)))
 
-        # ---------- Primera vez: animación de Stage Pilot ----------
-        await pg.goto(APP); await pg.wait_for_selector('#intro')
-        ok('STAGE PILOT' in (await pg.inner_text('#intro')).upper(), 'Primera vez: animación de Stage Pilot')
-        ok(await pg.locator('#intro .intro-of').count() == 0, 'Primera vez: sin marca de oficina')
-        await pg.click('#intro'); await pg.wait_for_selector('#intro', state='detached')
+        # ---------- Primera vez (v3.51): sin animación (nunca sale la de Stage Pilot) ----------
+        await pg.goto(APP); await pg.wait_for_selector('.personas')
+        ok(await pg.locator('#intro').count() == 0, 'Primera vez: sin animación de Stage Pilot')
 
         # ---------- Entra un miembro de banda: se guarda la marca de su oficina ----------
-        await pg.wait_for_selector('.personas'); await pg.click('[data-p="luis@banda.demo"]'); await pg.wait_for_selector('.nav')
+        await pg.click('[data-p="luis@banda.demo"]'); await pg.wait_for_selector('.nav')
+        await pg.click('.bienvenida [data-bv]'); await pg.wait_for_selector('.bienvenida', state='detached')
         m = await pg.evaluate("JSON.parse(localStorage.getItem('mt.introMarca'))")
         ok(m and m['nombre'] == 'MT. Cultura y Música' and m['sub'] == 'Los Acoples', 'Se guarda la marca de la oficina (con el nombre de la banda)')
 
@@ -45,6 +44,7 @@ async def main():
         # ---------- Con logo y estética: se usan en la animación ----------
         await pg.click('#demo-cambiar'); await pg.wait_for_selector('.personas')
         await pg.click('[data-p="resp@mt.demo"]'); await pg.wait_for_selector('.nav')
+        await pg.click('.bienvenida [data-bv]'); await pg.wait_for_selector('.bienvenida', state='detached')
         await pg.evaluate(f"""async () => {{ const db = await import('./js/db.js'); await db.guardarOficina('o_mt', {{ logoUrl: '{PX}', marca: {{ estetica: 'neon' }} }}); }}""")
         await pg.wait_for_function("(JSON.parse(localStorage.getItem('mt.introMarca')) || {}).logo?.startsWith('data:image/png')")
         pg3 = await ctx.new_page(); pg3.on('pageerror', lambda e: fallos.append(str(e)))

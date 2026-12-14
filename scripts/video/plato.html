@@ -25,7 +25,7 @@ body { background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.02)
 .escena.activa { opacity: 1; transform: none; transition-delay: .25s; }
 .marca { font-size: 30px; display: flex; align-items: center; gap: 14px; color: var(--txt2); margin-bottom: 26px; }
 .marca img { width: 46px; height: 46px; }
-.titulo { font-size: 112px; margin: 0 0 22px; color: #fff; }
+.titulo { font-size: 104px; margin: 0 0 22px; color: #fff; }
 .cinta { display: inline-block; background: var(--cinta); color: var(--asfalto); font-weight: 700; font-size: 40px; padding: .3em 1em .34em; transform: rotate(-2deg); margin: 0 0 30px -8px;
   clip-path: polygon(0 6%, 2% 0, 4% 9%, 6% 1%, 8% 7%, 100% 0, 98.5% 18%, 100% 34%, 98.2% 52%, 100% 70%, 98.6% 86%, 100% 100%, 0 100%, 1.6% 82%, 0 64%, 1.4% 46%, 0 28%); }
 .linea { font-size: 40px; line-height: 1.35; color: var(--txt); max-width: 820px; margin: 0; }
@@ -72,20 +72,31 @@ body.sin-movil .espuma { opacity: 0; transform: translateX(80px); }
 
 <div class="texto">
   <div class="escena" data-e="1"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Hojas de ruta</h2><p class="linea">Horario, recinto, hotel, viajes, catering y contactos de cada fecha. Con el tiempo previsto y en PDF.</p></div>
+    <h2 class="titulo estarcido">Tu oficina, al abrir</h2><p class="linea">Sale la animación de tu oficina y su logo. Si eres de una banda, el logo de tu banda. Lo tocas y entras.</p></div>
   <div class="escena" data-e="2"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Preproducción</h2><p class="linea">Las tareas de cada fecha y un formulario para el promotor que rellena la hoja solo. Nunca ve el dinero.</p></div>
+    <h2 class="titulo estarcido">Hojas de ruta</h2><p class="linea">Cada fecha con horario, recinto, hotel, viajes, catering y contactos. Con el tiempo previsto, mapas y PDF.</p></div>
   <div class="escena" data-e="3"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Riders</h2><p class="linea">Lista de canales y stage plot con más de cien elementos. El técnico de la sala lo abre en su móvil.</p></div>
+    <h2 class="titulo estarcido">Preproducción</h2><p class="linea">Las tareas de cada fecha, con su estado. Y un formulario para el promotor que rellena la hoja solo.</p>
+    <ul class="puntos"><li>El promotor nunca ve el dinero</li></ul></div>
   <div class="escena" data-e="4"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Tour party</h2><p class="linea">Quién viaja, con teléfonos y dietas. En PDF y por correo, y ajustable en cada fecha.</p></div>
+    <h2 class="titulo estarcido">Riders</h2><p class="linea">Lista de canales, backline y necesidades técnicas. Stage plot con más de cien elementos.</p>
+    <ul class="puntos"><li>El técnico lo abre en su móvil, sin cuenta</li></ul></div>
   <div class="escena" data-e="5"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Viajes y lugares</h2><p class="linea">Kilómetros, peajes y tiempos. Restaurantes, farmacias y parkings para la furgo según sus medidas.</p></div>
+    <h2 class="titulo estarcido">Rider en PDF</h2><p class="linea">Portada con tu imagen, título y diseño a tu gusto. La vista previa cambia mientras escribes.</p>
+    <ul class="puntos"><li>Páginas numeradas con banda y oficina</li></ul></div>
   <div class="escena" data-e="6"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
-    <h2 class="titulo estarcido">Cada uno lo suyo</h2><p class="linea">La oficina invita a cada persona por correo con su rol.</p>
+    <h2 class="titulo estarcido">Tour party</h2><p class="linea">Quién viaja, con teléfonos, documentos y dietas. Ajustable en cada fecha y en PDF.</p></div>
+  <div class="escena" data-e="7"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
+    <h2 class="titulo estarcido">Viajes y lugares</h2><p class="linea">Kilómetros, peajes y tiempos de cada trayecto. Restaurantes, farmacias y parkings para la furgo según sus medidas.</p></div>
+  <div class="escena" data-e="8"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
+    <h2 class="titulo estarcido">Vehículos y material</h2><p class="linea">Furgonetas con sus medidas e ITV. El material con su caja, su valor y dónde está.</p></div>
+  <div class="escena" data-e="9"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
+    <h2 class="titulo estarcido">Directorio</h2><p class="linea">Promotores, salas, técnicos y proveedores, a un toque de llamar o escribir.</p></div>
+  <div class="escena" data-e="10"><div class="marca"><img src="icons/simbolo.svg" alt="">Stage Pilot</div>
+    <h2 class="titulo estarcido">Cada uno lo suyo</h2><p class="linea">La oficina invita a cada persona por correo, con su rol.</p>
     <ul class="puntos"><li>La oficina lo gestiona todo</li><li>Cada banda ve solo lo suyo</li><li>El promotor, solo lo que le enseñes</li></ul></div>
 </div>
-<div class="contador" id="contador"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="contador" id="contador"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="espuma"><div class="movil"><iframe id="app" src="about:blank" title="App"></iframe></div></div>
 <div class="toque" id="toque"></div>
@@ -100,10 +111,10 @@ body.sin-movil .espuma { opacity: 0; transform: translateX(80px); }
 window.escena = function (n) {
   document.querySelectorAll('.escena').forEach(function (e) { e.classList.toggle('activa', +e.dataset.e === n); });
   document.querySelectorAll('#contador i').forEach(function (e, i) { e.classList.toggle('on', i < n); });
-  document.getElementById('contador').style.opacity = n >= 1 && n <= 6 ? 1 : 0;
-  document.body.classList.toggle('sin-movil', !(n >= 1 && n <= 6));
+  document.getElementById('contador').style.opacity = n >= 1 && n <= 10 ? 1 : 0;
+  document.body.classList.toggle('sin-movil', !(n >= 1 && n <= 10));
   document.getElementById('portada').classList.toggle('activa', n === 0);
-  document.getElementById('cierre').classList.toggle('activa', n === 7);
+  document.getElementById('cierre').classList.toggle('activa', n === 11);
 };
 // Marca visual del toque en coordenadas de la app (390×844)
 window.toque = function (x, y) {

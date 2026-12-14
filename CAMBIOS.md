@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.51.0 — 14/12/2026 — Entrada a la app con el logo de la oficina o de la banda
+- Al abrir la app ya no sale nunca la «S» de Stage Pilot: solo la animación de la oficina (la primera vez, sin oficina conocida, no hay animación).
+- Después sale una pantalla de entrada, cada vez que se abre la app: el logo de la oficina (personal de oficina) o el logo o la foto de cada una de sus bandas (integrantes). Al tocarlo se entra en Hojas de ruta; el integrante ve las hojas de la banda que ha tocado.
+- Si la app se abre desde un enlace (un aviso, una hoja concreta), no se interrumpe con esa pantalla.
+- Nota: en Android, el teléfono enseña un instante el icono de la app mientras arranca (pantalla del sistema); eso no lo controla la app.
+
 ## v3.50.3 — 14/12/2026 — La portada no cuenta entre los adjuntos
 - El rider admite 8 adjuntos (planos, input list…) y, además, la portada.
 - Reglas publicadas en Firebase el 14/12/2026 (comprobado: las publicadas son idénticas a las del repositorio; copia de las anteriores guardada).

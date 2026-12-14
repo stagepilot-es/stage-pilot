@@ -779,3 +779,26 @@ body.ver-print #tec-cab, body.ver-print #pm { display: none; }
   #print.pp-modo .pp-corte:not(.pp-ultimo) { break-after: page !important; page-break-after: always !important; }
   #print.pp-modo .pp-pie { position: absolute; left: 0; right: 0; bottom: 3mm; text-align: center; font-family: 'Fira Sans', system-ui, sans-serif; font-size: 8pt; color: #666; }
 }
+/* ---------- Pantalla de entrada: logo de la oficina o de las bandas (v3.51) ---------- */
+.bienvenida { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; overflow: auto; background: var(--asfalto); color: var(--sobre-cab);
+  padding: calc(24px + var(--safe-t)) calc(20px + var(--safe-r)) calc(24px + var(--safe-b)) calc(20px + var(--safe-l)); animation: fade .35s ease both; }
+.bienvenida.fuera { opacity: 0; transition: opacity .3s ease; }
+.bv-c { display: grid; justify-items: center; gap: 18px; width: min(100%, 720px); text-align: center; }
+.bv-tit { margin: 0; font-family: var(--cartel, var(--sans)); font-size: clamp(1.3rem, 4vw, 1.8rem); letter-spacing: .02em; }
+.bv-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.bv-op { appearance: none; display: grid; justify-items: center; gap: 10px; padding: 14px; border: 0; border-radius: var(--radio); background: none; color: inherit; font: inherit; cursor: pointer; }
+.bv-op:focus-visible { outline: 3px solid var(--cinta); outline-offset: 4px; }
+.bv-logo { display: grid; place-items: center; overflow: hidden; width: min(52vw, 220px); aspect-ratio: 1; border-radius: 24%; background: color-mix(in srgb, var(--sobre-cab) 8%, transparent);
+  box-shadow: 0 0 0 3px var(--cinta), var(--sombra); transition: transform .15s ease; }
+.bv-lista.varias .bv-logo { width: min(36vw, 150px); }
+.bv-op:hover .bv-logo, .bv-op:active .bv-logo { transform: scale(1.04); }
+.bv-logo img { width: 100%; height: 100%; object-fit: contain; }
+.bv-ini { font-family: var(--cartel, var(--sans)); font-size: clamp(2.4rem, 12vw, 4.4rem); color: var(--cinta); }
+.bv-lista.varias .bv-ini { font-size: clamp(1.8rem, 8vw, 3rem); }
+.bv-nombre { font-weight: 600; font-size: 1.1rem; max-width: 240px; }
+.bv-ayuda { margin: 0; font-size: .95rem; opacity: .8; }
+@media (orientation: landscape) and (max-height: 540px) { .bv-logo { width: min(34vh, 170px); } .bv-lista.varias .bv-logo { width: min(26vh, 120px); } .bv-c { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .bienvenida { animation: none; } .bv-logo { transition: none; } }
+/* Sin la animación de Stage Pilot (v3.51): solo la de la oficina; sin oficina conocida, ninguna */
+html.sin-intro #intro { display: none !important; }
+html.intro-de-oficina #intro > .intro-c:not(.intro-of) { visibility: hidden; }

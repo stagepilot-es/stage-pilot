@@ -22,10 +22,9 @@ async def main():
         ctx0 = await b.new_context(viewport={'width': 390, 'height': 844})
         await ctx0.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
         pg0 = await ctx0.new_page(); await pg0.goto(APP)
-        n = await pg0.evaluate("['.s-aro','.s-foco','.s-haz','.s-ruta','.s-flecha','.s-origen'].every((s) => document.querySelector('#intro ' + s))")
-        ok(n, 'La entrada tiene el logo ámbar completo')
-        await pg0.wait_for_timeout(3200)
-        ok(await pg0.evaluate("getComputedStyle(document.querySelector('#intro .s-flecha')).opacity === '1'"), 'La animación termina con el logo entero')
+        # v3.51: la animación de Stage Pilot ya no sale nunca (solo la de cada oficina)
+        await pg0.wait_for_timeout(300)
+        ok(await pg0.evaluate("!document.querySelector('#intro') || getComputedStyle(document.querySelector('#intro')).display === 'none'"), 'La entrada no enseña la «S» de Stage Pilot')
         await ctx0.close()
 
         ctx = await b.new_context(viewport={'width': 390, 'height': 844})
