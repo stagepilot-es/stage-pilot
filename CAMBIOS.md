@@ -1,9 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.50.3 — 14/12/2026 — La portada no cuenta entre los adjuntos
+- El rider admite 8 adjuntos (planos, input list…) y, además, la portada.
+- Reglas publicadas en Firebase el 14/12/2026 (comprobado: las publicadas son idénticas a las del repositorio; copia de las anteriores guardada).
+
 ## v3.50.2 — 14/12/2026 — Páginas numeradas también en Safari, Firefox, iPhone y iPad
 - Esos navegadores no saben poner el pie de página. Ahora la app reparte las hojas ella misma antes de imprimir y escribe en cada una «Página N de M · banda · oficina» (rider, hoja de ruta y tour book; también si el técnico imprime con el menú del navegador). Chrome, Edge y Android lo siguen haciendo solos.
 - Al imprimir desde la demo ya no sale la barra «DEMO».
-- Reglas preparadas para que la portada no cuente entre los 8 adjuntos del rider (8 + portada). Ataques en el emulador: TODO BIEN (44). Falta publicarlas en Firebase; hasta entonces la portada sigue contando.
+- Reglas preparadas para que la portada no cuente entre los 8 adjuntos del rider (8 + portada). Ataques en el emulador: TODO BIEN (44).
 
 ## v3.50.1 — 14/12/2026 — El mismo pie en todos los PDF
 - **Hoja de ruta, tour book y tour party** llevan ahora el mismo pie que el rider: «Página N de M · banda · oficina». En un tour book con varias bandas sale solo la oficina.

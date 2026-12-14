@@ -213,8 +213,7 @@ export async function editar(_, m, main = $('#vista')) {
   const pdfOcultos = new Set(Array.isArray(r.pdfOcultos) ? r.pdfOcultos : []);
   const dis = disenoRider(r);
   const opcDis = (k) => Object.entries(DISENO[k]).map(([v, t]) => h`<option value="${v}" ${dis[k] === v ? 'selected' : ''}>${t}</option>`);
-  const MAX_ARCH = 8; // entre planos y portada (lo limitan las reglas)
-  const nArch = () => adjuntos.length + adjNuevos.length + (portada || portadaNueva ? 1 : 0);
+  const MAX_ADJS = 8; // planos y documentos; la portada va aparte (las reglas admiten 8 + 1)
   const t = r.tiempos || {};
   setHTML(main, h`<div class="pagina rider-editor con-previa" style="${g.marca?.estetica ? estiloInline(g.marca) : ''}">
     <a href="#/riders?grupo=${g.id}" class="volver">${ico('atras')} Riders</a>
@@ -244,7 +243,7 @@ export async function editar(_, m, main = $('#vista')) {
           <label class="campo"><span>Estilo de títulos y tablas</span><select id="r-d-estilo">${opcDis('estilo')}</select></label>
           <label class="campo"><span>Cabecera</span><select id="r-d-cabecera">${opcDis('cabecera')}</select></label>
           <label class="campo"><span>Familias</span><select id="r-d-familias">${opcDis('familias')}</select></label>
-          <p class="medidas campo full">📐 Portada: imagen JPG, PNG o WebP en vertical (A4, 2480 × 3508 px). Hasta 25 MB; si pasa de 1,5 MB se reduce al subirla. Cuenta como uno de los 8 archivos del rider.</p>
+          <p class="medidas campo full">📐 Portada: imagen JPG, PNG o WebP en vertical (A4, 2480 × 3508 px). Hasta 25 MB; si pasa de 1,5 MB se reduce al subirla. No cuenta entre los 8 adjuntos.</p>
         </div></fieldset>
       <fieldset id="r-ed-contactos"><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
       <fieldset id="r-ed-tiempos"><legend>Montaje, prueba y show</legend><div class="campos">
@@ -388,7 +387,7 @@ export async function editar(_, m, main = $('#vista')) {
     if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) return toast('Tiene que ser una imagen JPG, PNG o WebP, o un PDF', 'error');
     if (f.size > MAX_ADJ && f.type === 'application/pdf') return toast('El PDF pesa más de 5 MB. Comprímelo y vuelve a intentarlo.', 'error');
     if (f.size > 25 * 1024 * 1024) return toast('La imagen es demasiado grande (máx. 25 MB; se reduce al subirla)', 'error');
-    if (nArch() >= MAX_ARCH) return toast('Máximo 8 archivos por rider, contando la portada', 'error');
+    if (adjuntos.length + adjNuevos.length >= MAX_ADJS) return toast('Máximo 8 adjuntos por rider (la portada no cuenta)', 'error');
     adjNuevos.push({ archivo: f, tipo: $('#r-adj-tipo').value }); pintarAdj(); pintarOrden(); marcar();
   };
   $('#r-pdf').onchange = (e) => {
@@ -415,7 +414,6 @@ export async function editar(_, m, main = $('#vista')) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return toast('Tiene que ser una imagen JPG, PNG o WebP', 'error');
     if (f.size > 25 * 1024 * 1024) return toast('La imagen es demasiado grande (máx. 25 MB; se reduce al subirla)', 'error');
-    if (!portada && !portadaNueva && nArch() >= MAX_ARCH) return toast('Máximo 8 archivos por rider, contando la portada', 'error');
     if (portada) { adjQuitar.push(portada); portada = null; }
     portadaNueva = { archivo: f };
     if ($('#r-d-portada').value === 'no') $('#r-d-portada').value = 'si';
