@@ -10,6 +10,7 @@ ESCRITORIO = dict(viewport={'width': 1366, 'height': 860})
 
 async def nuevo(b, **kw):
     ctx = await b.new_context(**kw)
+    await ctx.add_init_script('window.__spSinIntro = 1')  # sin la pantalla de entrada (v3.51)
     await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
     pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))
     return ctx, pg
