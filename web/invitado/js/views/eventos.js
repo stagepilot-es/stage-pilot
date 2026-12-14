@@ -211,7 +211,11 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${Object.values(ev.hosp || {}).some(Boolean) ? h`<section class="caja"><h2>Hospitality</h2>
         ${dato('Camerino', ev.hosp.camerino)}${dato('Cena', ev.hosp.cena)}${dato('Bebida', ev.hosp.bebida)}${dato('Duchas y toallas', ev.hosp.duchas)}${dato('Dietas / buyout', ev.hosp.buyout)}${dato('Otros', ev.hosp.otros)}</section>` : ''}
       ${ev.catering ? h`<section class="caja"><h2>Catering / dietas</h2><p class="pre">${ev.catering}</p></section>` : ''}
-      ${ev.riderId ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2><p><a class="btn sm" href="#/rider/${ev.grupoId}/${ev.riderId}">📄 Ver el rider de esta fecha</a></p></section>` : ''}
+      ${ev.contraRider ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2>
+        <p class="muted mini">Contra rider de la sala: ${ev.contraRider.nombre}</p>
+        <div class="fila-btn"><button type="button" class="btn sm primary" data-cr-abrir>${ico('documento')}<span>Ver el contra rider de la sala</span></button>
+        ${ev.riderId ? h`<a class="btn sm ghost" href="#/rider/${ev.grupoId}/${ev.riderId}">Rider de la banda</a>` : ''}</div></section>`
+        : ev.riderId ? h`<section class="caja" id="rider-hoja"><h2>Rider</h2><p><a class="btn sm" href="#/rider/${ev.grupoId}/${ev.riderId}">📄 Ver el rider de esta fecha</a></p></section>` : ''}
       ${ev.backline ? h`<section class="caja"><h2>Backline</h2><p class="pre">${ev.backline}</p></section>` : ''}
       ${bloqueVentas(ev)}
       ${ev.merch || ev.merchDet?.vende || ev.merchDet?.comision || ev.merchDet?.puesto ? h`<section class="caja"><h2>Merchandising</h2>${ev.merch ? h`<p class="pre">${ev.merch}</p>` : ''}
@@ -257,8 +261,9 @@ export async function detalle(id, _p, main = $('#vista')) {
     box.hidden = false;
   });
   // Contra rider: se prepara en cuanto se abre la hoja para que al pulsar se abra al momento en otra pestaña
-  const crBtn = $('#cr-abrir');
-  if (crBtn) {
+  // (v3.51.1) también desde el apartado «Rider»: en una fecha con contra rider se abre el PDF de la sala
+  const crBtns = $$('#cr-abrir, [data-cr-abrir]', main);
+  if (crBtns.length) {
     let crUrl = null;
     const crListo = bytesContraRider(ev).then((b) => (crUrl = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })))).catch((er) => { console.warn('contra rider', er); return null; });
     const abrirEn = (w, url) => {
@@ -266,14 +271,14 @@ export async function detalle(id, _p, main = $('#vista')) {
       // Si el navegador bloquea la pestaña nueva, se abre en esta misma
       const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
     };
-    crBtn.onclick = async () => {
+    crBtns.forEach((crBtn) => crBtn.onclick = async () => {
       if (crUrl) { if (!window.open(crUrl, '_blank')) abrirEn(null, crUrl); return; }
       const w = window.open('', '_blank'); // se abre ya, mientras termina de cargar
       crBtn.disabled = true;
       const url = await crListo; crBtn.disabled = false;
       if (!url) { w?.close(); return toast('No se pudo abrir el contra rider', 'error'); }
       abrirEn(w, url);
-    };
+    });
   }
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;

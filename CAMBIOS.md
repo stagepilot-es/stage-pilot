@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.51.1 — 14/12/2026 — El rider de la fecha abre el contra rider de la sala
+- En la hoja de ruta, el apartado «Rider» de una fecha con contra rider abre ahora el PDF de esa sala («Ver el contra rider de la sala»). El rider de la banda sigue a mano con «Rider de la banda». Si la sala no tiene contra rider, todo sigue como antes.
+
 ## v3.51.0 — 14/12/2026 — Entrada a la app con el logo de la oficina o de la banda
 - Al abrir la app ya no sale nunca la «S» de Stage Pilot: solo la animación de la oficina (la primera vez, sin oficina conocida, no hay animación).
 - Después sale una pantalla de entrada, cada vez que se abre la app: el logo de la oficina (personal de oficina) o el logo o la foto de cada una de sus bandas (integrantes). Al tocarlo se entra en Hojas de ruta; el integrante ve las hojas de la banda que ha tocado.

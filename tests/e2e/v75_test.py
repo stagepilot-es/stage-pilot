@@ -47,6 +47,13 @@ async def main():
             nueva = await np.value; await nueva.wait_for_timeout(300)
             ok(nueva.url.startswith('blob:'), f'{tag} Se abre directamente en otra pestaña ({nueva.url[:20]})')
             await nueva.close()
+            # v3.51.1: el apartado «Rider» de esa fecha abre el contra rider de la sala (no el de la banda)
+            ok(await pg.locator('#rider-hoja [data-cr-abrir]').count() == 1 and 'prueba_rider.pdf' in await pg.inner_text('#rider-hoja'), f'{tag} Apartado Rider: contra rider de la sala')
+            async with ctx.expect_page() as np: await pg.click('#rider-hoja [data-cr-abrir]')
+            nueva = await np.value; await nueva.wait_for_timeout(300)
+            ok(nueva.url.startswith('blob:'), f'{tag} Apartado Rider: abre el PDF ({nueva.url[:20]})')
+            await nueva.close()
+            if vp != (1280, 900): await pg.locator('#rider-hoja').screenshot(path=f'v75_rider_{tag}.png', scale='css')
             if vp != (1280, 900): await pg.locator('#tecnica-hoja').screenshot(path=f'v75_hoja_{tag}.png', scale='css')
             # Y no puede escribirlo
             res = await pg.evaluate("""async () => { const F = await import('./js/demo/firebase-firestore.js'); const db = F.getFirestore();
