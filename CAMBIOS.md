@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.52.3 — 14/12/2026 — Hoja de ruta sin huecos en el ordenador
+- En el ordenador, los apartados de la hoja de ruta se colocan en dos columnas sin dejar huecos: si uno ancho no cabe, el siguiente sube a rellenar el sitio.
+- Al abrir un apartado, el de al lado ya no se estira.
+
 ## v3.52.2 — 14/12/2026 — Cartel bien colocado
 - En Editar → Cartel, técnicos y backline, «Monitores técnico» pasa a llamarse «Técnico mon.» para que quepa en una línea.
 - En todas las listas editables, las casillas quedan a la misma altura aunque una etiqueta ocupe dos líneas.

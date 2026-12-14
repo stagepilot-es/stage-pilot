@@ -238,6 +238,7 @@ textarea { resize: vertical; }
 .acciones::-webkit-scrollbar { display: none; }
 .rejilla { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .rejilla { grid-template-columns: 1fr 1fr; } .rejilla .ancha { grid-column: 1 / -1; } }
+@media (min-width: 760px) { #panel-hoja { grid-auto-flow: row dense; align-items: start; } }
 .rejilla.dos { margin-bottom: 12px; }
 .caja { background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; box-shadow: var(--sombra); min-width: 0; margin-bottom: 12px; }
 .rejilla > .caja { margin-bottom: 0; }
