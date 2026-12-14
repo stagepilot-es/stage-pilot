@@ -22,6 +22,8 @@ export const CAMPOS_FORM = [
   { k: 'venue.corriente', g: 'Técnica', l: 'Corriente disponible' },
   { k: 'venue.limiteDb', g: 'Técnica', l: 'Límite de sonido' },
   { k: 'venue.foh', g: 'Técnica', l: 'Posición del control (FOH)' },
+  { k: 'venue.mesaSonido', g: 'Técnica', l: 'Mesa de sonido' },
+  { k: 'venue.mesaLuces', g: 'Técnica', l: 'Mesa de luces' },
   { k: 'venue.sonido', g: 'Técnica', l: 'Equipo de sonido', t: 'area' },
   { k: 'venue.luces', g: 'Técnica', l: 'Luces y vídeo', t: 'area' },
   { k: 'venue.efectos', g: 'Técnica', l: 'Efectos' },

@@ -29,6 +29,8 @@ export const SINONIMOS = [
   [['telon', 'fondo de escenario', 'backdrop'], 'venue.telon'],
   [['corriente', 'potencia electrica', 'acometida', 'power'], 'venue.corriente'],
   [['limite de sonido', 'limite sonoro', 'decibelios', 'db maximo', 'limitador'], 'venue.limiteDb'],
+  [['mesa de sonido', 'consola de sonido', 'mesa foh', 'mesa de pa'], 'venue.mesaSonido'],
+  [['mesa de luces', 'consola de luces', 'mesa de iluminacion'], 'venue.mesaLuces'],
   [['posicion foh', 'control foh', 'foh'], 'venue.foh'],
   [['efectos', 'humo', 'haze', 'pirotecnia'], 'venue.efectos'],
   [['ficha tecnica', 'tech pack', 'technical rider de la sala'], 'venue.fichaTecnica'],

@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.52.0 — 14/12/2026 — Mesas y casillas propias en Técnica del recinto
+- En la hoja de ruta (Editar → Técnica del recinto) hay ahora **Mesa de sonido** y **Mesa de luces**.
+- **Más casillas**: «+ Añadir casilla» crea una casilla con el nombre que quieras (monitores, backline, pantallas…). Se pueden ordenar y quitar.
+- Todo sale en la hoja, en su PDF y en el tour book. Las mesas también se pueden pedir en el formulario del promotor y se reconocen al pegar un correo.
+
 ## v3.51.1 — 14/12/2026 — El rider de la fecha abre el contra rider de la sala
 - En la hoja de ruta, el apartado «Rider» de una fecha con contra rider abre ahora el PDF de esa sala («Ver el contra rider de la sala»). El rider de la banda sigue a mano con «Rider de la banda». Si la sala no tiene contra rider, todo sigue como antes.
 

@@ -170,10 +170,12 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
       </section>` : ''}
 
-      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) || ev.contraRider ? h`<section class="caja" id="tecnica-hoja"><h2>Técnica del recinto</h2>
+      ${['corriente', 'limiteDb', 'foh', 'mesaSonido', 'mesaLuces', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) || ev.tecnicaExtra?.length || ev.contraRider ? h`<section class="caja" id="tecnica-hoja"><h2>Técnica del recinto</h2>
         ${dato('Corriente', v.corriente)}${dato('Límite de sonido', v.limiteDb)}${dato('Posición FOH', v.foh)}
+        ${dato('Mesa de sonido', v.mesaSonido)}${dato('Mesa de luces', v.mesaLuces)}
         ${dato('Sonido del recinto', v.sonido ? h`<span class="pre">${v.sonido}</span>` : '')}${dato('Luces y vídeo', v.luces ? h`<span class="pre">${v.luces}</span>` : '')}
         ${dato('Efectos permitidos', v.efectos)}${dato('Seguridad', v.seguridad)}
+        ${(ev.tecnicaExtra || []).map((x) => dato(x.nombre || 'Otro', x.valor))}
         ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}
         ${dato('Contra rider', ev.contraRider ? h`${ev.contraRider.nombre} <span class="muted">(${Math.round((ev.contraRider.bytes || 0) / 1024)} KB)</span>` : '')}
         ${ev.contraRider ? h`<div class="fila-btn"><button type="button" class="btn sm" id="cr-abrir">${ico('documento')}<span>Abrir contra rider</span></button></div>` : ''}</section>` : ''}
@@ -420,11 +422,15 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Corriente', 'venue.corriente', v.corriente, { ph: 'p. ej. Trifásica 32 A CEE en escenario izq.', full: true })}
         ${campo('Límite de sonido', 'venue.limiteDb', v.limiteDb, { ph: 'p. ej. 98 dB(A) en FOH' })}
         ${campo('Posición FOH', 'venue.foh', v.foh, { ph: 'p. ej. Centro de pista, 18 m' })}
+        ${campo('Mesa de sonido', 'venue.mesaSonido', v.mesaSonido, { ph: 'p. ej. Yamaha CL5 en FOH, DiGiCo SD12 en monitores' })}
+        ${campo('Mesa de luces', 'venue.mesaLuces', v.mesaLuces, { ph: 'p. ej. grandMA3 light, Avolites Tiger Touch' })}
         ${campo('Equipo de sonido del recinto', 'venue.sonido', v.sonido, { type: 'textarea', full: true, rows: 2, ph: 'P.A., mesas, monitores, micros…' })}
         ${campo('Equipo de luces y vídeo del recinto', 'venue.luces', v.luces, { type: 'textarea', full: true, rows: 2, ph: 'Mesa, focos, pantallas, puntos de cuelgue…' })}
         ${campo('Efectos permitidos', 'venue.efectos', v.efectos, { ph: 'Humo/haze, pirotecnia, confeti, CO₂…', full: true })}
         ${campo('Seguridad y barrera', 'venue.seguridad', v.seguridad, { ph: 'p. ej. Foso con vallas, 6 vigilantes' })}
         ${campo('Ficha técnica del recinto (enlace)', 'venue.fichaTecnica', v.fichaTecnica, { type: 'url' })}
+        <div class="campo full" id="tec-extra"><span>Más casillas</span>${listaEd('tecnicaExtra', ev.tecnicaExtra || [], '+ Añadir casilla')}
+          <p class="muted mini">Ponles el nombre que quieras: monitores, backline, escenario, pantallas…</p></div>
         <div class="campo full" id="cr-caja"><span>Contra rider de la sala o del festival (PDF)</span>
           <p id="cr-estado"></p>
           <div class="fila-btn"><label class="btn sm"><input type="file" accept="application/pdf,.pdf" id="cr-file" hidden> 📎 <span id="cr-txt">${ev.contraRider ? 'Cambiar PDF' : 'Adjuntar PDF'}</span></label></div>
@@ -694,7 +700,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     const fzData = d.fz && editaOfS(state.grupos[d.grupoId]?.oficinaId, 'finanzas') ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
-    const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'party', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
+    const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'party', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'tecnicaExtra', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
     if (d.entradas?.puntosVenta) d.entradas.puntosVenta = safeUrl(d.entradas.puntosVenta) || '';
     if (d.hotel?.web) d.hotel.web = safeUrl(d.hotel.web) || '';
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });

@@ -92,7 +92,9 @@ export const LISTAS = {
   ],
   variantesMerch: [{ k: 'talla', label: 'Talla / variante', w: 'sm' }, { k: 'stock', label: 'Stock', type: 'number', w: 'xs' }],
   enlaces: [{ k: 'titulo', label: 'Título (rider, input list…)', w: 'md' }, { k: 'url', label: 'Enlace', type: 'url', w: 'lg' }],
-  documentos: [{ k: 'titulo', label: 'Documento (contrato, setlist, plano…)', w: 'md' }, { k: 'url', label: 'Enlace (Drive, Dropbox…)', type: 'url', w: 'lg' }]
+  documentos: [{ k: 'titulo', label: 'Documento (contrato, setlist, plano…)', w: 'md' }, { k: 'url', label: 'Enlace (Drive, Dropbox…)', type: 'url', w: 'lg' }],
+  // Técnica del recinto: casillas con el nombre que se quiera (v3.52)
+  tecnicaExtra: [{ k: 'nombre', label: 'Nombre (monitores, backline, escenario…)', w: 'md' }, { k: 'valor', label: 'Dato', w: 'lg' }]
 };
 
 // Quién vende el merchandising en la fecha
