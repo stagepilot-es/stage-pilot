@@ -1,7 +1,7 @@
 // Piezas comunes de TODOS los documentos impresos / PDF (hoja de ruta, tour book, rider…), sin base de datos:
 // las usan la app (js/export.js, js/views/riders.js) y la página del técnico (js/rider-ver.js), para que cada
 // documento salga igual se descargue desde donde se descargue. Lleva los colores, la letra y la alineación de la oficina.
-import { h, $ } from './util.js';
+import { h, raw, $ } from './util.js';
 import { resolver, imgSrc, SIMBOLO, estiloTexto } from './marca.js';
 
 // Apariencia de la oficina en papel. marca = la de la oficina (con impresion: sencillo | color | cebra)
@@ -25,6 +25,12 @@ export const cabeceraImpresa = (mh, rotulo) => h`<header class="p2-of">
 // La cabecera suelta, para documentos que no son una hoja de ruta (rider…)
 export const cabeceraSuelta = (mh, rotulo) => h`<div class="p2 ${mh.m.titulos === 'sobria' ? 'p2-sobria' : ''} p2-solo" style="${mh.estilo}">${cabeceraImpresa(mh, rotulo)}</div>`;
 export const pieImpreso = (mh) => h`<footer class="p-foot p2-pie"><span>${mh.nombre || 'Stage Pilot'}${mh.contacto ? ' · ' + mh.contacto : ''}</span><span>con Stage Pilot</span></footer>`;
+
+// Pie de TODAS las páginas de un PDF (v3.50): «Página N de M · banda · oficina». Va en @page (margen de abajo),
+// así lo repite el navegador en cada hoja. Un <style> dentro de #print: se va con el documento al imprimir otro.
+const cssTxt = (t) => String(t || '').replace(/[\\"]/g, '\\$&').replace(/[\n\r]+/g, ' ').replace(/</g, '\\3c ');
+export const textoPie = (banda, oficina) => ['', banda, oficina].filter((x, i) => !i || x).join(' · ');
+export const estiloPie = (banda, oficina) => raw(`<style>@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) "${cssTxt(textoPie(banda, oficina))}"; } }</style>`);
 
 // Nombre del PDF: primero qué es (Rider, HDR, Tour book…), luego la banda, lo que haga falta (ciudad o bolo)
 // y al final la fecha de exportación. El navegador usa el título de la página como nombre del archivo.

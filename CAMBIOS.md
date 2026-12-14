@@ -1,5 +1,9 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.50.1 — 14/12/2026 — El mismo pie en todos los PDF
+- **Hoja de ruta, tour book y tour party** llevan ahora el mismo pie que el rider: «Página N de M · banda · oficina». En un tour book con varias bandas sale solo la oficina.
+- Una sola pieza para todos (`estiloPie` en `js/impresion.js`). Comprobado en `tests/e2e/v81_test.py`.
+
 ## v3.50.0 — 14/12/2026 — Rider con portada, título y vista previa
 - **Portada del rider**: imagen propia (JPG, PNG o WebP), con el título encima abajo, en el centro o arriba, y la imagen llenando la portada o entera. Sin imagen, sale con el color de la oficina. Cuenta como uno de los 8 archivos del rider.
 - **Título y subtítulo del rider** para la portada y el PDF (si no se pone título, se usa el nombre del rider).

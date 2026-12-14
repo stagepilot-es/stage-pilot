@@ -84,7 +84,7 @@ export function pdfTabla({ titulo = '', subtitulo = '', columnas = [], filas = [
   paginas.push(ops);
   // Pie con número de página
   paginas.forEach((p, i) => {
-    const t = winAnsi(`${pie ? pie + '  ·  ' : ''}${i + 1} / ${paginas.length}`);
+    const t = winAnsi(`Página ${i + 1} de ${paginas.length}${pie ? ' · ' + pie : ''}`);
     p.push(`BT 0.49 0.53 0.57 rg /F1 8 Tf ${num(W - M - ancho(t, 8))} ${num(M - 18)} Td (${escapar(t)}) Tj ET`);
   });
   // Ensamblar el archivo

@@ -42,7 +42,7 @@ export async function pdfTourParty(g, personas, campos = {}, { titulo = '', fech
   return pdfTabla({
     titulo: titulo || `Tour party · ${g.nombre}`,
     subtitulo: [g.oficinaNombre || state.oficinas[g.oficinaId]?.nombre || '', fecha, `${personas.length} persona${personas.length === 1 ? '' : 's'}`, `actualizado el ${hoy}`].filter(Boolean).join(' · '),
-    columnas, filas, pie: `${g.oficinaNombre || 'Stage Pilot'} · ${g.nombre}`, acento: g.marca?.acento || g.oficinaMarca?.acento || '#F4C430', horizontal: columnas.length > 5
+    columnas, filas, pie: [g.nombre, g.oficinaNombre || state.oficinas[g.oficinaId]?.nombre].filter(Boolean).join(' · '), acento: g.marca?.acento || g.oficinaMarca?.acento || '#F4C430', horizontal: columnas.length > 5
   });
 }
 // Mismo orden que los demás PDF: qué es, la banda y la fecha de exportación

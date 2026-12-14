@@ -1,6 +1,6 @@
 // Exportar hojas de ruta: texto para compartir, calendario (.ics) e impresión / PDF.
 import { imgSrc, SIMBOLO } from './marca.js';
-import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdfDia, nombrePdfFechas } from './impresion.js';
+import { marcaImpresion, cabeceraImpresa, pieImpreso, lanzarImpresion, nombrePdfDia, nombrePdfFechas, estiloPie } from './impresion.js';
 import { h, setHTML, fmtFecha, $, safeUrl } from './util.js';
 import { state } from './db.js';
 import { tiempoGuardado, gmapsBuscar, gmapsRuta, gmapsLugar, modoViaje } from './geo.js';
@@ -195,12 +195,14 @@ function htmlHoja(ev, soloApartados = false) {
 }
 
 export function imprimir(ev) {
-  setHTML($('#print'), htmlHoja(ev));
+  setHTML($('#print'), h`${estiloPie(nombresGrupos(ev), marcaHoja(ev).nombre)}${htmlHoja(ev)}`);
   lanzarImpresion(nombrePdfDia(ev.fecha, 'HDR', nombresGrupos(ev), ev.ciudad || ev.venue?.nombre || ev.titulo));
 }
 
 // Tour book: varias hojas de ruta en un solo documento (una por página)
 export function imprimirVarias(evs, titulo) {
-  setHTML($('#print'), h`${titulo ? h`<div class="p-portada" style="${evs[0] ? marcaHoja(evs[0]).estilo : ''}"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map((e) => htmlHoja(e))}`);
+  // Pie: la banda (si todas son de la misma) y la oficina
+  const bandas = [...new Set(evs.map(nombresGrupos).filter(Boolean))];
+  setHTML($('#print'), h`${evs[0] ? estiloPie(bandas.length === 1 ? bandas[0] : '', marcaHoja(evs[0]).nombre) : ''}${titulo ? h`<div class="p-portada" style="${evs[0] ? marcaHoja(evs[0]).estilo : ''}"><div class="p-mt">${SIMBOLO}</div><h1>${titulo}</h1><p>${evs.length} fecha(s) · ${fmtFecha(evs[0]?.fecha)} – ${fmtFecha(evs.at(-1)?.fecha)}</p><ol>${evs.map((e) => h`<li>${fmtFecha(e.fecha, { day: 'numeric', month: 'short' })} · ${e.ciudad || ''} · ${e.venue?.nombre || e.titulo}</li>`)}</ol></div>` : ''}${evs.map((e) => htmlHoja(e))}`);
   lanzarImpresion(nombrePdfFechas(evs.map((e) => e.fecha), 'Tour book', evs[0] ? nombresGrupos(evs[0]) : ''));
 }

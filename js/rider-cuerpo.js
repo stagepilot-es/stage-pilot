@@ -1,10 +1,10 @@
 // Cómo se ve un rider: familias (sonido, luces, vídeo, hospitality y general) con sus apartados dentro.
 // Sin base de datos: lo usan la app (js/views/riders.js) y la página pública del técnico (rider.html).
-import { h, raw, telHref } from './util.js';
+import { h, telHref } from './util.js';
 import { ico } from './iconos.js';
 import { svgPlot } from './views/stageplot.js';
 import { LETRAS, ALINEAR, letraOk, alinearOk, estiloTexto, imgSrc, SIMBOLO } from './marca.js';
-import { cabeceraSuelta } from './impresion.js';
+import { cabeceraSuelta, estiloPie, textoPie } from './impresion.js';
 
 export const FAMILIAS = { sonido: 'Sonido', luces: 'Luces', video: 'Vídeo', hospitality: 'Hospitality', general: 'General' };
 // Letra y alineación del rider (v3.38): las MISMAS opciones que la estética de la oficina (js/marca.js) y el mismo
@@ -135,10 +135,8 @@ export function cuerpoRider(r, g, opc = {}) {
     ${familias}</div>`;
 }
 
-// Texto seguro dentro de una cadena CSS (pie de página)
-const cssTxt = (t) => String(t || '').replace(/[\\"]/g, '\\$&').replace(/[\n\r]+/g, ' ').replace(/</g, '\\3c ');
-// Pie de cada página del rider: número, banda y oficina (v3.50). Va en @page, así sale en TODAS las páginas.
-export const pieRider = (banda, mh) => ['', banda?.nombre, mh?.nombre].filter((x, i) => !i || x).join(' · ');
+// Pie de cada página del rider: número, banda y oficina (el mismo de todos los PDF, js/impresion.js)
+export const pieRider = (banda, mh) => textoPie(banda?.nombre, mh?.nombre);
 
 // Portada: imagen (si la hay), título, subtítulo, banda y oficina
 function portadaImpresa(r, banda, mh, d) {
@@ -160,7 +158,7 @@ export function riderImpreso(r, banda, mh, opc = {}) {
   const imp = d.estilo || mh.imp;
   const sub = [r.subtitulo, banda?.nombre, r.version].filter(Boolean).join(' · ');
   return h`<div class="p-hoja p-rider p2t-${imp} rz-${d.tamano} rf-${d.familias}" style="${mh.estilo}">
-    ${opc.previa ? '' : raw(`<style>@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) "${cssTxt(pieRider(banda, mh))}"; } }</style>`)}
+    ${opc.previa ? '' : estiloPie(banda?.nombre, mh?.nombre)}
     ${d.portada === 'si' ? portadaImpresa(r, banda, mh, d) : ''}
     ${d.cabecera === 'si' ? cabeceraSuelta(mh, 'Rider técnico') : ''}
     <div class="p-cab">${imgSrc(banda?.logo) ? h`<img src="${imgSrc(banda.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${tituloRider(r)}</h1><p>${sub}</p></div></div>

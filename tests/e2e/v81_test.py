@@ -54,7 +54,27 @@ async def main():
         # El enlace del técnico copia el diseño
         n = await pg.evaluate("import('./js/rider-cuerpo.js').then((m) => m.disenoRider({ diseno: { tamano: 'xx', portada: 'si' } }))")
         ok(n['tamano'] == 'normal' and n['portada'] == 'si', f'Valores fuera de la lista se ignoran: {n}')
+        # Hoja de ruta y tour book: el mismo pie (página · banda · oficina)
         await pg.emulate_media(media='screen')
+        await pg.goto(APP + '#/evento/e1'); await pg.wait_for_selector('[data-acc="imprimir"]')
+        await pg.evaluate("window.__SP_DEMO = false; window.print = () => {}")
+        await pg.click('[data-acc="imprimir"]'); await pg.wait_for_timeout(2000)
+        await pg.emulate_media(media='print'); await pg.pdf(path=f, format='A4', prefer_css_page_size=True)
+        txt = subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout
+        n = txt.count('\f') or 1; pies = re.findall(r'Página \d+ de \d+ · Los Acoples · MT\. Cultura y Música', txt)
+        ok(len(pies) >= n, f'Hoja de ruta: pie con página, banda y oficina ({len(pies)} de {n})')
+        await pg.emulate_media(media='screen')
+        await pg.goto(APP + '#/grupo/g_acoples'); await pg.wait_for_selector('#b-tourbook')
+        await pg.evaluate("window.__SP_DEMO = false; window.print = () => {}")
+        await pg.click('#b-tourbook'); await pg.wait_for_timeout(2500)
+        await pg.emulate_media(media='print'); await pg.pdf(path=f, format='A4', prefer_css_page_size=True)
+        txt = subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout
+        n = txt.count('\f') or 1; pies = re.findall(r'Página \d+ de \d+ · Los Acoples · MT\. Cultura y Música', txt)
+        ok(len(pies) >= n and n >= 2, f'Tour book: pie con página, banda y oficina ({len(pies)} de {n})')
+        await pg.emulate_media(media='screen')
+        # Tour party (PDF hecho en el dispositivo): el mismo orden
+        tp = await pg.evaluate("import('./js/pdfsimple.js').then((m) => { const b = m.pdfTabla({ titulo: 'T', columnas: [{ t: 'A' }], filas: [['x']], pie: 'Los Acoples · MT' }); return new TextDecoder('latin1').decode(b); })")
+        ok('(P\xe1gina 1 de 1 \xb7 Los Acoples \xb7 MT)' in tp, 'Tour party: «Página 1 de 1 · banda · oficina»')
         # Móvil: pestañas Editar / Vista previa
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('#r-previa iframe', state='attached'); await pg.wait_for_timeout(800)
