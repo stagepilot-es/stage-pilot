@@ -4,6 +4,7 @@
 - Al abrir la app ya no sale nunca la «S» de Stage Pilot: solo la animación de la oficina (la primera vez, sin oficina conocida, no hay animación).
 - Después sale una pantalla de entrada, cada vez que se abre la app: el logo de la oficina (personal de oficina) o el logo o la foto de cada una de sus bandas (integrantes). Al tocarlo se entra en Hojas de ruta; el integrante ve las hojas de la banda que ha tocado.
 - Si la app se abre desde un enlace (un aviso, una hoja concreta), no se interrumpe con esa pantalla.
+- **Vídeo nuevo de la web** (stagepilot.es): casi 2 minutos, con rótulos que explican cada parte (entrada con el logo, hojas de ruta, preproducción, riders y su PDF, tour party, viajes y lugares, vehículos y material, directorio y roles). Música original compuesta para el vídeo, sin voz.
 - Nota: en Android, el teléfono enseña un instante el icono de la app mientras arranca (pantalla del sistema); eso no lo controla la app.
 
 ## v3.50.3 — 14/12/2026 — La portada no cuenta entre los adjuntos

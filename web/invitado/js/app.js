@@ -28,6 +28,7 @@ import * as Personas from './views/personas.js';
 import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
+import { mostrarBienvenida, opcionBanda } from './bienvenida.js';
 import { vigilar, liberar } from './bloqueo.js';
 import { aplicarGlobal, imgSrc, resolver, variables, SIMBOLO, ESLOGAN } from './marca.js';
 import { iniciarTour, tourPendiente } from './tour.js';
@@ -211,7 +212,8 @@ function aplicarMarcaActiva(id = identidadActiva()) {
     if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
     else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`${SIMBOLO}`); }
   }
-  if (document.title !== id.nombre) document.title = id.nombre;
+  // Mientras cargan los datos aún no se sabe la oficina: durante su animación, la pestaña no vuelve a «Stage Pilot»
+  if (document.title !== id.nombre && !(id.nombre === APP_NAME && document.getElementById('intro'))) document.title = id.nombre;
   aplicarIconoPestana(src);
   guardarIntro(id, src);
 }
@@ -288,7 +290,9 @@ function vistaMas(_, __, main) {
 // ---------- Pantallas de acceso ----------
 function pantalla(contenido) {
   // Antes de entrar no hay oficina: vuelve la marca de Stage Pilot
-  document.title = TITULO_BASE; aplicarGlobal({}, ''); aplicarIconoPestana('');
+  // (mientras sale la animación de la oficina, la pestaña conserva su nombre)
+  if (!document.getElementById('intro')) document.title = TITULO_BASE;
+  aplicarGlobal({}, ''); aplicarIconoPestana('');
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
     <div class="laminado" role="group" aria-label="${APP_NAME}">
       <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
@@ -339,7 +343,7 @@ function onAuth(estado, extra) {
   window.__spIntroFin?.();
   $('#app').classList.remove('cargando');
   dentro = false;
-  if (estado !== 'dentro') liberar();
+  if (estado !== 'dentro') { liberar(); bienvenidaHecha = false; } // otra persona que entre verá su pantalla de entrada
   const inv = invitacionPendiente();
   if (estado === 'sin-config') {
     pantalla(h`<div class="aviso">Falta conectar Firebase. Abre <code>js/config.js</code> y pega la configuración de tu proyecto (lo explica el README).</div>`);
@@ -368,6 +372,7 @@ function onAuth(estado, extra) {
     if (DEMO) bandaDemo();
     if (extra?.nombre) toast(`Te has unido a «${extra.nombre}»`);
     pintar();
+    bienvenida();
     // La primera vez: aviso de privacidad y, después, la guía (si la app no está bloqueada)
     const arrancarGuia = () => { if (tourPendiente()) setTimeout(() => { if (!document.documentElement.classList.contains('bloqueada')) iniciarTour(); }, 600); };
     const clavePriv = 'privacidad:' + state.email;
@@ -386,6 +391,22 @@ function onAuth(estado, extra) {
       }, 4000);
     }
   }
+}
+
+// ---------- Pantalla de entrada (v3.51): cada vez que se abre la app, tras la animación de la oficina ----------
+// Oficina: su logo. Integrante de banda: los logos (o fotos) de todas sus bandas. Al tocar, Hojas de ruta.
+let bienvenidaHecha = false;
+function bienvenida(intentos = 0) {
+  if (bienvenidaHecha || window.__spSinIntro || state.como) return;
+  if (!['/', '/eventos'].includes(rutaActual().path)) { bienvenidaHecha = true; return; } // abierta desde un enlace: se respeta
+  if (!state.listo && intentos < 60) { setTimeout(() => bienvenida(intentos + 1), 150); return; }
+  bienvenidaHecha = true;
+  const lector = enVistaLector(), id = identidadActiva();
+  const opciones = lector ? gruposVisibles().map(opcionBanda) : (id.nombre && id.nombre !== APP_NAME ? [{ id: '', nombre: id.nombre, img: imgSrc(id.logo) }] : []);
+  mostrarBienvenida({ titulo: 'Elige tu banda', opciones, alElegir: (gid) => {
+    if (lector && gid) Eventos.filtrarBanda(gid);
+    if (rutaActual().path === '/eventos') pintar(); else ir('/eventos');
+  } });
 }
 
 // ---------- Modo demo: elegir con qué rol entrar ----------

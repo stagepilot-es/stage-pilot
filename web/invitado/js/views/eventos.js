@@ -26,6 +26,9 @@ const puedeCrear = () => gruposVisibles().some(puedeEditar);
 const verFin = (ev) => verOfS(ev.oficinaId, 'finanzas') && rolOficina(ev.oficinaId) !== 'consulta';
 
 // =================== LISTADO ===================
+// Pantalla de entrada (v3.51): el integrante que toca una de sus bandas ve sus hojas ya filtradas
+export function filtrarBanda(gid) { filtros.grupo = gid || ''; store.set('filtrosEventos', filtros); }
+
 export function lista(_, __, main) {
   const grupos = gruposVisibles();
   if (filtros.grupo && !state.grupos[filtros.grupo]) filtros.grupo = '';

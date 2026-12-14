@@ -25,6 +25,9 @@
   // Animación de entrada: una vez por sesión. El logo y el eslogan se quedan ~2,5 s a la vista (4,6 s en total;
   // 2,8 s con «reducir movimiento»). Se salta tocando
   // (este script va en <head>: el HTML de la animación aún no existe, se engancha al terminar de leer la página)
+  // Antes de pintar nada: la animación de Stage Pilot («S») no se enseña nunca, ni un instante (v3.51)
+  try { var mi = JSON.parse(localStorage.getItem('mt.introMarca') || 'null'); document.documentElement.classList.add(mi && mi.nombre ? 'intro-de-oficina' : 'sin-intro'); }
+  catch (e) { document.documentElement.classList.add('sin-intro'); }
   var appLista = false;
   window.__spIntroFin = function () { appLista = true; };
   window.__spTitulo = document.title;
@@ -54,7 +57,7 @@
   function introOficina(intro) {
     var m = null;
     try { m = JSON.parse(localStorage.getItem('mt.introMarca') || 'null'); } catch (e) { /* */ }
-    if (!m || !m.nombre || typeof m.nombre !== 'string') return;
+    if (!m || !m.nombre || typeof m.nombre !== 'string') return false;
     var color = function (c, d) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : d; };
     var logo = /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(m.logo || '') || /^https:\/\//i.test(m.logo || '') ? m.logo : '';
     var mk = function (tag, cls, txt) { var e = document.createElement(tag); e.className = cls; if (txt) e.textContent = txt; return e; };
@@ -73,13 +76,16 @@
     if (m.nombre.length > 16) intro.classList.add('largo');
     document.title = m.nombre;
     var th = document.querySelector('meta[name=theme-color]'); if (th) th.setAttribute('content', color(m.cab, '#24282D'));
+    return true;
   }
   document.addEventListener('DOMContentLoaded', function () {
     var intro = document.getElementById('intro');
     if (!intro) return;
-    try { introOficina(intro); } catch (e) { /* se queda la de Stage Pilot */ }
-    var visto = false;
-    try { visto = sessionStorage.getItem('sp.intro') === '1'; sessionStorage.setItem('sp.intro', '1'); } catch (e) { /* */ }
+    // Solo la animación de la oficina (v3.51): sin oficina conocida (primera vez, o tras cerrar sesión) no hay animación
+    var deOficina = false;
+    try { deOficina = introOficina(intro); } catch (e) { /* */ }
+    var visto = !deOficina;
+    try { visto = visto || sessionStorage.getItem('sp.intro') === '1'; sessionStorage.setItem('sp.intro', '1'); } catch (e) { /* */ }
     if (visto || window.__spSinIntro) { intro.parentNode.removeChild(intro); window.__spIntroFin = function () {}; return; }
     var reducir = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var t0 = Date.now(), minimo = reducir ? 2800 : 4600, listo = false, fuera = false;

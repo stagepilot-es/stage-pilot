@@ -212,7 +212,8 @@ function aplicarMarcaActiva(id = identidadActiva()) {
     if (src && l.dataset.src !== src) { l.dataset.src = src; l.classList.add('con-img'); setHTML(l, h`<img src="${src}" alt="">`); }
     else if (!src && l.dataset.src) { delete l.dataset.src; l.classList.remove('con-img'); setHTML(l, h`${SIMBOLO}`); }
   }
-  if (document.title !== id.nombre) document.title = id.nombre;
+  // Mientras cargan los datos aún no se sabe la oficina: durante su animación, la pestaña no vuelve a «Stage Pilot»
+  if (document.title !== id.nombre && !(id.nombre === APP_NAME && document.getElementById('intro'))) document.title = id.nombre;
   aplicarIconoPestana(src);
   guardarIntro(id, src);
 }
@@ -289,7 +290,9 @@ function vistaMas(_, __, main) {
 // ---------- Pantallas de acceso ----------
 function pantalla(contenido) {
   // Antes de entrar no hay oficina: vuelve la marca de Stage Pilot
-  document.title = TITULO_BASE; aplicarGlobal({}, ''); aplicarIconoPestana('');
+  // (mientras sale la animación de la oficina, la pestaña conserva su nombre)
+  if (!document.getElementById('intro')) document.title = TITULO_BASE;
+  aplicarGlobal({}, ''); aplicarIconoPestana('');
   setHTML($('#app'), h`<div class="entrada"><div class="entrada-box">
     <div class="laminado" role="group" aria-label="${APP_NAME}">
       <div class="laminado-cab"><span class="lam-simbolo">${SIMBOLO}</span><span class="marca">${APP_NAME}</span><small>${ESLOGAN}</small></div>
