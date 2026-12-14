@@ -95,7 +95,7 @@ export async function crearSimulacion(alAvanzar = () => {}) {
     const logoOf = logo(O.nombre.replace('SIM · ', ''), '#F4C430');
     await set(of, { nombre: O.nombre, contacto: O.contacto, simulacion: true, logoUrl: logoOf, marca: { estetica: O.estetica, acento: '', titulos: 'cartel' }, ...yo });
     // Equipo ficticio
-    const equipo = [['responsable', elige(NOMBRES)], ['editor', elige(NOMBRES)], ['consulta', elige(NOMBRES)]];
+    const equipo = [['responsable', elige(NOMBRES)], ['editor', elige(NOMBRES)], ['editor', elige(NOMBRES)]];
     for (const [rol, nom] of equipo) {
       const email = `${slug(nom)}.${rol}.${io}${DOM}`;
       await set(F.doc(db, 'oficinas', oid, 'staff', email), { email, nombre: `${nom} (${rol})`, rol, ...yo });

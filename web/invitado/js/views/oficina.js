@@ -1,23 +1,24 @@
 // Oficinas: el administrador crea oficinas; el responsable de cada oficina gestiona su equipo y sus roles.
 import { h, setHTML, $, $$, toast, confirmar, modal, safeUrl } from '../util.js';
 import { ico } from '../iconos.js';
-import { leerFinanzas } from '../db.js';
+import { leerFinanzas, nombreRolOf, guardarPermisosStaff, permisosOfDe, APARTADOS_OF } from '../db.js';
+import { tablaPermisos, leerPermisos, ajustarPermisos, textoPermisos } from '../permisos.js';
+const abiertosPerm = new Set();
 import { compartirArchivo, normaliza } from '../util.js';
 import { aprobarSolicitud, rechazarSolicitud, leerRegistro } from '../db.js';
 import { editorMarca, activarEditor } from '../marca.js';
 import { enviarInvitacionStaff, estadoStaff } from '../invitaciones.js';
 import { bloquePerfiles, montarPerfiles } from '../perfiles.js';
 import { bloqueMigrar, montarMigrar } from '../migrar.js';
-import { bloquePresskit, montarPresskit } from '../presskit.js';
+import { bloquePresskit, montarPresskit, bloquePresskitsBandas, montarPresskitsBandas } from '../presskit.js';
 import { haySimulacion, crearSimulacion, borrarSimulacion } from '../simulacion.js';
 import { hayCompleta, crearBandaCompleta } from '../simulacion-completa.js';
 import { leerAjustes, guardarAjustes } from '../autorrelleno.js';
 import { state, editaOf, oficinaActiva, cambiarVista, crearOficina, guardarOficina, borrarOficina, añadirStaff, cambiarRolStaff, quitarStaff, enVistaLector, respOf, rolOficina, ROLES_OFICINA, adminEmails } from '../db.js';
 
 const DESC_ROLES = {
-  responsable: 'Todo en la oficina + añadir compañeros y cambiar sus roles',
-  editor: 'Bandas, hojas de ruta, finanzas, enlaces y roles de los miembros de banda',
-  consulta: 'Solo ver las bandas y hojas de ruta de la oficina (sin finanzas)'
+  responsable: 'Todo en la oficina, añadir compañeros y decidir qué ve y qué edita cada persona',
+  editor: 'Por defecto ve y edita todo; el responsable puede quitarle apartados o dejárselos solo para ver'
 };
 
 export function vista(_, __, main) {
@@ -60,15 +61,16 @@ export function vista(_, __, main) {
     ${!of ? (enVistaLector() ? h`<div class="vacio">Estás viendo «Mis bandas». Cambia a una oficina en el selector de arriba.</div>` : '') : h`
     <div class="rejilla dos">
       <section class="caja"><h2>Equipo de ${of.nombre}</h2>
-        ${!state.esSuper ? h`<p>Tu rol: <span class="rol rol-${miRol}">${ROLES_OFICINA[miRol] || ''}</span></p>` : ''}
+        ${!state.esSuper ? h`<p>Tu rol: <span class="rol rol-${miRol === 'consulta' ? 'editor' : miRol}">${nombreRolOf(miRol)}</span></p>` : ''}
         <ul class="contactos" id="staff">
           ${adminEmails().map((m) => h`<li><strong>${m}</strong> <span class="rol rol-admin">Administrador</span></li>`)}
           ${staff.map((s) => h`<li><strong>${s.nombre || s.id}</strong> <span class="muted">${s.id}</span>${estadoStaff(s) ? h` <span class="badge">${estadoStaff(s)}</span>` : ''}
-            ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${s.rol === k ? 'selected' : ''}>${t}</option>`)}</select>
+            ${resp ? h`<div class="fila-btn"><select class="sel-rol" data-rol="${s.id}" aria-label="Rol">${Object.entries(ROLES_OFICINA).map(([k, t]) => h`<option value="${k}" ${(s.rol === 'consulta' ? 'editor' : s.rol) === k ? 'selected' : ''}>${t}</option>`)}</select>
               ${s.id !== state.email ? h`<button class="btn sm" type="button" data-invitar-staff="${s.id}">${s.invitadoEn ? 'Reenviar invitación' : 'Enviar invitación'}</button>` : ''}
               ${s.id !== state.email ? h`<button class="btn sm danger" type="button" data-quitar="${s.id}">Quitar</button>` : ''}</div>`
-              : h` <span class="rol">${ROLES_OFICINA[s.rol] || s.rol}</span>`}</li>`)}
+              : h` <span class="rol">${nombreRolOf(s.rol)}</span>`}</li>`)}
         </ul>
+        ${resp ? h`<p class="mini"><a href="#/personas">Qué ve y qué edita cada persona: Más → Personas y permisos</a></p>` : ''}
         ${resp ? h`<form id="f-staff" class="form" novalidate><h3>Añadir compañero</h3><div class="campos">
           <label class="campo"><span>Correo de Google</span><input name="email" type="email" inputmode="email" autocomplete="off"></label>
           <label class="campo"><span>Nombre</span><input name="nombre" autocomplete="off"></label>
@@ -90,6 +92,7 @@ export function vista(_, __, main) {
       </section>
     </div>
     ${bloquePresskit({ oid: of.id, gid: '' })}
+    ${bloquePresskitsBandas(of.id)}
     ${resp ? h`<section class="caja" id="marca-of"><h2>Imagen y estética de ${of.nombre}</h2>
       <p class="muted mini">Se aplica a toda la app cuando trabajas en esta oficina, a sus hojas impresas y a las bandas que no tengan estética propia.</p>
       ${editorMarca({ id: 'em-of', marca: of.marca || {}, logo: of.logoUrl || '', portada: of.portadaUrl || '', titulo: 'Logo, portada y estética', colores: true })}
@@ -147,6 +150,7 @@ export function vista(_, __, main) {
   montarPerfiles();
   montarMigrar();
   montarPresskit($('#presskit-oficina'));
+  montarPresskitsBandas($('#presskits-bandas'));
   $('#staff')?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-invitar-staff]'); if (!b) return;
     const persona = (state.staff[of.id] || []).find((x) => x.id === b.dataset.invitarStaff); if (!persona) return;

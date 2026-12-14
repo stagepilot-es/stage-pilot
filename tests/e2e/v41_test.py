@@ -58,7 +58,7 @@ async def main():
         ok('borrosa' in avisos and '120 × 80' in avisos, f'Aviso si la imagen es más pequeña de lo recomendado ({avisos[:90]})')
         ok(await pg.locator('#dni-form .medidas').count() == 1, 'DNI: medidas recomendadas de la foto')
         await pg.goto(APP + '#/rider/g_acoples/r1/editar'); await pg.wait_for_selector('#r-adj', state='attached')
-        ok(await pg.locator('.medidas:has-text("5 MB")').count() == 2, 'Rider: medidas de adjuntos y del PDF')
+        ok(await pg.locator('.medidas:has-text("PDF de hasta 5 MB")').count() == 2, 'Rider: medidas de adjuntos y del PDF')
         await pg.goto(APP + '#/grupo/g_acoples/merch/nuevo'); await pg.wait_for_selector('#f-merch')
         ok('800 × 800' in await pg.inner_text('#f-merch .medidas'), 'Merch: medidas recomendadas de la foto')
         await pg.goto(APP + '#/oficina'); await pg.wait_for_selector('#em-of', timeout=5000)

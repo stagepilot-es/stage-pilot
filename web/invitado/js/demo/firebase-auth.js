@@ -3,9 +3,9 @@ export const PERSONAS = [
   { email: 'admin@demo.stagepilot', displayName: 'Guille (administrador)', rol: 'Administrador', desc: 'Puede hacerlo todo y decide los roles' },
   { email: 'resp@mt.demo', displayName: 'Marta (responsable)', rol: 'Responsable de MT', desc: 'Gestiona su oficina y a su equipo' },
   { email: 'editor@mt.demo', displayName: 'Javi (editor)', rol: 'Editor de MT', desc: 'Bandas, hojas, finanzas y enlaces' },
-  { email: 'consulta@mt.demo', displayName: 'Sara (consulta)', rol: 'Consulta en MT', desc: 'Solo ve lo de la oficina' },
-  { email: 'ana@banda.demo', displayName: 'Ana (Los Acoples)', rol: 'Editora de banda', desc: 'Edita las hojas de su banda' },
-  { email: 'luis@banda.demo', displayName: 'Luis (Los Acoples)', rol: 'Lector de banda', desc: 'Solo lee lo de su banda' }
+  { email: 'consulta@mt.demo', displayName: 'Sara (editora de oficina)', rol: 'Editor de oficina en MT', desc: 'Solo ve: el responsable no le deja editar ni ver finanzas' },
+  { email: 'ana@banda.demo', displayName: 'Ana (Los Acoples)', rol: 'Integrante de banda', desc: 'Con permiso para editar todo lo de su banda' },
+  { email: 'luis@banda.demo', displayName: 'Luis (Los Acoples)', rol: 'Integrante de banda', desc: 'Solo ve lo de su banda (sin DNI)' }
 ];
 const KEY = 'sp.demo.user';
 const leer = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return window.__spUser || null; } };

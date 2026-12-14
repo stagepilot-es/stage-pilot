@@ -172,6 +172,12 @@ Vehículos con alto, ancho, largo y MMA. En Lugares → Parkings se elige vehíc
 ### 5.11 ter Lugares con Google Maps (v3.2)
 Fuente por defecto «Google Maps (gratis)»: iframe maps.google.com/maps?q=<categoría> cerca de <punto>&ll=&z=&output=embed + enlace api=1 a la app; debajo, lista OSM para guardar y comprobar medidas. CSP frame-src incluye maps.google.com y www.google.com.
 
+### 5.8k Portada, diseño y vista previa del rider (v3.50)
+- Rider: `titulo`, `subtitulo`, `diseno = { portada: no|si, ajuste: cubrir|encajar, posTitulo: abajo|centro|arriba, tamano: normal|pequena|grande, estilo: ''|sencillo|color|cebra, cabecera: si|no, familias: seguidas|pagina }` (listas cerradas en `DISENO` de `js/rider-cuerpo.js`; `disenoRider(r)` descarta lo que no está en la lista) y `pdfOcultos` (claves de `ordenRider` que no salen en el PDF; en la app sí).
+- La imagen de portada es un adjunto más con `tipo: 'portada'` (`esPortada`, `portadaDe`): mismos trozos y reglas, se copia sola al enlace del técnico y no sale entre los planos. Cuenta dentro del máximo de 8 adjuntos de las reglas (sin cambios de reglas).
+- `riderImpreso(r, banda, mh, { previa })` mete un `<style>` con `@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) " · banda · oficina" } }` (texto escapado con `cssTxt`); así el pie sale en todas las páginas, desde la app y desde `rider.html`. La portada es `section.p-rider-portada.prp-{posTitulo}.prp-{ajuste}` (258 mm, salto después).
+- `js/rider-previa.js`: `montarPrevia(marco)` crea un iframe de 794 px (A4) con las tres hojas de estilo, cambiando `@media print` → todas y `@media screen` → nunca, y lo escala al ancho del panel. El editor (`.r-ed-rejilla`) lo pone al lado desde 1200 px y con pestañas `.r-ed-pestanas` (Editar / Vista previa) por debajo. Se repinta 300 ms después de cada cambio (`marcar()`).
+
 ### 5.14 Stage plot y adjuntos del rider (v3.4)
 js/views/stageplot.js: catálogo ELEMENTOS (117, 11 categorías), svgPlot con estilos en línea y datos saneados, editor a pantalla completa (paleta con buscador, propiedades, asas de giro y tamaño, imán, zoom, deshacer, multi-selección, atajos, leyenda numerada, plantillas, export PNG/SVG). Rider.adjuntos[] (luces, escenario, input, patch, otro) en riders/{rid}/adjuntos/{id}-{n}, imágenes reducidas a 2400 px.
 

@@ -71,6 +71,7 @@ export const state = {
   vehiculos: {},           // oid -> [vehículos]
   material: {},            // oid -> [material]
   recBanda: { vehiculos: {}, material: {} }, // gid -> [vehículos/material de uso exclusivo de la banda]
+  dirBanda: {},            // gid -> [fichas del directorio de sitios de la banda]
   formularios: {},          // oid -> [formularios enviados a promotores]
   vista: '',               // oid de la oficina activa, o '__lector'
   listo: false
@@ -112,8 +113,10 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 function emit(qué) { listeners.forEach((fn) => fn(qué)); }
 
 // ---------- Permisos (en la interfaz; la seguridad real está en firestore.rules) ----------
-export const ROLES_OFICINA = { responsable: 'Responsable', editor: 'Editor', consulta: 'Consulta' };
-export const ROLES_BANDA = { lector: 'Lector', editor: 'Editor de banda' };
+export const ROLES_OFICINA = { responsable: 'Responsable de oficina', editor: 'Editor de oficina' };
+export const ROLES_BANDA = { lector: 'Integrante de banda' };
+// «consulta» (oficina) y «editor» (banda) ya no se ofrecen; si quedan en datos antiguos se muestran con el nombre nuevo
+export const nombreRolOf = (r) => ROLES_OFICINA[r] || (r === 'consulta' ? 'Editor de oficina' : r || '');
 export function rolOficina(oid) {
   if (state.como) return state.como.tipo === 'oficina' && state.como.oid === oid ? state.como.rol : null;
   if (state.esSuper) return 'admin';
@@ -123,30 +126,86 @@ export function rolOficina(oid) {
 export const veOficina = (oid) => state.esSuper || state.staffDe.includes(oid);
 export const editaOf = (oid) => ['admin', 'responsable', 'editor'].includes(rolOficina(oid));
 export const respOf = (oid) => ['admin', 'responsable'].includes(rolOficina(oid));
-// Permisos individuales de cada miembro de banda (los decide la oficina persona a persona).
-// Si no hay permisos guardados, valen los del rol: lector = solo ver; editor = hojas, ficha y riders.
-export const PERMISOS_BANDA = {
-  hojas: 'Crear y editar hojas de ruta',
-  banda: 'Editar la ficha de la banda (datos, logo, estética)',
-  riders: 'Crear y editar riders y stage plots',
-  economia: 'Ver los datos económicos que comparte la oficina',
-  merch: 'Gestionar el merchandising (productos, stock, ventas y pedidos)',
-  merchVer: 'Ver el merchandising'
+
+// ---- Apartados: el responsable decide por persona qué VE y qué EDITA en cada uno.
+// Clave guardada: «<apartado>» = puede editarlo · «<apartado>Ver» = puede verlo. La ficha de la banda («banda») siempre se ve.
+export const APARTADOS = {
+  hojas:      { t: 'Hojas de ruta y preproducción', of: true, ba: true },
+  riders:     { t: 'Riders y stage plots', of: true, ba: true },
+  banda:      { t: 'Ficha de la banda (datos, logo, estética)', tOf: 'Bandas: crear, editar la ficha, miembros e invitaciones', of: true, ba: true, sinVer: true },
+  recursos:   { t: 'Vehículos y material', of: true, ba: true },
+  presskit:   { t: 'Presskit', of: true, ba: true },
+  merch:      { t: 'Merchandising', of: true, ba: true },
+  dni:        { t: 'DNI de los miembros', of: true, ba: true },
+  viajes:     { t: 'Viajes y rutas', of: true, ba: false },
+  directorio: { t: 'Directorio de sitios', of: true, ba: true },
+  finanzas:   { t: 'Finanzas y resumen económico', of: true, ba: false },
+  economia:   { t: 'Datos económicos que comparte la oficina', of: false, ba: true, soloVer: true }
 };
-export function permisosPorRol(rol) { const ed = rol === 'editor'; return { hojas: ed, banda: ed, riders: ed, economia: true, merch: ed, merchVer: true }; }
+export const APARTADOS_OF = Object.keys(APARTADOS).filter((k) => APARTADOS[k].of);
+export const APARTADOS_BA = Object.keys(APARTADOS).filter((k) => APARTADOS[k].ba);
+const clavesPermisos = (lista) => lista.flatMap((k) => (APARTADOS[k].soloVer || APARTADOS[k].sinVer ? [k] : [k, k + 'Ver']));
+export const CLAVES_PERMISOS_OF = clavesPermisos(APARTADOS_OF);
+export const CLAVES_PERMISOS_BA = clavesPermisos(APARTADOS_BA);
+
+function permsOf(oid) {
+  if (state.como) return state.como.permisos || {};
+  return (state.staff[oid] || []).find((x) => x.id === state.email)?.permisos || {};
+}
+export function verOfS(oid, s) {
+  const r = rolOficina(oid);
+  if (r === 'admin' || r === 'responsable') return true;
+  if (r !== 'editor' && r !== 'consulta') return false;
+  return permsOf(oid)[s + 'Ver'] !== false;
+}
+export function editaOfS(oid, s) {
+  const r = rolOficina(oid);
+  if (r === 'admin' || r === 'responsable') return true;
+  if (r !== 'editor') return false;
+  const p = permsOf(oid);
+  return p[s] !== false && p[s + 'Ver'] !== false;
+}
+// Por defecto un integrante de banda ve todo menos el DNI y el presskit, y solo edita el directorio de sitios de su banda (el rol antiguo «editor de banda» conserva lo que tenía)
+export function permisosPorRol(rol) {
+  const ed = rol === 'editor', o = { economia: true };
+  APARTADOS_BA.filter((k) => !APARTADOS[k].soloVer).forEach((k) => { o[k] = ed || k === 'directorio'; if (!APARTADOS[k].sinVer) o[k + 'Ver'] = !['dni', 'presskit'].includes(k) || ed; });
+  return o;
+}
+export function permisosOfDe(st) { return { ...Object.fromEntries(CLAVES_PERMISOS_OF.map((k) => [k, true])), ...(st?.permisos || {}) }; }
 export function permisosDe(m) { return { ...permisosPorRol(m?.rol || 'lector'), ...(m?.permisos || {}) }; }
-export const permisoBanda = (oid, gid, p) => editaOf(oid) || !!(state.permBanda[gid] && permisosDe(state.permBanda[gid])[p]);
+const verM = (gid, s) => { const m = state.permBanda[gid]; return !!m && permisosDe(m)[s + 'Ver'] !== false; };
+const editaM = (gid, s) => { const m = state.permBanda[gid]; if (!m) return false; const p = permisosDe(m); return !!p[s] && p[s + 'Ver'] !== false; };
+export const permisoBanda = (oid, gid, p) => editaOfS(oid, p) || editaM(gid, p);
+export const verSec = (oid, gid, s) => verOfS(oid, s) || verM(gid, s);
 export const editaBanda = (oid, gid) => permisoBanda(oid, gid, 'banda');
-// Merchandising: lo gestiona la oficina y quien tenga el permiso «merch»; lo ve además quien tenga «merchVer»
+export const veEconomia = (oid, gid) => (verOfS(oid, 'finanzas') && rolOficina(oid) !== 'consulta') || !!(state.permBanda[gid] && permisosDe(state.permBanda[gid]).economia);
 export const gestionaMerch = (oid, gid) => permisoBanda(oid, gid, 'merch');
-export const veMerch = (oid, gid) => veOficina(oid) || permisoBanda(oid, gid, 'merch') || (!!state.permBanda[gid] && permisosDe(state.permBanda[gid]).merchVer !== false);
+export const veMerch = (oid, gid) => verSec(oid, gid, 'merch') || gestionaMerch(oid, gid);
 export const esStaffDe = veOficina;
 export const esStaff = () => state.esSuper || state.staffDe.length > 0;
 // Para eventos (oficinaId + grupoId) y para bandas (oficinaId + id)
 export const puedeEditar = (item) => !!item && (item.grupoId ? permisoBanda(item.oficinaId, item.grupoId, 'hojas') : editaBanda(item.oficinaId, item.id));
-export const gestiona = (item) => !!item && editaOf(item.oficinaId);          // finanzas, enlaces, miembros, borrar bandas
-export const puedeEditarAlgo = () => esStaff() || Object.keys(state.permBanda).some((g) => permisosDe(state.permBanda[g]).hojas);
+// Invitar a una banda (enlace o correo): el responsable, o un editor con permiso de bandas que vea todo lo que vería
+// un integrante nuevo. Así nadie se salta sus propios límites invitando a una segunda cuenta suya (igual que invitaOf en firestore.rules).
+export const invitaBanda = (oid) => { const r = rolOficina(oid); if (r === 'admin' || r === 'responsable') return true;
+  return r === 'editor' && editaOfS(oid, 'banda') && editaOfS(oid, 'directorio') && ['hojas', 'riders', 'recursos', 'merch', 'finanzas'].every((s) => verOfS(oid, s)); };
+export const gestiona = (item) => !!item && editaOfS(item.oficinaId, item.grupoId ? 'hojas' : 'banda');   // preproducción y enlaces de una hoja; miembros y borrar una banda
+export const puedeEditarAlgo = () => state.esSuper || state.staffDe.some((o) => editaOfS(o, 'hojas')) || Object.keys(state.permBanda).some((g) => editaM(g, 'hojas'));
 export const enVistaLector = () => state.vista === '__lector';
+// Apariencia personal del integrante de banda (colores, letra, alineación). null = la de la oficina.
+// Se guarda en su ficha de usuario (usuarios/{correo}), así le sigue en todos sus dispositivos.
+export async function guardarApariencia(m) {
+  if (state.como) throw new Error('No se puede cambiar mientras ves la app como otra persona.');
+  await F.setDoc(F.doc(db, 'usuarios', state.email), { apariencia: m || null }, { merge: true });
+  state.apariencia = m || null;
+  emit('apariencia');
+}
+// Apartados según la oficina que se está viendo
+const ofActual = () => state.vista || state.staffDe[0] || '';
+export const veApart = (s) => !enVistaLector() && !!ofActual() && verOfS(ofActual(), s);
+export const editaApart = (s) => !enVistaLector() && !!ofActual() && editaOfS(ofActual(), s);
+export const veFinanzas = () => veApart('finanzas') && rolOficina(ofActual()) !== 'consulta';
+export const veApartado = (s) => (esStaff() && !enVistaLector() ? veApart(s) : Object.keys(state.permBanda).some((g) => verM(g, s)));
 // Lo que se ve en pantalla según la oficina activa
 export function gruposVisibles() {
   return Object.values(state.grupos)
@@ -292,9 +351,9 @@ export function iniciar(onAuth) {
   A.getRedirectResult(auth).catch((e) => console.warn(e));
   A.onAuthStateChanged(auth, async (user) => {
     limpiarSubs();
-    Object.keys(eventosPor).forEach((k) => delete eventosPor[k]);
+    Object.keys(eventosPor).forEach((k) => delete eventosPor[k]); Object.keys(dirOfPor).forEach((k) => delete dirOfPor[k]);
     Object.assign(state, { user, email: user?.email?.toLowerCase() || '', nombre: user?.displayName || '', esSuper: false, staffDe: [], rolIdx: {}, rolBanda: {}, permBanda: {}, bandasLector: [], directorio: {},
-      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, formularios: {}, vista: '', listo: false });
+      oficinas: {}, staff: {}, grupos: {}, eventos: [], rutas: [], solicitudes: [], vehiculos: {}, material: {}, recBanda: { vehiculos: {}, material: {} }, dirBanda: {}, formularios: {}, vista: '', listo: false });
     if (!user) return onAuth('fuera');
     try {
       state.esSuper = ADMINS.map((x) => x.toLowerCase()).includes(state.email);
@@ -314,6 +373,7 @@ export function iniciar(onAuth) {
       ]);
       si.docs.forEach((d) => { const x = d.data(); if (x.oficina) { state.staffDe.push(x.oficina); state.rolIdx[x.oficina] = x.rol; } });
       state.bandasLector = ui?.exists() ? (ui.data().bandas || []) : [];
+      state.apariencia = ui?.exists() ? (ui.data().apariencia || null) : null;
       // Bandas a las que le ha invitado la oficina por correo (ya tiene su rol puesto)
       bi.docs.forEach((d) => { const x = d.data(), k = `${x.oficina}/${x.grupo}`; if (x.oficina && x.grupo && !state.bandasLector.includes(k)) state.bandasLector.push(k); });
       if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', await miSolicitud());
@@ -340,6 +400,33 @@ function juntarEventos() {
 }
 
 // Escucha las hojas de ruta de una banda
+const entroAnotado = new Set();
+// Directorio de la oficina compartido con la banda (solo lectura): el integrante se apunta en dirAcceso y lo escucha
+const dirOfPor = {};   // oid -> gid por la que lo ve
+function dirOficinaCompartido(oid, gid) {
+  if (esStaffDe(oid)) return;
+  const g = state.grupos[gid];
+  if (!g?.dirOficina) {
+    if (dirOfPor[oid] === gid) { delete dirOfPor[oid]; unsub('dirof:' + oid); delete state.directorio[oid]; emit('directorio'); }
+    return;
+  }
+  if (dirOfPor[oid]) return;
+  dirOfPor[oid] = gid;
+  F.setDoc(F.doc(db, 'oficinas', oid, 'dirAcceso', state.email), { gid, ...firma() })
+    .then(() => sub('dirof:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'directorio'), (qs) => {
+      state.directorio[oid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, compartido: true })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+      emit('directorio');
+    }, () => { delete state.directorio[oid]; emit('directorio'); })))
+    .catch(() => { delete dirOfPor[oid]; });
+}
+// Integrantes que ven el directorio de la oficina (de la banda por la que lo comparten)
+export const dirOficinaVisible = (oid) => !esStaffDe(oid) && !!dirOfPor[oid] && Array.isArray(state.directorio[oid]);
+// La oficina lo comparte o deja de compartirlo con una banda
+export async function compartirDirOficina(gid, on) {
+  const g = state.grupos[gid];
+  if (!g || !editaOfS(g.oficinaId, 'directorio')) throw new Error('No tienes permiso para compartir el directorio');
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', gid), { dirOficina: !!on, ...firma() }));
+}
 function suscribirEventos(oid, gid) {
   sub('ev:' + gid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos', gid, 'eventos'), (qs) => {
     eventosPor[gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid }));
@@ -350,10 +437,16 @@ function suscribirEventos(oid, gid) {
     state.recBanda[tipo][gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
     emit(tipo);
   }, () => { delete state.recBanda[tipo][gid]; })));
+  // Directorio de sitios de la banda
+  sub('db:' + gid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos', gid, 'directorio'), (qs) => {
+    state.dirBanda[gid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid, grupoId: gid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+    emit('directorio');
+  }, () => { delete state.dirBanda[gid]; }));
 }
 function quitarBanda(gid) {
-  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid);
-  delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
+  unsub('ev:' + gid); unsub('g:' + gid); unsub('r:' + gid); unsub('rb:vehiculos:' + gid); unsub('rb:material:' + gid); unsub('db:' + gid);
+  delete state.recBanda.vehiculos[gid]; delete state.recBanda.material[gid]; delete state.dirBanda[gid]; delete state.rolBanda[gid]; delete state.permBanda[gid];
+  Object.keys(dirOfPor).filter((o) => dirOfPor[o] === gid).forEach((o) => { delete dirOfPor[o]; unsub('dirof:' + o); delete state.directorio[o]; });
   delete eventosPor[gid]; delete state.grupos[gid]; juntarEventos();
 }
 
@@ -365,6 +458,7 @@ function suscribirOficina(oid) {
   }, err('oficina')));
   sub('st:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'staff'), (qs) => {
     state.staff[oid] = qs.docs.map((d) => ({ id: d.id, ...d.data() })); emit('staff');
+    if (state.staff[oid].some((x) => x.rol === 'consulta')) pasarConsultaAEditor(oid);
   }, err('staff')));
   sub('dir:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'directorio'), (qs) => {
     state.directorio[oid] = qs.docs.map((d) => ({ id: d.id, ...d.data(), oficinaId: oid })).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
@@ -380,7 +474,7 @@ function suscribirOficina(oid) {
   }, () => { delete state.formularios[oid]; }));
   sub('gs:' + oid, () => F.onSnapshot(F.collection(db, 'oficinas', oid, 'grupos'), (qs) => {
     const vivos = new Set();
-    qs.docs.forEach((d) => { vivos.add(d.id); state.grupos[d.id] = { id: d.id, ...d.data(), oficinaId: oid }; suscribirEventos(oid, d.id); });
+    qs.docs.forEach((d) => { vivos.add(d.id); state.grupos[d.id] = grupoLimpio(d.id, d.data(), oid); suscribirEventos(oid, d.id); });
     Object.values(state.grupos).filter((g) => g.oficinaId === oid && !vivos.has(g.id)).forEach((g) => quitarBanda(g.id));
     if (!qs.docs.length) state.listo = true;
     emit('grupos');
@@ -411,11 +505,12 @@ function suscribir() {
       state.rolBanda[gid] = s.exists() ? (s.data().rol || 'lector') : null;
       if (s.exists()) state.permBanda[gid] = { rol: s.data().rol || 'lector', permisos: s.data().permisos || {} }; else delete state.permBanda[gid];
       // Primera vez que entra tras una invitación: queda anotado para que la oficina lo vea
-      if (s.exists() && !s.data().entroEn && !state.como) F.updateDoc(s.ref, { entroEn: F.serverTimestamp() }).catch(() => {});
+      // (una sola vez por banda y sesión: si no, cada respuesta de la base de datos volvía a escribir y repintaba la pantalla sin parar)
+      if (s.exists() && !s.data().entroEn && !s.metadata?.hasPendingWrites && !state.como && !entroAnotado.has(gid)) { entroAnotado.add(gid); F.updateDoc(s.ref, { entroEn: F.serverTimestamp() }).catch(() => {}); }
       emit('roles');
     }, () => {}));
     sub('g:' + gid, () => F.onSnapshot(F.doc(db, 'oficinas', oid, 'grupos', gid), (s) => {
-      if (s.exists()) { state.grupos[gid] = { id: gid, ...s.data(), oficinaId: oid }; suscribirEventos(oid, gid); }
+      if (s.exists()) { state.grupos[gid] = grupoLimpio(gid, s.data(), oid); suscribirEventos(oid, gid); dirOficinaCompartido(oid, gid); }
       else quitarBanda(gid);
       emit('grupos');
     }, (e) => { console.warn('banda sin acceso', k, e.code); quitarBanda(gid); state.bandasLector = state.bandasLector.filter((x) => x !== k); state.listo = true; emit('grupos'); }));
@@ -519,12 +614,12 @@ export async function guardarEvento(prev, gid, datos, finanzas) {
   if (prev?.createdAt) { data.createdAt = prev.createdAt; data.createdBy = prev.createdBy || ''; }
   else { data.createdAt = F.serverTimestamp(); data.createdBy = state.email; }
   const ps = [F.setDoc(ref, data)];
-  if (finanzas && editaOf(oid)) {
+  if (finanzas && editaOfS(oid, 'finanzas')) {
     ps.push(F.setDoc(refFinanzas(oid, gid, ref.id), { ...finanzas, ...firma() }));
     ps.push(publicarCompartido(oid, gid, ref.id, finanzas));
   }
   if (prev && !mismo) {
-    if (editaOf(prev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(prev.oficinaId, prev.grupoId, prev.id)), F.deleteDoc(refCompartido(prev.oficinaId, prev.grupoId, prev.id)));
+    if (editaOfS(prev.oficinaId, 'finanzas')) ps.push(F.deleteDoc(refFinanzas(prev.oficinaId, prev.grupoId, prev.id)), F.deleteDoc(refCompartido(prev.oficinaId, prev.grupoId, prev.id)));
     ps.push(F.deleteDoc(refEvento(prev.oficinaId, prev.grupoId, prev.id)));
   }
   await escribir(Promise.all(ps));
@@ -536,7 +631,9 @@ export async function actualizarEvento(ev, parcial) {
 export async function borrarEvento(ev) {
   registrar(ev.oficinaId, 'borrar-hoja', `Hoja borrada: ${ev.titulo || ev.id} (${ev.fecha})`);
   const ps = [F.deleteDoc(refEvento(ev.oficinaId, ev.grupoId, ev.id))];
-  if (editaOf(ev.oficinaId)) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(refCompartido(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
+  if (editaOfS(ev.oficinaId, 'finanzas')) ps.push(F.deleteDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id)), F.deleteDoc(refCompartido(ev.oficinaId, ev.grupoId, ev.id)));
+  if (editaOfS(ev.oficinaId, 'hojas')) ps.push(F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'privado', 'produccion')));
+  for (let i = 0; i < (ev.contraRider?.partes || 0); i++) ps.push(F.deleteDoc(F.doc(db, 'oficinas', ev.oficinaId, 'grupos', ev.grupoId, 'eventos', ev.id, 'contrarider', 'p' + i)));
   await escribir(Promise.all(ps));
 }
 // Advance (checklist de producción): detalle privado + resumen visible en la hoja
@@ -553,7 +650,7 @@ export async function guardarProduccion(ev, items) {
   ]));
 }
 export async function leerFinanzas(ev) {
-  if (!gestiona(ev) || !ev.id) return null;
+  if (!verOfS(ev.oficinaId, 'finanzas') || rolOficina(ev.oficinaId) === 'consulta' || !ev.id) return null;
   try {
     const s = await F.getDoc(refFinanzas(ev.oficinaId, ev.grupoId, ev.id));
     return s.exists() ? s.data() : null;
@@ -614,6 +711,14 @@ export async function borrarGrupo(g, { registro = true } = {}) {
   if (registro) registrar(oid, 'borrar-banda', `Banda borrada: ${g.nombre || gid} (${evs.docs.length} hojas)`);
 }
 
+// Banda leída de la base de datos: el color va a estilos (style="--gc:…"), así que solo se acepta un #hex
+const COLOR_OK = /^#[0-9a-f]{3,8}$/i;
+function grupoLimpio(id, datos, oid) {
+  const g = { id, ...datos, oficinaId: oid };
+  if (g.color != null && !COLOR_OK.test(String(g.color))) delete g.color;
+  return g;
+}
+
 // ---------- Registro de actividad ----------
 // Cada oficina guarda quién hizo los cambios importantes (roles, borrados, permisos). Solo se puede añadir:
 // nadie puede editar ni borrar entradas (salvo el administrador). El registro general guarda lo que afecta
@@ -645,12 +750,12 @@ export async function leerPlantillaForm(oid) {
   try { const s = await F.getDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario')); return s.exists() ? s.data() : null; } catch { return null; }
 }
 export async function guardarPlantillaForm(oid, p) {
-  if (!editaOf(oid)) throw new Error('No tienes permiso');
+  if (!editaOfS(oid, 'hojas')) throw new Error('No tienes permiso');
   const { campos, pre, preguntas, intro, asunto, cuerpo, dias, remitente = '' } = p;
   await escribir(F.setDoc(F.doc(db, 'oficinas', oid, 'ajustes', 'formulario'), { campos, pre, preguntas, intro, asunto, cuerpo, dias, remitente, ...firma() }));
 }
 export async function crearFormulario(datos) {
-  if (!editaOf(datos.oficinaId)) throw new Error('No tienes permiso');
+  if (!editaOfS(datos.oficinaId, 'hojas')) throw new Error('No tienes permiso');
   const id = tokenAleatorio() + tokenAleatorio().slice(0, 8);
   // Caduca al final del día elegido (o a los N días); nunca más de 120 días
   const finDia = datos.caducaIso ? new Date(datos.caducaIso + 'T23:59:00').getTime() : NaN;
@@ -661,7 +766,7 @@ export async function crearFormulario(datos) {
   return id;
 }
 export async function actualizarFormulario(f, parcial) {
-  if (!editaOf(f.oficinaId)) throw new Error('No tienes permiso');
+  if (!editaOfS(f.oficinaId, 'hojas')) throw new Error('No tienes permiso');
   await escribir(F.updateDoc(F.doc(db, 'formularios', f.id), { ...parcial, ...firma() }));
 }
 export async function borrarFormulario(f) { await escribir(F.deleteDoc(F.doc(db, 'formularios', f.id))); }
@@ -709,15 +814,20 @@ export async function miembrosBanda(g) {
   return qs.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.nombre || a.id).localeCompare(b.nombre || b.id));
 }
 export async function cambiarRolMiembro(g, email, rol) {
-  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { rol }));
-  registrar(g.oficinaId, 'rol-banda', `${email} pasa a ${ROLES_BANDA[rol] || rol} en ${g.nombre}`);
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { rol: rol === 'editor' ? 'editor' : 'lector' }));
 }
-export async function guardarPermisosMiembro(g, email, permisos, rol) {
-  const limpio = Object.fromEntries(Object.keys(PERMISOS_BANDA).map((k) => [k, !!permisos[k]]));
-  const datos = { permisos: limpio }; if (rol) datos.rol = rol;
-  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), datos));
-  const txt = Object.entries(limpio).filter(([, v]) => v).map(([k]) => k).join(', ') || 'solo ver';
-  registrar(g.oficinaId, 'permisos-miembro', `${email} en ${g.nombre}: ${txt}`);
+// Solo el responsable de la oficina decide qué ve y qué edita cada persona
+export async function guardarPermisosMiembro(g, email, permisos) {
+  if (!respOf(g.oficinaId)) throw new Error('Solo el responsable de la oficina decide qué ve y qué edita cada persona');
+  const limpio = Object.fromEntries(CLAVES_PERMISOS_BA.map((k) => [k, !!permisos[k]]));
+  APARTADOS_BA.forEach((k) => { if (!APARTADOS[k].sinVer && !APARTADOS[k].soloVer && !limpio[k + 'Ver']) limpio[k] = false; });
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), { permisos: limpio, rol: 'lector' }));
+  registrar(g.oficinaId, 'permisos-miembro', `${email} en ${g.nombre}: ${resumenPermisos(limpio)}`);
+}
+export function resumenPermisos(p) {
+  const ed = Object.keys(APARTADOS).filter((k) => !APARTADOS[k].soloVer && p[k]).map((k) => (APARTADOS[k].tOf ? 'bandas' : APARTADOS[k].t.toLowerCase()));
+  const sin = Object.keys(APARTADOS).filter((k) => !APARTADOS[k].sinVer && !APARTADOS[k].soloVer && p[k + 'Ver'] === false).map((k) => APARTADOS[k].t.toLowerCase());
+  return `${ed.length ? 'edita: ' + ed.join(', ') : 'solo ve'}${sin.length ? ' · no ve: ' + sin.join(', ') : ''}`;
 }
 export async function quitarMiembro(g, email) {
   await escribir(Promise.all([F.deleteDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email)), F.deleteDoc(refBandaIdx(email, g)).catch(() => {})]));
@@ -736,19 +846,21 @@ export async function salirDeBanda(g) {
 // con su cuenta de Google de ESE correo. Si entra con otro correo, no ve nada.
 const refBandaIdx = (email, g) => F.doc(db, 'bandasIdx', `${email}__${g.oficinaId}__${g.id}`);
 export const urlApp = () => location.href.split('#')[0].split('?')[0];
-export async function invitarMiembro(g, { email, nombre = '', miembroId = '', rol = 'lector', permisos = null }) {
-  if (!editaOf(g.oficinaId)) throw new Error('No tienes permiso');
+export async function invitarMiembro(g, { email, nombre = '', miembroId = '', permisos = null }) {
+  if (!invitaBanda(g.oficinaId)) throw new Error('Invitar a la banda lo hace el responsable de la oficina');
   email = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Correo no válido');
-  rol = rol === 'editor' ? 'editor' : 'lector';
-  const pm = Object.fromEntries(Object.keys(PERMISOS_BANDA).map((k) => [k, !!(permisos || permisosPorRol(rol))[k]]));
-  const datos = { email, nombre: String(nombre).slice(0, 120), rol, permisos: pm, invitadoEn: F.serverTimestamp(), invitadoPor: state.email, ...firma() };
+  const refL = F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email);
+  const existe = await F.getDoc(refL).then((x) => x.exists()).catch(() => false);
+  const datos = { email, nombre: String(nombre).slice(0, 120), invitadoEn: F.serverTimestamp(), invitadoPor: state.email, ...firma() };
+  if (!existe) datos.rol = 'lector';   // si ya estaba, no se tocan su rol ni sus permisos
+  if (permisos && respOf(g.oficinaId)) datos.permisos = Object.fromEntries(CLAVES_PERMISOS_BA.map((k) => [k, !!permisos[k]]));
   if (miembroId) datos.miembroId = String(miembroId).slice(0, 40);
   await escribir(Promise.all([
-    F.setDoc(F.doc(db, 'oficinas', g.oficinaId, 'grupos', g.id, 'lectores', email), datos, { merge: true }),
+    F.setDoc(refL, datos, { merge: true }),
     F.setDoc(refBandaIdx(email, g), { email, oficina: g.oficinaId, grupo: g.id, ...firma() })
   ]));
-  registrar(g.oficinaId, 'invitar-miembro', `${email} invitado a ${g.nombre} como ${ROLES_BANDA[rol]}`);
+  registrar(g.oficinaId, 'invitar-miembro', `${email} invitado a ${g.nombre} como integrante de banda`);
 }
 // Une una cuenta con su nombre en «Componentes y equipo» de la banda
 export async function vincularMiembro(g, email, miembroId) {
@@ -832,20 +944,49 @@ export async function borrarOficina(oid, alAvanzar) {
   refs.push(F.doc(db, 'oficinas', oid));
   await borrarRefs(refs);
 }
-export async function añadirStaff(oid, email, nombre, rol = 'editor') {
-  email = email.toLowerCase();
+const rolOfValido = (r) => (r === 'responsable' ? 'responsable' : 'editor');
+function limpiarPermisosOf(permisos) {
+  const limpio = Object.fromEntries(CLAVES_PERMISOS_OF.map((k) => [k, !!permisos[k]]));
+  APARTADOS_OF.forEach((k) => { if (!APARTADOS[k].sinVer && !limpio[k + 'Ver']) limpio[k] = false; });
+  return limpio;
+}
+export async function añadirStaff(oid, email, nombre, rol = 'editor', permisos = null) {
+  email = email.toLowerCase(); rol = rolOfValido(rol);
+  const doc = { email, nombre, rol, ...firma() };
+  if (rol === 'editor' && permisos) doc.permisos = limpiarPermisosOf(permisos);
   await escribir(Promise.all([
-    F.setDoc(F.doc(db, 'oficinas', oid, 'staff', email), { email, nombre, rol, ...firma() }),
+    F.setDoc(F.doc(db, 'oficinas', oid, 'staff', email), doc),
     F.setDoc(F.doc(db, 'staffIdx', `${email}__${oid}`), { email, oficina: oid, rol, ...firma() })
   ]));
-  registrar(oid, 'añadir-persona', `${email} añadido como ${ROLES_OFICINA[rol] || rol}`);
+  registrar(oid, 'añadir-persona', `${email} añadido como ${ROLES_OFICINA[rol]}`);
 }
 export async function cambiarRolStaff(oid, email, rol) {
+  rol = rolOfValido(rol);
   await escribir(Promise.all([
     F.updateDoc(F.doc(db, 'oficinas', oid, 'staff', email), { email, rol, ...firma() }),
     F.setDoc(F.doc(db, 'staffIdx', `${email}__${oid}`), { email, oficina: oid, rol, ...firma() })
   ]));
-  registrar(oid, 'cambiar-rol', `${email} pasa a ${ROLES_OFICINA[rol] || rol}`);
+  registrar(oid, 'cambiar-rol', `${email} pasa a ${ROLES_OFICINA[rol]}`);
+}
+export async function guardarPermisosStaff(oid, email, permisos) {
+  if (!respOf(oid)) throw new Error('Solo el responsable de la oficina decide qué ve y qué edita cada persona');
+  const limpio = limpiarPermisosOf(permisos);
+  await escribir(F.updateDoc(F.doc(db, 'oficinas', oid, 'staff', email), { permisos: limpio, ...firma() }));
+  registrar(oid, 'permisos-persona', `${email}: ${resumenPermisos(limpio)}`);
+}
+// El rol antiguo «consulta» ya no existe: pasa a «Editor de oficina» con todo en «solo ver» (ve lo mismo que antes, sin finanzas)
+const consultaPasadas = new Set();
+export async function pasarConsultaAEditor(oid) {
+  if (!respOf(oid) || state.como) return;
+  for (const p of (state.staff[oid] || []).filter((x) => x.rol === 'consulta' && !consultaPasadas.has(oid + '/' + x.id))) {
+    consultaPasadas.add(oid + '/' + p.id);
+    const permisos = {};
+    APARTADOS_OF.forEach((k) => { permisos[k] = false; if (!APARTADOS[k].sinVer) permisos[k + 'Ver'] = k !== 'finanzas'; });
+    try {
+      await F.updateDoc(F.doc(db, 'oficinas', oid, 'staff', p.id), { email: p.id, rol: 'editor', permisos, ...firma() });
+      await F.setDoc(F.doc(db, 'staffIdx', `${p.id}__${oid}`), { email: p.id, oficina: oid, rol: 'editor', ...firma() });
+    } catch (e) { console.warn('consulta→editor', p.id, e.code || e); }
+  }
 }
 export async function quitarStaff(oid, email) {
   await escribir(Promise.all([
@@ -866,32 +1007,39 @@ export async function todosLosUsuarios() {
   return Object.values(personas).sort((a, b) => (a.nombre || a.email).localeCompare(b.nombre || b.email));
 }
 
-// ---------- Directorio de la oficina ----------
-const refDir = (oid, id) => F.doc(db, 'oficinas', oid, 'directorio', id);
+// ---------- Directorio de sitios: de la oficina o de una banda (gid) ----------
+const colDir = (oid, gid = '') => (gid ? F.collection(db, 'oficinas', oid, 'grupos', gid, 'directorio') : F.collection(db, 'oficinas', oid, 'directorio'));
+const refDir = (oid, id, gid = '') => (gid ? F.doc(db, 'oficinas', oid, 'grupos', gid, 'directorio', id) : F.doc(db, 'oficinas', oid, 'directorio', id));
 export const directorioActivo = () => (enVistaLector() ? [] : state.directorio[state.vista] || []);
-export async function guardarFichaDir(oid, id, datos) {
-  const ref = id ? refDir(oid, id) : F.doc(F.collection(db, 'oficinas', oid, 'directorio'));
-  const prev = id ? (state.directorio[oid] || []).find((x) => x.id === id) : null;
+export const directorioDe = (oid, gid = '') => (gid ? state.dirBanda[gid] : state.directorio[oid]) || [];
+// Quién ve y quién edita el directorio de una banda: la oficina (con permiso de directorio) y sus integrantes (por defecto sí)
+export const veDirBanda = (gid) => { const g = state.grupos[gid]; return !!g && verSec(g.oficinaId, gid, 'directorio'); };
+export const editaDirBanda = (gid) => { const g = state.grupos[gid]; return !!g && permisoBanda(g.oficinaId, gid, 'directorio'); };
+export async function guardarFichaDir(oid, id, datos, gid = '') {
+  if (gid ? !editaDirBanda(gid) : !editaOfS(oid, 'directorio')) throw new Error('No tienes permiso para editar este directorio');
+  const ref = id ? refDir(oid, id, gid) : F.doc(colDir(oid, gid));
+  const prev = id ? directorioDe(oid, gid).find((x) => x.id === id) : null;
   const extra = prev ? { createdAt: prev.createdAt || null, createdBy: prev.createdBy || '' } : { createdAt: F.serverTimestamp(), createdBy: state.email };
-  await escribir(F.setDoc(ref, { ...datos, ...extra, ...firma() }));
+  const { grupoId, oficinaId, ...limpio } = datos;
+  await escribir(F.setDoc(ref, { ...limpio, ...extra, ...firma() }));
   return ref.id;
 }
 export async function notaDir(ficha, texto) {
   const nota = { id: Date.now().toString(36), fecha: new Date().toISOString(), autor: state.nombre || state.email, email: state.email, texto };
-  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id), { notasLog: [nota, ...(ficha.notasLog || [])], ...firma() }));
+  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId), { notasLog: [nota, ...(ficha.notasLog || [])], ...firma() }));
 }
 export async function borrarNotaDir(ficha, idNota) {
-  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id), { notasLog: (ficha.notasLog || []).filter((n) => n.id !== idNota), ...firma() }));
+  await escribir(F.updateDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId), { notasLog: (ficha.notasLog || []).filter((n) => n.id !== idNota), ...firma() }));
 }
 export async function borrarFichaDir(ficha) {
-  await escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id)));
-  registrar(ficha.oficinaId, 'borrar-directorio', `Ficha del directorio borrada: ${ficha.nombre}`);
+  await escribir(F.deleteDoc(refDir(ficha.oficinaId, ficha.id, ficha.grupoId)));
+  if (!ficha.grupoId) registrar(ficha.oficinaId, 'borrar-directorio', `Ficha del directorio borrada: ${ficha.nombre}`);
 }
-export async function importarDirectorio(oid, fichas, alAvanzar) {
+export async function importarDirectorio(oid, fichas, alAvanzar, gid = '') {
   let hechas = 0;
   for (let i = 0; i < fichas.length; i += 50) {
     const lote = fichas.slice(i, i + 50);
-    await escribir(Promise.all(lote.map((f) => F.setDoc(F.doc(F.collection(db, 'oficinas', oid, 'directorio')),
+    await escribir(Promise.all(lote.map((f) => F.setDoc(F.doc(colDir(oid, gid)),
       { ...f, origen: 'Google Maps', createdAt: F.serverTimestamp(), createdBy: state.email, ...firma() }))));
     hechas += lote.length; alAvanzar && alAvanzar(hechas);
   }
@@ -904,9 +1052,9 @@ const listaRecurso = (oid, gid, tipo) => (gid ? state.recBanda[tipo][gid] : stat
 // antes = { gid } del sitio donde estaba la ficha (si se cambia de dueño se mueve con el mismo id)
 export async function guardarRecurso(oid, tipo, id, datos, gid = '', antes = null) {
   if (!['vehiculos', 'material'].includes(tipo)) throw new Error('Tipo no válido');
-  if (gid ? !editaBanda(oid, gid) : !editaOf(oid)) throw new Error('No tienes permiso para editar estos recursos');
+  if (gid ? !permisoBanda(oid, gid, 'recursos') : !editaOfS(oid, 'recursos')) throw new Error('No tienes permiso para editar estos recursos');
   const deAntes = antes && id ? (antes.gid || '') : gid;
-  if (deAntes !== gid && (deAntes ? !editaBanda(oid, deAntes) : !editaOf(oid))) throw new Error('No tienes permiso para cambiarlo de dueño');
+  if (deAntes !== gid && (deAntes ? !permisoBanda(oid, deAntes, 'recursos') : !editaOfS(oid, 'recursos'))) throw new Error('No tienes permiso para cambiarlo de dueño');
   const nid = id || F.doc(F.collection(db, 'oficinas', oid, tipo)).id;
   const prev = id ? listaRecurso(oid, deAntes, tipo).find((x) => x.id === id) : null;
   const extra = prev ? { createdAt: prev.createdAt || null, createdBy: prev.createdBy || '' } : { createdAt: F.serverTimestamp(), createdBy: state.email };
@@ -924,7 +1072,7 @@ export async function borrarRecurso(oid, tipo, id, gid = '') {
 // ---------- Rutas guardadas (por oficina) ----------
 export async function guardarRuta(datos) {
   const oid = state.vista;
-  if (!editaOf(oid)) throw new Error('No tienes permiso para guardar rutas en esta oficina');
+  if (!editaOfS(oid, 'viajes')) throw new Error('No tienes permiso para guardar rutas en esta oficina');
   await escribir(F.setDoc(F.doc(F.collection(db, 'oficinas', oid, 'rutas')), { ...datos, ...firma() }));
 }
 export const borrarRuta = (id) => escribir(F.deleteDoc(F.doc(db, 'oficinas', state.vista, 'rutas', id)));

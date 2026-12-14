@@ -1,7 +1,9 @@
 // Bandas: listado, ficha (con enlace de invitación y miembros) y edición
 import { h, setHTML, $, toast, confirmar, ir, safeUrl, telHref, fmtFecha, todayISO, compartirTexto } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, cambiarRolMiembro, salirDeBanda, ROLES_BANDA, PERMISOS_BANDA, permisosDe, permisosPorRol, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda } from '../db.js';
+import { state, esStaff, invitaBanda, verSec, veDirBanda, editaDirBanda, puedeEditar, gestiona, editaOf, veOficina, enVistaLector, gruposVisibles, oficinaActiva, guardarGrupo, borrarGrupo, enlaceInvitacion, miembrosBanda, quitarMiembro, salirDeBanda, permisosDe, guardarPermisosMiembro, permisoBanda, respOf, CAMPOS_COMPARTIBLES, guardarPermisosBanda, APARTADOS_BA, editaApart } from '../db.js';
+import { tablaPermisos, leerPermisos, ajustarPermisos, textoPermisos } from '../permisos.js';
+const abiertosPerm = new Set();   // personas cuyo «Qué ve y qué edita» está abierto (se mantiene al repintar)
 import { store } from '../util.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, leerMarcas, campoMarcas } from '../form.js';
 import { TIPOS_DIA } from '../catalogos.js';
@@ -49,6 +51,7 @@ export async function detalle(id, _p, main = $('#vista')) {
   const editor = puedeEditar(g);          // editar la ficha (oficina o miembro con permiso)
   const creaHojas = permisoBanda(g.oficinaId, id, 'hojas');
   const gest = gestiona(g);               // enlaces, miembros, borrar (oficina)
+  const inv = gest && invitaBanda(g.oficinaId);   // invitar (enlace o correo): ver invitaBanda en db.js
   const deOficina = veOficina(g.oficinaId);
   const hoy = todayISO();
   const prox = state.eventos.filter((e) => e.grupoId === id && e.fecha >= hoy);
@@ -59,9 +62,9 @@ export async function detalle(id, _p, main = $('#vista')) {
     <a href="#/grupos" class="volver">${ico('atras')} ${deOficina ? 'Bandas' : 'Mis bandas'}</a>
     ${imgSrc(g.portada) ? h`<div class="portada"><img src="${imgSrc(g.portada)}" alt="Portada de ${g.nombre}"></div>` : ''}
     <header class="ficha-cab ${imgSrc(g.portada) ? 'sobre-portada' : ''}">${avatarBanda(g, true)}
-      <div><h1>${g.nombre}</h1><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
-        ${!deOficina ? h`<p>Tu rol: <span class="rol rol-${state.rolBanda[id] === 'editor' ? 'editor' : 'lector'}">${ROLES_BANDA[state.rolBanda[id] || 'lector']}</span></p>
-          <p class="mini muted mis-permisos">Puedes: ${Object.entries(permisosDe(state.permBanda[id])).filter(([, v]) => v).map(([k]) => PERMISOS_BANDA[k].toLowerCase()).join(' · ') || 'ver las hojas de ruta'}</p>` : ''}</div></header>
+      <div><h1>${g.nombre}</h1></div></header>
+    <div class="ficha-info"><p class="sub">${[g.estilo, g.oficinaNombre].filter(Boolean).join(', ')}</p>
+      ${!deOficina ? h`<p>Tu rol: <span class="rol rol-lector">Integrante de banda</span></p>` : ''}</div>
     <div class="acciones">
       ${editor ? h`<a class="btn primary" href="#/grupo/${id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       ${creaHojas ? h`<a class="btn" href="#/evento/nuevo?grupo=${id}">${ico('mas1')}<span>Nueva fecha</span></a>` : ''}
@@ -74,8 +77,11 @@ export async function detalle(id, _p, main = $('#vista')) {
     <div class="rejilla">
       <section class="caja" id="riders-banda"><h2>Riders</h2><div class="r-lista"><p class="muted">Cargando…</p></div>
         <div class="fila-btn">${puedeRiders(g) ? h`<a class="btn sm primary" href="#/rider/${id}/nuevo">${ico('mas1')} Nuevo rider</a>` : ''}<a class="btn sm" href="#/riders?grupo=${id}">Ver repositorio</a></div></section>
+      ${veDirBanda(id) ? h`<section class="caja" id="dir-banda"><h2>Directorio de sitios</h2>
+        <p class="muted">${(state.dirBanda[id] || []).length ? `${state.dirBanda[id].length} sitio${state.dirBanda[id].length === 1 ? '' : 's'} guardado${state.dirBanda[id].length === 1 ? '' : 's'}` : 'Salas, hoteles, restaurantes y locales de ensayo de la banda.'}</p>
+        <div class="fila-btn">${editaDirBanda(id) ? h`<a class="btn sm primary" href="#/directorio/nuevo?banda=${id}">${ico('mas1')} Añadir sitio</a>` : ''}<a class="btn sm" href="#/directorio?banda=${id}">Ver directorio</a></div></section>` : ''}
       ${gest ? h`<section class="caja ancha privado" id="invitacion"><h2>✉️ Invitaciones y miembros (solo la oficina)</h2>
-        ${bloqueInvitarBanda(g)}
+        ${inv ? h`${bloqueInvitarBanda(g)}
         <details class="inv-general"><summary>Enlace general de la banda (sin correo)</summary>
         <p class="mini">Quien tenga este enlace entra como lector con cualquier cuenta de Google. Es más cómodo pero menos seguro que la invitación por correo: mándalo <strong>solo a los miembros de ${g.nombre}</strong>.</p>
         <div class="con-btn"><input id="inv-url" readonly placeholder="Pulsa «Mostrar enlace»"><button class="btn" type="button" id="b-mostrar">Mostrar enlace</button></div>
@@ -84,8 +90,8 @@ export async function detalle(id, _p, main = $('#vista')) {
           <button class="btn sm danger" type="button" id="b-regenerar">Cambiar enlace</button></div>
         <div class="fila-btn"><label class="campo inline"><span>Los enlaces nuevos caducan</span><select id="inv-dias">${[[7, 'a los 7 días'], [30, 'a los 30 días'], [90, 'a los 90 días'], [0, 'nunca']].map(([d, t]) => h`<option value="${d}" ${store.get('diasInvitacion', 30) === d ? 'selected' : ''}>${t}</option>`)}</select></label></div>
         <p class="muted mini" id="inv-caduca"></p>
-        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p></details>
-        <h3>Miembros</h3><p class="muted mini">Por defecto solo leen. «Editor de banda» puede además editar la ficha y las hojas de ruta de esta banda (sin finanzas).</p><div id="miembros"><p class="muted">Cargando…</p></div>
+        <p class="muted mini">«Cambiar enlace» anula el anterior (por si se ha reenviado a quien no debía). Quien ya esté dentro sigue dentro. Un enlace caducado no deja entrar a nadie nuevo.</p></details>` : h`<p class="muted mini">Invitar a la banda lo hace el responsable de la oficina (o un editor que vea todos los apartados de la banda)./p>`}
+        <h3>Miembros</h3><p class="muted mini">Todos son integrantes de banda: por defecto ven la banda (sin DNI ni presskit) y solo editan el directorio de sitios. El responsable lo cambia en Más → Personas y permisos.</p><div id="miembros"><p class="muted">Cargando…</p></div>
       </section>` : ''}
       ${gest ? h`<section class="caja ancha privado" id="permisos-banda"><h2>Datos económicos que ve la banda</h2>
         <p class="mini">Por defecto la banda no ve ningún dato económico. Marca lo que quieres que vea en cada hoja de ruta de ${g.nombre}.</p>
@@ -100,7 +106,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         <div>${m.telefono ? h`<a class="link-ico" href="${telHref(m.telefono)}">${ico('tel')}${m.telefono}</a>` : ''}${m.dieta ? h` <span class="badge">🍽 ${m.dieta}</span>` : ''}</div>
         ${m.email ? h`<div><a class="link-ico" href="mailto:${m.email}">${ico('mail')}${m.email}</a></div>` : ''}${m.emergencia ? h`<div class="mini">🆘 Emergencia: ${m.emergencia}</div>` : ''}</li>`)}</ul></section>` : ''}
       ${bloqueTourParty(g)}
-      ${bloquePresskit({ oid: g.oficinaId, gid: g.id })}
+      ${verSec(g.oficinaId, id, 'presskit') || permisoBanda(g.oficinaId, id, 'presskit') ? bloquePresskit({ oid: g.oficinaId, gid: g.id }) : ''}
       ${g.rooming?.length ? h`<section class="caja" id="rooming-banda"><h2>Rooming</h2><ul class="simple">${g.rooming.map((r) => h`<li><strong>${TIPOS_HAB[r.tipo] || 'Habitación'}</strong> ${r.ocupantes}${r.notas ? h` <span class="muted mini">· ${r.notas}</span>` : ''}</li>`)}</ul>
         <p class="muted mini">${g.rooming.length} habitaci${g.rooming.length === 1 ? 'ón' : 'ones'}. En cada hoja de ruta, «Copiar rooming de la banda» lo pasa al hotel.</p></section>` : ''}
       ${bloqueMerch(g)}
@@ -136,24 +142,24 @@ export async function detalle(id, _p, main = $('#vista')) {
     $('#inv-caduca').textContent = caduca ? `Este enlace caduca el ${caduca.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Este enlace no caduca.';
     return url;
   };
-  $('#inv-dias').onchange = (e) => { store.set('diasInvitacion', +e.target.value); toast('Se aplicará al próximo enlace que crees («Cambiar enlace»)'); };
+  if (inv) $('#inv-dias').onchange = (e) => { store.set('diasInvitacion', +e.target.value); toast('Se aplicará al próximo enlace que crees («Cambiar enlace»)'); };
   $('#b-permisos')?.addEventListener('click', async (e) => {
     const permisos = Object.fromEntries([...document.querySelectorAll('[data-permiso]')].map((c) => [c.dataset.permiso, c.checked]));
     e.target.closest('button').disabled = true;
     try { await guardarPermisosBanda(g, permisos); toast('Permisos guardados: la banda ya ve solo lo marcado'); }
     catch (er) { toast(er.message, 'error'); } finally { e.target.closest('button').disabled = false; }
   });
-  $('#b-mostrar').onclick = () => obtener().catch((e) => toast(e.message, 'error'));
+  if (inv) $('#b-mostrar').onclick = () => obtener().catch((e) => toast(e.message, 'error'));
   $('#b-invitar').onclick = () => { $('#invitacion').scrollIntoView({ behavior: 'smooth' }); };
-  $('#b-copiar').onclick = async () => {
+  if (inv) $('#b-copiar').onclick = async () => {
     const url = $('#inv-url').value || await obtener();
     try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { $('#inv-url').select(); toast('Selecciona y copia el enlace', 'aviso'); }
   };
-  $('#b-compartir').onclick = async () => {
+  if (inv) $('#b-compartir').onclick = async () => {
     const url = $('#inv-url').value || await obtener();
     compartirTexto(`${g.oficinaNombre || 'Stage Pilot'} — ${g.nombre}`, `Hola, aquí tienes el acceso a las hojas de ruta de ${g.nombre} en la app de ${g.oficinaNombre || 'Stage Pilot'}. Entra con tu cuenta de Google:\n${url}`);
   };
-  $('#b-regenerar').onclick = async () => {
+  if (inv) $('#b-regenerar').onclick = async () => {
     if (!await confirmar('Cambiar enlace', 'El enlace anterior dejará de funcionar. ¿Crear uno nuevo?', 'Cambiar', 'danger')) return;
     try { await obtener(true); toast('Enlace nuevo creado'); } catch (e) { toast(e.message, 'error'); }
   };
@@ -162,12 +168,11 @@ export async function detalle(id, _p, main = $('#vista')) {
     const box = $('#miembros'); if (!box) return;
     try {
       const ms = await miembrosBanda(g);
-      setHTML(box, ms.length ? h`<p class="muted mini">Elige un rol de partida y ajusta qué puede hacer cada persona. Los cambios se aplican al momento.</p>
-        <ul class="contactos miembros-perm">${ms.map((m) => { const pm = permisosDe(m); return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
+      const resp = respOf(g.oficinaId);
+      setHTML(box, ms.length ? h`<p class="muted mini">${resp ? h`Qué ve y qué edita cada persona se cambia en <a href="#/personas">Más → Personas y permisos</a>.` : 'Solo el responsable de la oficina decide qué ve y qué edita cada persona.'}</p>
+        <ul class="contactos miembros-perm">${ms.map((m) => { return h`<li data-miembro="${m.id}"><strong>${nombreVinculado(g, m) || m.nombre || m.id}</strong> <span class="muted">${m.id}</span>${m.invitadoEn && !m.entroEn ? h` <span class="badge aviso">Invitado · aún no ha entrado</span>` : ''}
         ${selectVinculo(g, m)}
-        <div class="fila-btn"><select class="sel-rol" data-rol="${m.id}" aria-label="Rol de ${m.nombre || m.id}">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${(m.rol || 'lector') === k ? 'selected' : ''}>${t}</option>`)}</select>
-        <button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div>
-        <div class="permisos-persona">${Object.entries(PERMISOS_BANDA).map(([k, t]) => h`<label class="chk"><input type="checkbox" data-perm="${k}" data-email="${m.id}" ${pm[k] ? 'checked' : ''}> ${t}</label>`)}</div></li>`; })}</ul>`
+        <div class="fila-btn"><button class="btn sm danger" type="button" data-quitar="${m.id}">Quitar acceso</button></div></li>`; })}</ul>`
         : h`<p class="muted">Nadie se ha unido todavía.</p>`);
     } catch (e) { setHTML(box, h`<p class="muted">No se pudieron cargar: ${e.message}</p>`); }
   };
@@ -176,16 +181,6 @@ export async function detalle(id, _p, main = $('#vista')) {
   $('#miembros').onchange = async (e) => {
     const v = e.target.closest('[data-vincular]');
     if (v) { try { await guardarVinculo(g, v.dataset.vincular, v.value); pintarMiembros(); repintarInv && repintarInv(); } catch (er) { toast(er.message, 'error'); } return; }
-    const c = e.target.closest('[data-perm]');
-    if (c) {
-      const li = c.closest('[data-miembro]');
-      const permisos = Object.fromEntries([...li.querySelectorAll('[data-perm]')].map((x) => [x.dataset.perm, x.checked]));
-      try { await guardarPermisosMiembro(g, c.dataset.email, permisos); toast('Permisos guardados'); } catch (er) { toast(er.message, 'error'); pintarMiembros(); }
-      return;
-    }
-    const s = e.target.closest('[data-rol]'); if (!s) return;
-    // El rol es un punto de partida: aplica sus permisos por defecto
-    try { await guardarPermisosMiembro(g, s.dataset.rol, permisosPorRol(s.value), s.value); toast(`${s.dataset.rol}: ${ROLES_BANDA[s.value]}`); pintarMiembros(); } catch (er) { toast(er.message, 'error'); pintarMiembros(); }
   };
   $('#miembros').onclick = async (e) => {
     const b = e.target.closest('[data-quitar]'); if (!b) return;

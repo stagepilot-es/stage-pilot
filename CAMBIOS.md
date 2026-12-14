@@ -1,5 +1,13 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.50.0 — 14/12/2026 — Rider con portada, título y vista previa
+- **Portada del rider**: imagen propia (JPG, PNG o WebP), con el título encima abajo, en el centro o arriba, y la imagen llenando la portada o entera. Sin imagen, sale con el color de la oficina. Cuenta como uno de los 8 archivos del rider.
+- **Título y subtítulo del rider** para la portada y el PDF (si no se pone título, se usa el nombre del rider).
+- **Pie de página**: cada página del PDF del rider lleva «Página N de M · banda · oficina», también desde el enlace del técnico.
+- **Más opciones de diseño** (Portada y diseño del PDF): tamaño de letra, estilo de títulos y tablas (el de la oficina, sencillo, con color o cebra), con o sin cabecera de la oficina y cada familia en página nueva. En «Orden de los apartados», la casilla «PDF» quita un apartado solo del PDF.
+- **Vista previa del PDF en el editor**: al lado del formulario en el ordenador y en la pestaña «Vista previa» en el móvil y la tableta. Se pone al día mientras se escribe.
+- El modo invitado se ha vuelto a construir con todo lo nuevo. Prueba nueva: `tests/e2e/v81_test.py`.
+
 ## v3.49.1 — 09/12/2026 — El tour book lleva las fechas de la gira
 - El PDF del tour book se llama con la primera y la última fecha de la gira en vez de la de exportación (p. ej. «Tour book - Los Acoples - 12-12-2026 al 19-12-2026»; si es una sola fecha, solo esa).
 

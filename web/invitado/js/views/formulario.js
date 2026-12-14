@@ -3,8 +3,7 @@
 // - En cada fecha (pestaña Preproducción): crear el enlace, enviarlo por Gmail (hilo), revisar lo que contesta y aplicarlo.
 // - #/preproduccion: todas las fechas próximas con su avance y el estado del formulario.
 // Nunca hay dinero: el catálogo (js/formcampos.js) no lo incluye.
-import { state, onChange, editaOf, enVistaLector, oficinaActiva, eventosVisibles, leerPlantillaForm, guardarPlantillaForm, crearFormulario, actualizarFormulario,
-  borrarFormulario, urlFormulario, caducaEn, tokenGmail, actualizarEvento, leerProduccion, guardarProduccion } from '../db.js';
+import { state, onChange, editaOf, enVistaLector, oficinaActiva, eventosVisibles, leerPlantillaForm, guardarPlantillaForm, crearFormulario, actualizarFormulario, borrarFormulario, urlFormulario, caducaEn, tokenGmail, actualizarEvento, leerProduccion, guardarProduccion, editaOfS, editaApart } from '../db.js';
 import { h, raw, setHTML, $, $$, toast, confirmar, modal, fmtFecha, todayISO, ir } from '../util.js';
 import { CAMPOS_FORM, CAMPO, MODOS, plantillaCompleta, leer, vacio, mismo, textoValor, rellenar, limpiarValor } from '../formcampos.js';
 import { PLANTILLA_PRE as PRE_TODAS, FASES } from './preproduccion.js';
@@ -15,7 +14,7 @@ import { enviarCorreo, urlRedactarGmail, correoValido } from '../gmail.js';
 import { ico } from '../iconos.js';
 const nombresGrupos = (ev) => state.grupos[ev.grupoId]?.nombre || '';
 
-export const puedePre = () => !enVistaLector() && !!state.vista && !!oficinaActiva() && editaOf(state.vista);
+export const puedePre = () => !!oficinaActiva() && editaApart('hojas');
 const ESTADOS = { enviado: 'Enviado, sin respuesta', respondido: 'Ha contestado: revisar', revisado: 'Revisado' };
 const fechaLarga = (f) => fmtFecha(f, { weekday: 'long', day: 'numeric', month: 'long' });
 const segs = (t) => (t?.seconds ? t.seconds * 1000 : t?.toDate ? +t.toDate() : t ? +new Date(t) : 0);
@@ -130,7 +129,7 @@ async function conGmail(fn, cuenta = '') {
 
 // ---------- Bloque dentro de la pestaña Preproducción de una fecha ----------
 export function pintarBloqueForm(box, ev, alAplicar) {
-  if (!box || !editaOf(ev.oficinaId)) return;
+  if (!box || !editaOfS(ev.oficinaId, 'hojas')) return;
   let plantilla = null, abierta = false;
   const pintar = () => {
     const f = formulariosDe(ev)[0];

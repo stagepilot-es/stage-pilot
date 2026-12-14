@@ -1,8 +1,8 @@
 // Calculadora de viajes: km, tiempo, combustible, peajes, coste por persona. Paradas intermedias.
 import { h, setHTML, $, $$, toast, modal, debounce, fmtDuracion, fmtEuro, fmtNum, store, confirmar, fmtFecha, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, enVistaLector, editaOf, puedeEditarAlgo, eventosVisibles, puedeEditar, actualizarEvento, guardarRuta, borrarRuta } from '../db.js';
-const puedeRutas = () => !enVistaLector() && editaOf(state.vista);
+import { state, enVistaLector, editaOf, puedeEditarAlgo, eventosVisibles, puedeEditar, actualizarEvento, guardarRuta, borrarRuta, editaApart } from '../db.js';
+const puedeRutas = () => editaApart('viajes');
 import { geocodificar, ruta, gmapsRuta, buscarLugares } from '../geo.js';
 import { DEFAULTS } from '../config.js';
 import { recursosDe } from './recursos.js';

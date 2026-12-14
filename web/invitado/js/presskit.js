@@ -5,7 +5,7 @@
 // mientras el enlace esté activo; se puede desactivar en cualquier momento (firestore.rules → /presskits).
 import { h, setHTML, $, $$, toast, confirmar, ir, safeUrl, compartirTexto } from './util.js';
 import { ico } from './iconos.js';
-import { state, interno, editaOf, editaBanda, urlApp } from './db.js';
+import { state, interno, editaOf, editaBanda, urlApp, editaOfS, permisoBanda } from './db.js';
 import { revisarYEnviar, remitenteOficina } from './correo.js';
 
 const F = () => interno.F;
@@ -21,7 +21,7 @@ export const urlPresskit = (t) => urlApp().replace(/[^/]*$/, '') + 'presskit.htm
 const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-export const puedePK = ({ oid, gid }) => (gid ? editaBanda(oid, gid) : editaOf(oid));
+export const puedePK = ({ oid, gid }) => (gid ? permisoBanda(oid, gid, 'presskit') : editaOfS(oid, 'presskit'));
 const duenio = ({ oid, gid }) => (gid ? state.grupos[gid] : state.oficinas[oid]);
 const nombreDe = (d) => (d.gid ? state.grupos[d.gid]?.nombre : state.oficinas[d.oid]?.nombre) || 'Presskit';
 
@@ -63,10 +63,10 @@ export async function montarPresskit(caja) {
   const d = { oid: caja.dataset.oid, gid: caja.dataset.gid };
   const box = caja.querySelector('[data-pk]'), puede = puedePK(d);
   let pk;
-  try { pk = await buscarPresskit(d); } catch (e) { setHTML(box, h`<p class="muted">No se pudo cargar: ${e.message}</p>`); return; }
+  try { pk = await buscarPresskit(d); } catch (e) { if (e.code === 'permission-denied') { caja.hidden = true; return; } setHTML(box, h`<p class="muted">No se pudo cargar: ${e.message}</p>`); return; }
   if (!pk) {
     if (!puede) { caja.hidden = true; return; }
-    setHTML(box, h`<p class="muted">Bio, fotos, logos, rider y enlaces en una página para mandar al promotor. Lo abre sin cuenta y lo descarga todo de una vez.</p>
+    setHTML(box, h`${caja.classList.contains('pk-banda') ? h`<p class="muted mini">Sin presskit todavía.</p>` : h`<p class="muted">Bio, fotos, logos, rider y enlaces en una página para mandar al promotor. Lo abre sin cuenta y lo descarga todo de una vez.</p>`}
       <div class="fila-btn"><button type="button" class="btn sm primary" data-pk-crear>${ico('mas1')} Crear presskit</button></div>`);
     box.querySelector('[data-pk-crear]').onclick = async (e) => {
       e.target.disabled = true;
@@ -83,9 +83,27 @@ export async function montarPresskit(caja) {
       <a class="btn sm" href="${urlPresskit(pk.id)}" target="_blank" rel="noopener">Ver como el promotor</a>
       ${pk.publico ? h`<button type="button" class="btn sm" data-pk-copiar>${ico('compartir')} Copiar enlace</button>
         ${puede ? h`<button type="button" class="btn sm" data-pk-correo>${ico('gmail')} Mandar al promotor</button>` : ''}` : ''}
+      ${puede ? h`<button type="button" class="btn sm danger" data-pk-borrar>${ico('borrar')} Borrar presskit</button>` : ''}
     </div>`);
   box.querySelector('[data-pk-copiar]')?.addEventListener('click', () => compartirTexto(`Presskit · ${pk.titulo || nombreDe(d)}`, urlPresskit(pk.id)));
   box.querySelector('[data-pk-correo]')?.addEventListener('click', () => mandarPresskit(pk, d));
+  box.querySelector('[data-pk-borrar]')?.addEventListener('click', async () => {
+    if (!await confirmar('Borrar presskit', `Se borrarán el texto, las fotos y los archivos del presskit de ${nombreDe(d)}, y el enlace dejará de funcionar. No se puede deshacer.`, 'Borrar', 'danger')) return;
+    try { await borrarTodo(pk.id, pk.archivos || []); toast('Presskit borrado'); montarPresskit(caja); } catch (er) { toast('No se pudo borrar: ' + er.message, 'error'); }
+  });
+}
+
+// =================== PRESSKITS DE LAS BANDAS (en Mi oficina) ===================
+// Uno por banda: la oficina los crea, los edita y los borra desde aquí.
+export function bloquePresskitsBandas(oid) {
+  const bandas = Object.values(state.grupos).filter((g) => g.oficinaId === oid).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
+  if (!editaOfS(oid, 'presskit') || !bandas.length) return '';
+  return h`<section class="caja" id="presskits-bandas"><h2>Presskits de las bandas</h2>
+    <p class="muted mini">Un presskit por banda. La banda no lo ve salvo que se lo permitas en Más → Personas y permisos.</p>
+    ${bandas.map((g) => h`<div class="pk-banda" data-oid="${oid}" data-gid="${g.id}"><h3>${g.nombre}</h3><div data-pk><p class="muted">Cargando…</p></div></div>`)}</section>`;
+}
+export function montarPresskitsBandas(caja) {
+  caja?.querySelectorAll('.pk-banda').forEach((b) => montarPresskit(b));
 }
 
 export async function crearPresskit(d) {

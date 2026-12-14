@@ -3,7 +3,7 @@
 // las asigna a los campos del formulario con un diccionario de sinónimos + lo APRENDIDO por cada oficina:
 // cada vez que alguien corrige una asignación y aplica, la oficina recuerda esa etiqueta para la próxima vez.
 import { h, setHTML, $, $$, toast, normaliza } from './util.js';
-import { state, editaOf, interno } from './db.js';
+import { state, editaOf, interno, editaOfS } from './db.js';
 import { añadirFilas } from './form.js';
 import { extraerFechas, extraerHoras } from './gmail.js';
 
@@ -165,7 +165,7 @@ async function aprender(oid, nuevas) {
   if (!oid || !Object.keys(nuevas).length) return;
   const local = JSON.parse(localStorage.getItem('mt.aprendido.' + oid) || '{}');
   Object.assign(local, nuevas); localStorage.setItem('mt.aprendido.' + oid, JSON.stringify(local));
-  if (!editaOf(oid)) return; // los miembros de banda aprenden solo en su dispositivo
+  if (!editaOfS(oid, 'hojas')) return; // los miembros de banda aprenden solo en su dispositivo
   const aj = await leerAjustes(oid);
   const mapa = { ...(aj.mapa || {}), ...nuevas };
   const claves = Object.keys(mapa); if (claves.length > 400) claves.slice(0, claves.length - 400).forEach((k) => delete mapa[k]);

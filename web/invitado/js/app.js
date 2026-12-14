@@ -3,7 +3,7 @@ import { h, setHTML, $, $$, toast, ir } from './util.js';
 import { ico } from './iconos.js';
 import { APP_NAME, APP_VERSION } from './config.js';
 import { aplicarTema } from './tema.js';
-import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
+import { state, iniciar, entrar, salir, onChange, esStaff, opcionesVista, cambiarVista, oficinaActiva, guardarInvitacion, invitacionPendiente, enVistaLector, puedeEditarAlgo, veApart, editaApart, veFinanzas, veApartado, veDirBanda, editaDirBanda, dirOficinaVisible, respOf, nombreRolOf, rolOficina, ROLES_OFICINA, DEMO } from './db.js';
 import * as Eventos from './views/eventos.js';
 import * as Grupos from './views/grupos.js';
 import * as Viajes from './views/viajes.js';
@@ -24,6 +24,7 @@ import { bandasMerch } from './views/recursos.js';
 import * as Riders from './views/riders.js';
 import * as Merch from './views/merch.js';
 import * as Pregunta from './views/pregunta.js';
+import * as Personas from './views/personas.js';
 import * as Presskit from './presskit.js';
 import './buscalugar.js';
 import { pantallaSinAcceso } from './acceso.js';
@@ -51,7 +52,21 @@ leerInvitacionDeURL();
 
 // ---------- Rutas ----------
 // Vehículos y material: la oficina y quien está en alguna banda (ve lo exclusivo de su banda)
-const veRecursos = () => esStaff() || state.bandasLector.length > 0;
+// Directorio de sitios: el de la oficina o el de una banda (?banda=<id>); mientras carga la banda se deja pasar y la vista lo comprueba
+const bandaQ = () => rutaActual().params.banda || '';
+const veDirAlguna = () => Object.keys(state.grupos).some((g) => veDirBanda(g));
+const veDir = () => {
+  const { banda: g, oficina: o } = rutaActual().params;
+  if (g) return !state.grupos[g] || veDirBanda(g);
+  if (o) return true; // la vista comprueba si la oficina se lo comparte
+  return esStaff() && !enVistaLector() ? veApart('directorio') : veDirAlguna();
+};
+const editaDir = () => { const g = bandaQ(); return g ? !state.grupos[g] || editaDirBanda(g) : editaApart('directorio'); };
+const cargandoPermisosBanda = () => (state.staffDe.length && (!state.vista || (state.vista !== '__lector' && !state.oficinas[state.vista])))
+  || (!state.esSuper && state.bandasLector.some((k) => { const [o, g] = k.split('/'); return !state.staffDe.includes(o) && (!(g in state.rolBanda) || !state.grupos[g]); }));
+// Personas y permisos: solo el responsable de la oficina activa (o el administrador)
+const esResp = () => !enVistaLector() && !!oficinaActiva() && respOf(state.vista);
+const veRecursos = () => (esStaff() || state.bandasLector.length > 0) && veApartado('recursos');
 const RUTAS = [
   { re: /^\/eventos$/, v: Eventos.lista, nav: 'eventos' },
   { re: /^\/evento\/nuevo$/, v: (p) => Eventos.editar(null, p), nav: 'eventos', permiso: puedeEditarAlgo },
@@ -59,7 +74,7 @@ const RUTAS = [
   { re: /^\/evento\/([^/]+)\/merch$/, v: (p, m, main) => Merch.ventas(m[1], main), nav: 'eventos' },
   { re: /^\/evento\/([^/]+)$/, v: (p, m) => Eventos.detalle(m[1]), nav: 'eventos' },
   { re: /^\/grupos$/, v: Grupos.lista, nav: 'grupos' },
-  { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: esStaff },
+  { re: /^\/grupo\/nuevo$/, v: () => Grupos.editar(null), nav: 'grupos', permiso: () => editaApart('banda') },
   { re: /^\/grupo\/([^/]+)\/editar$/, v: (p, m) => Grupos.editar(m[1]), nav: 'grupos', permiso: () => esStaff() || Object.keys(state.permBanda).length > 0 },
   { re: /^\/grupo\/([^/]+)\/merch$/, v: (p, m, main) => Merch.lista(m[1], main), nav: 'grupos' },
   { re: /^\/grupo\/([^/]+)\/merch-pedido\/nuevo$/, v: (p, m, main) => Merch.editarPedido(m[1], null, main), nav: 'mas' },
@@ -71,12 +86,12 @@ const RUTAS = [
   { re: /^\/rider\/([^/]+)\/nuevo$/, v: (p, m, main) => Riders.editar(p, [m[0], m[1], 'nuevo'], main), nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)\/editar$/, v: Riders.editar, nav: 'mas' },
   { re: /^\/rider\/([^/]+)\/([^/]+)$/, v: Riders.detalle, nav: 'mas' },
-  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: esStaff },
-  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1]), nav: 'directorio', permiso: esStaff },
-  { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: esStaff },
+  { re: /^\/directorio$/, v: Directorio.lista, nav: 'directorio', permiso: () => veDir() },
+  { re: /^\/directorio\/nuevo$/, v: (p) => Directorio.editar(null, p), nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/importar$/, v: Directorio.importar, nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/([^/]+)\/editar$/, v: (p, m) => Directorio.editar(m[1], p), nav: 'directorio', permiso: () => editaDir() },
+  { re: /^\/directorio\/([^/]+)$/, v: (p, m) => Directorio.detalle(m[1], p), nav: 'directorio', permiso: () => veDir() },
+  { re: /^\/finanzas$/, v: Finanzas.vista, nav: 'mas', permiso: () => esStaff() && veFinanzas() },
   { re: /^\/recursos$/, v: (p, m, main) => Recursos.lista(p, null, main), nav: 'mas', permiso: veRecursos },
   { re: /^\/presskit\/([A-Za-z0-9_-]{24,64})$/, v: (p, m, main) => Presskit.editar(m[1], main), nav: 'mas' },
   { re: /^\/merch$/, v: (p, m, main) => Merch.portada(p, null, main), nav: 'mas', permiso: veRecursos },
@@ -93,6 +108,7 @@ const RUTAS = [
   { re: /^\/gmail$/, v: Gmail.vista, nav: 'mas', permiso: puedeEditarAlgo },
   { re: /^\/oficina$/, v: Oficina.vista, nav: 'mas', permiso: esStaff },
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
+  { re: /^\/personas$/, v: Personas.vista, nav: 'mas', permiso: () => esResp() },
   { re: /^\/ajustes$/, v: Ajustes.vista, nav: 'mas' },
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
@@ -124,7 +140,11 @@ export async function pintar() {
   try {
     const { path, params } = rutaActual();
     const r = RUTAS.find((x) => x.re.test(path));
-    if (!r || (r.permiso && !r.permiso())) { ir('/eventos'); return; }
+    if (!r || (r.permiso && !r.permiso())) {
+      // Aún no han llegado la oficina o los permisos de alguna banda: se espera en vez de mandar a Hojas
+      if (r && cargandoPermisosBanda()) { setHTML($('#vista'), h`<div class="vacio">Cargando…</div>`); return; }
+      ir('/eventos'); return;
+    }
     ajustarNav();
     $$('.nav a').forEach((a) => a.classList.toggle('activo', a.dataset.nav === r.nav || (r.nav === 'lugares' && a.dataset.nav === 'mas' && puedePre())));
     await r.v(params, path.match(r.re), $('#vista'));
@@ -154,8 +174,8 @@ function pintarCabecera() {
   const ops = opcionesVista();
   const of = oficinaActiva();
   const ro = !enVistaLector() && state.vista ? rolOficina(state.vista) : null;
-  const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro, ROLES_OFICINA[ro] || 'Oficina'] : Object.values(state.rolBanda).includes('editor') ? ['editor', 'Editor de banda'] : ['lector', 'Banda'];
-  const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', consulta: 'Consulta', lector: 'Banda' }[rol[0]] || rol[1];
+  const rol = state.esSuper ? ['admin', 'Administrador'] : ro ? [ro === 'consulta' ? 'editor' : ro, nombreRolOf(ro) || 'Oficina'] : ['lector', 'Integrante de banda'];
+  const corto = { admin: 'Admin', responsable: 'Resp.', editor: 'Editor', lector: 'Banda' }[rol[0]] || rol[1];
   setHTML($('#cab-usuario'), h`<span class="rol rol-${rol[0]}" title="${rol[1]}"><span class="rol-largo">${rol[1]}</span><span class="rol-corto" aria-hidden="true">${corto}</span></span>`);
   const id = identidadActiva();
   const bandas = enVistaLector() ? gruposVisibles().map((g) => g.nombre).filter(Boolean) : [];
@@ -174,7 +194,10 @@ const TITULO_BASE = window.__spTitulo || document.title;
 function identidadActiva() {
   if (enVistaLector()) {
     const g = gruposVisibles()[0];
-    return g ? { nombre: g.oficinaNombre || APP_NAME, marca: g.oficinaMarca || {}, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
+    // Cada integrante puede cambiar colores, letra y alineación a su gusto (Ajustes → Mi apariencia); el logo sigue siendo el de la oficina
+    const ap = state.como ? null : state.apariencia;
+    const marca = ap ? { ...(g?.oficinaMarca || {}), ...ap } : (g?.oficinaMarca || {});
+    return g ? { nombre: g.oficinaNombre || APP_NAME, marca, logo: g.oficinaLogo || '' } : { nombre: APP_NAME, marca, logo: '' };
   }
   const of = oficinaActiva();
   return of ? { nombre: of.nombre || APP_NAME, marca: of.marca || {}, logo: of.logoUrl || '' } : { nombre: APP_NAME, marca: {}, logo: '' };
@@ -217,7 +240,7 @@ function aplicarIconoPestana(src) {
 function montarShell() {
   const items = esStaff()
     ? [['grupos', '/grupos', 'Bandas'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['pre', '/preproduccion', 'Preprod.'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']]
-    : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
+    : [['grupos', '/grupos', 'Mi banda'], ['eventos', '/eventos', 'Hojas'], ['viajes', '/viajes', 'Viajes'], ['directorio', '/directorio', 'Directorio'], ['lugares', '/lugares', 'Lugares'], ['mas', '/mas', 'Más']];
   setHTML($('#app'), h`
     <header class="cab">
       <a href="#/eventos" class="logo" aria-label="Inicio">${SIMBOLO}</a>
@@ -238,15 +261,16 @@ function montarShell() {
 function vistaMas(_, __, main) {
   const items = [
     esStaff() && ['grupos', '/oficina', state.esSuper ? 'Oficinas y personal' : 'Mi oficina', state.esSuper ? (state.solicitudes.length ? (state.solicitudes.length === 1 ? '1 solicitud de oficina pendiente' : `${state.solicitudes.length} solicitudes de oficina pendientes`) : 'Aprueba oficinas nuevas y nombra a su personal') : 'Equipo, roles y datos de la oficina'],
+    esResp() && ['grupos', '/personas', 'Personas y permisos', 'Todo el equipo y los integrantes de cada banda: quién ve y quién edita cada apartado'],
     state.esSuper && ['usuarios', '/usuarios', 'Usuarios y roles', 'Decide el rol de cada persona en cada oficina y banda'],
     ['pregunta', '/pregunta', 'Pregunta', 'Chat: pregunta en lenguaje normal por horarios, hotel, viajes o contactos'],
-    ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
+    veApartado('riders') && ['documento', '/riders', 'Riders', 'Rider técnico y de hospitality, canales, stage plot y PDF de cada banda'],
     puedePre() && ['lugares', '/lugares', 'Lugares', 'Recintos, hoteles, restaurantes y parkings con mapa'],
     puedePre() && ['pre', '/formulario-promotor', 'Formulario del promotor', 'Qué ve y qué rellena el promotor en el enlace; texto del correo'],
     veRecursos() && ['camion', '/vehiculos', 'Vehículos', 'Furgonetas, coches y camiones de la oficina y de cada banda; ITV y seguros'],
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
     veRecursos() && bandasMerch().length && ['material', '/merch', 'Merchandising', 'Productos, stock por talla, ventas en cada concierto y pedidos al proveedor'],
-    esStaff() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
+    esStaff() && veFinanzas() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
     puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
     ['documento', '/sugerencias', 'Comentarios y sugerencias', state.esSuper ? 'Lo que os escriben los usuarios, y escribir uno' : '¿Algo no funciona o se te ocurre una mejora? Cuéntanoslo'],
@@ -282,6 +306,9 @@ function botonEntrar() {
 // Responsable y editores de oficina: «Preproducción» ocupa el sitio de «Lugares» (que pasa a Más). El resto ve Lugares.
 let pendientesVistos = -1;
 function ajustarNav() {
+  const dir = $('.nav a[data-nav="directorio"]'), via = $('.nav a[data-nav="viajes"]');
+  if (dir) dir.hidden = !(esStaff() && !enVistaLector() ? veApart('directorio') : veDirAlguna());
+  if (via) via.hidden = esStaff() && !enVistaLector() && !veApart('viajes');
   const pre = puedePre();
   const a = $('.nav a[data-nav="pre"]'), l = $('.nav a[data-nav="lugares"]');
   if (a) a.hidden = !pre;
@@ -496,14 +523,22 @@ function alternarMarca(bl) {
   guardarMarcas(o); pintarEstado(bl);
   toast(manual ? `«${nombre}»: lo vuelve a calcular la app` : `«${nombre}» marcado como ${!auto ? 'completo' : 'pendiente'}`);
 }
+// Bloques que la persona ha abierto en cada pantalla: siguen abiertos aunque la pantalla se vuelva a pintar
+// (llegan datos nuevos de la base de datos y se repinta; antes se cerraban solos al momento)
+const abiertosBloques = new Set();
+const claveBloque = (bl) => location.hash.split('?')[0] + '|' + (bl.id || '') + '|' + nombreBloque(bl);
+let rutaBloques = '';
 function marcarPlegables(raiz = document) {
+  // Al cambiar de pantalla, todo vuelve a salir plegado de serie
+  const ruta = location.hash.split('?')[0];
+  if (ruta !== rutaBloques) { rutaBloques = ruta; abiertosBloques.clear(); }
   raiz.querySelectorAll(TITULOS).forEach((tit) => {
     const bl = tit.parentElement;
     if (bl.closest(FUERA)) return;
     if (!bl.dataset.plegable) {
       bl.dataset.plegable = '1'; tit.classList.add('bloque-tit');
       tit.setAttribute('role', 'button'); tit.tabIndex = 0;
-      const plegado = !window.__spDesplegado;
+      const plegado = !window.__spDesplegado && !abiertosBloques.has(claveBloque(bl));
       bl.classList.toggle('plegado', plegado); tit.setAttribute('aria-expanded', String(!plegado));
     }
     pintarEstado(bl);
@@ -514,6 +549,7 @@ function alternarPliegue(bl, forzar) {
   const plegar = forzar ?? !bl.classList.contains('plegado');
   bl.classList.toggle('plegado', plegar);
   tituloDe(bl)?.setAttribute('aria-expanded', String(!plegar));
+  if (bl.dataset.plegable) { const k = claveBloque(bl); if (plegar) abiertosBloques.delete(k); else abiertosBloques.add(k); }
 }
 let rafPliegue = 0;
 new MutationObserver(() => { if (!rafPliegue) rafPliegue = requestAnimationFrame(() => { rafPliegue = 0; marcarPlegables(); }); })

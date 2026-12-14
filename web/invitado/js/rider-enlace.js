@@ -21,7 +21,7 @@ function copia(g, r) {
   const logo = imgSrc(g.oficinaLogo || '');
   return {
     rider: {
-      ...pick(r, ['nombre', 'version', 'intro', 'tiempos', 'canales', 'plot', 'miembros', 'contactos', 'orden', 'letra', 'alinear']),
+      ...pick(r, ['nombre', 'titulo', 'subtitulo', 'version', 'intro', 'tiempos', 'canales', 'plot', 'miembros', 'contactos', 'orden', 'letra', 'alinear', 'diseno', 'pdfOcultos']),
       secciones: (r.secciones || []).map((s) => pick(s, ['id', 'titulo', 'texto', 'familia'])),
       adjuntos: (r.adjuntos || []).map((a) => pick(a, ['id', 'tipo', 'nombre', 'mime', 'bytes', 'partes']))
     },

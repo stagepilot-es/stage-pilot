@@ -194,10 +194,10 @@ function editorColores(marca) {
     <div class="mc-avisos" aria-live="polite"></div>
     <button type="button" class="btn sm ghost" data-col-todo>Volver todos los colores a los de serie</button></details>`;
 }
-export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética', colores = false, texto = colores }) {
+export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo = 'Imagen y estética', colores = false, texto = colores, imagenes = true }) {
   const r = resolver(marca);
   return h`<fieldset class="editor-marca" id="${id}"><legend>${titulo}</legend>
-    <div class="marca-imgs">
+    ${imagenes ? h`<div class="marca-imgs">
       <div class="marca-img" data-tipo="logo"><span class="etq">Logo</span>
         <div class="marca-prev logo-prev">${imgSrc(logo) ? h`<img alt="Logo" src="${imgSrc(logo)}">` : h`<span class="muted mini">Sin logo</span>`}</div>
         <div class="fila-btn"><label class="btn sm">Subir logo<input type="file" accept="image/*" data-subir="logo" hidden></label>
@@ -208,7 +208,7 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
         <div class="fila-btn"><label class="btn sm">Subir portada<input type="file" accept="image/*" data-subir="portada" hidden></label>
           <button class="btn sm ghost" type="button" data-quitar-img="portada" ${imgSrc(portada) ? '' : 'hidden'}>Quitar</button></div>
         <p class="medidas">📐 ${MEDIDAS.portada.txt}</p></div>` : ''}
-    </div>
+    </div>` : ''}
     <span class="etq">Estética</span>
     <div class="esteticas" role="radiogroup" aria-label="Estética">${Object.entries(ESTETICAS).map(([k, e]) => h`<button type="button" role="radio" class="estetica ${r.estetica === k ? 'on' : ''}" aria-checked="${r.estetica === k ? 'true' : 'false'}" data-estetica="${k}">
         <span class="muestra" style="background:${e.cab}"><i style="background:${e.acento}"></i></span><span>${e.nombre}</span></button>`)}</div>
@@ -220,7 +220,7 @@ export function editorMarca({ id, marca = {}, logo = '', portada = null, titulo 
     </div>
     ${colores ? editorColores(marca) : ''}
     <div class="marca-vista" aria-hidden="true"><div class="mv-cab"><span class="mv-logo"></span><strong>Así se verá</strong></div><div class="mv-cuerpo"><span class="mv-btn">Botón principal</span><span class="mv-cinta">Etiqueta</span><p class="mv-texto">La furgoneta sale a las 12:00 desde el local de ensayo. El montaje empieza a las 16:00 y la prueba de sonido, a las 18:30. Puertas a las 21:00.</p></div></div>
-    <p class="muted mini">Las imágenes se reducen en tu dispositivo antes de guardarse (logo hasta 256 px, portada hasta 1200 px).</p>
+    ${imagenes ? h`<p class="muted mini">Las imágenes se reducen en tu dispositivo antes de guardarse (logo hasta 256 px, portada hasta 1200 px).</p>` : ''}
   </fieldset>`;
 }
 

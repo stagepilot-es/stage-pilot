@@ -32,8 +32,8 @@ function capitulos() {
     ? 'Con este selector cambias de oficina. Todo lo que ves (bandas, fechas, directorio, vehículos) es de la oficina elegida. Cada oficina tiene su propia imagen: arriba, en la pestaña y en los colores salen su nombre y su logo.'
     : 'Aquí ves la oficina en la que trabajas. La app lleva su nombre, su logo y sus colores, y todo lo que hay en ella pertenece a esta oficina.');
   p('/eventos', '#cab-usuario', 'Tu rol', oficina
-    ? 'Tu rol decide lo que puedes hacer. El responsable gestiona todo y a su equipo, el editor crea y edita, y la consulta solo mira.'
-    : 'Eres miembro de una banda: ves sus fechas. Si la oficina te hace editor de banda, también podrás editarlas.');
+    ? 'Tu rol decide lo que puedes hacer. El responsable gestiona todo y decide qué ve y qué edita cada persona; el editor de oficina, por defecto, ve y edita todo salvo lo que el responsable le quite.'
+    : 'Eres integrante de una banda: ves sus fechas. Si el responsable de la oficina te da permiso en un apartado, también podrás editarlo.');
   p('/eventos', '.nav', 'El menú', oficina
     ? 'Abajo en el móvil, a la izquierda en el ordenador: bandas, hojas de ruta, viajes, directorio, lugares y «Más».'
     : 'Abajo en el móvil, a la izquierda en el ordenador: tu banda, hojas de ruta, viajes, lugares y «Más».');
@@ -68,7 +68,7 @@ function capitulos() {
     p('/evento/nuevo', '#autorrelleno', 'Pegar texto y autorrellenar', 'Pega un correo, un WhatsApp o un PDF copiado de la sala y pulsa «Analizar»: la app reconoce horarios, direcciones, contactos, hotel, corriente, límite de sonido… Elige qué se copia. Aprende las palabras de cada oficina.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="grupoId"])', 'General', 'La banda y la fecha son lo único obligatorio. El título se pone solo si lo dejas vacío. Tipo de día (concierto, festival, viaje, ensayo, día libre…) y estado (confirmado, provisional, cancelado). Solo esa banda y su oficina verán la hoja.');
     p('/evento/nuevo', '[data-dir="venue"]', 'Recinto en un toque', '«Elegir del directorio» copia la sala o el festival guardado: dirección, aforo, contacto y carga. «Localizar» la sitúa en el mapa. Apunta también descarga, parking, wifi, acceso al escenario y medidas (boca, fondo, altura, clearance).');
-    p('/evento/nuevo', '#f-ev fieldset:has([name="venue.corriente"])', 'Técnica del recinto', 'Corriente disponible, límite de sonido, posición del FOH, equipo de sonido y de luces/vídeo que pone el recinto, efectos permitidos (humo, pirotecnia, confeti), seguridad y enlace a su ficha técnica.');
+    p('/evento/nuevo', '#f-ev fieldset:has([name="venue.corriente"])', 'Técnica del recinto', 'Corriente disponible, límite de sonido, posición del FOH, equipo de sonido y de luces/vídeo que pone el recinto, efectos permitidos (humo, pirotecnia, confeti), seguridad, enlace a su ficha técnica y el contra rider de la sala o del festival en PDF.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="promotor.nombre"])', 'Promotor', 'Quién organiza: nombre, teléfono y correo. En la ficha se llama o se escribe con un toque.');
     p('/evento/nuevo', '#b-plantilla', 'Horario con plantilla', 'Rellena el horario típico de un concierto (carga, prueba, cena, puertas, show, curfew) y ajusta las horas. Con la hora de fin se calcula la duración.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="show.duracion"])', 'Show y setlist', 'Duración del set, intro, bases o click, y el setlist (una canción por línea). En la ficha y en el PDF sale numerado.');
@@ -106,7 +106,7 @@ function capitulos() {
     pG(`/grupo/${g?.id}`, '#b-tourbook', 'Tour book y calendario', '«Tour book» imprime todas las próximas fechas, una por página, con portada. «Fechas al calendario» las mete todas en el calendario del móvil.');
     if (oficina && edita) {
       pG(`/grupo/${g?.id}`, '#invitacion', 'El enlace secreto de la banda', 'Mándalo solo a sus miembros. Cada uno entra con su Google y queda como lector de esta banda, sin ver otras bandas ni las finanzas. El enlace caduca (7, 30 o 90 días) y «Cambiar enlace» anula el anterior.');
-      pG(`/grupo/${g?.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. Hazle «Editor de banda» para que pueda editar las hojas, o quítale el acceso.');
+      pG(`/grupo/${g?.id}`, '#miembros', 'Miembros y roles', 'Aquí ves quién se ha unido. En «Qué ve y qué edita» (solo el responsable de la oficina) marcas, apartado por apartado, qué ve y qué puede editar cada persona; o quítale el acceso.');
       pG(`/grupo/${g?.id}`, '#permisos-banda', 'Qué datos económicos ve la banda', 'Por defecto la banda no ve nada de dinero. El responsable marca lo que quiere enseñar en sus hojas: caché, entradas vendidas, precio, porcentaje, taquilla, merchandising, gastos o resultado.');
     }
     pG(`/grupo/${g?.id}`, '#merch-banda', 'Merchandising', 'El resumen del merch de la banda: productos, unidades en stock y avisos de stock bajo. «Abrir merchandising» lleva al inventario completo.');

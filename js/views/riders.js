@@ -8,7 +8,8 @@ import { estiloInline, imgSrc, opcionesLista, letraOk, alinearOk } from '../marc
 import { lanzarImpresion, marcaHoja } from '../export.js';
 import { nombrePdf } from '../impresion.js';
 import { svgPlot, abrirEditorPlot, ELEMENTOS } from './stageplot.js';
-import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, ALINEAR, letraRider, alinearRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider, riderImpreso } from '../rider-cuerpo.js';
+import { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, FAMILIAS, LETRAS, ALINEAR, letraRider, alinearRider, FAM_FIJO, familiaSeccion, familiaAdjunto, ordenRider, cuerpoRider, riderImpreso, DISENO, disenoRider, esPortada, portadaDe, pieRider } from '../rider-cuerpo.js';
+import { montarPrevia } from '../rider-previa.js';
 export { SECCIONES_BASE, TIPOS_ADJUNTO, FIJOS_RIDER, ordenRider, cuerpoRider };
 import { montarCajaTecnico, publicarTecnico, borrarCopia } from '../rider-enlace.js';
 export { svgPlot };
@@ -146,7 +147,7 @@ export async function detalle(_, m, main = $('#vista')) {
   const t = r.tiempos || {};
   setHTML(main, h`<div class="pagina ficha rider" style="--gc:${g.color || '#F4C430'};${g.marca?.estetica ? estiloInline(g.marca) : ''}">
     <a href="#/riders?grupo=${g.id}" class="volver">${ico('atras')} Riders</a>
-    <header class="ficha-cab">${imgSrc(g.logo) ? h`<img class="rider-logo" src="${imgSrc(g.logo)}" alt="">` : ''}<div><h1>${r.nombre}</h1><p class="sub">${[g.nombre, r.version].filter(Boolean).join(' · ')}</p></div></header>
+    <header class="ficha-cab">${imgSrc(g.logo) ? h`<img class="rider-logo" src="${imgSrc(g.logo)}" alt="">` : ''}<div><h1>${r.nombre}</h1><p class="sub">${[r.titulo && r.titulo !== r.nombre ? r.titulo : '', g.nombre, r.version].filter(Boolean).join(' · ')}</p></div></header>
     <div class="acciones">
       ${puedeRiders(g) ? h`<a class="btn primary" href="#/rider/${g.id}/${r.id}/editar">${ico('editar')}<span>Editar</span></a>` : ''}
       <button class="btn" type="button" data-acc="imprimir">${ico('imprimir')}<span>PDF / Imprimir</span></button>
@@ -206,19 +207,45 @@ export async function editar(_, m, main = $('#vista')) {
   r = { ...riderVacio(g), ...r }; r.secciones = (r.secciones || []).map((s) => ({ id: s.id || uid(), ...s, ayuda: ayudas[s.titulo] || '' }));
   r.plot = { ancho: 10, fondo: 8, items: [], ...(r.plot || {}) };
   let pdfNuevo = null, quitarPdf = false;
-  let adjuntos = [...(r.adjuntos || [])], adjNuevos = [], adjQuitar = [];
+  let adjuntos = (r.adjuntos || []).filter((a) => !esPortada(a)), adjNuevos = [], adjQuitar = [];
+  // Portada (v3.50): la guardada, la nueva elegida (se sube al guardar) y si se quita
+  let portada = portadaDe(r), portadaNueva = null;
+  const pdfOcultos = new Set(Array.isArray(r.pdfOcultos) ? r.pdfOcultos : []);
+  const dis = disenoRider(r);
+  const opcDis = (k) => Object.entries(DISENO[k]).map(([v, t]) => h`<option value="${v}" ${dis[k] === v ? 'selected' : ''}>${t}</option>`);
+  const MAX_ARCH = 8; // entre planos y portada (lo limitan las reglas)
+  const nArch = () => adjuntos.length + adjNuevos.length + (portada || portadaNueva ? 1 : 0);
   const t = r.tiempos || {};
-  setHTML(main, h`<div class="pagina rider-editor" style="${g.marca?.estetica ? estiloInline(g.marca) : ''}">
+  setHTML(main, h`<div class="pagina rider-editor con-previa" style="${g.marca?.estetica ? estiloInline(g.marca) : ''}">
     <a href="#/riders?grupo=${g.id}" class="volver">${ico('atras')} Riders</a>
     <h1 class="titulo">${rid ? 'Editar rider' : 'Nuevo rider'} · ${g.nombre}</h1>
+    <div class="pestanas r-ed-pestanas" role="tablist"><button type="button" class="activa" data-ver="editar" role="tab" aria-selected="true">Editar</button><button type="button" data-ver="previa" role="tab" aria-selected="false">Vista previa</button></div>
+    <div class="r-ed-rejilla" data-ver="editar">
     <form id="f-rider" class="form" novalidate>
       <fieldset><legend>Datos del rider</legend><div class="campos">
         <label class="campo full"><span>Nombre del rider *</span><input id="r-nombre" value="${r.nombre}" maxlength="200" required></label>
+        <label class="campo full"><span>Título del rider (portada y PDF)</span><input id="r-titulo" value="${r.titulo || ''}" maxlength="120" placeholder="${r.nombre}"></label>
+        <label class="campo"><span>Subtítulo</span><input id="r-subtitulo" value="${r.subtitulo || ''}" maxlength="120" placeholder="p. ej. Gira de salas"></label>
         <label class="campo"><span>Versión / temporada</span><input id="r-version" value="${r.version || ''}" placeholder="p. ej. 2026–2027"></label>
         <label class="campo"><span>Tipo de letra</span><select id="r-letra">${opcionesLista(LETRAS, letraRider(r), 'La de la oficina')}</select></label>
         <label class="campo"><span>Alineación del texto</span><select id="r-alinear">${opcionesLista(ALINEAR, alinearRider(r), 'La de la oficina')}</select></label>
         <label class="campo full"><span>Introducción</span><textarea id="r-intro" rows="2" placeholder="Un saludo y agradecimiento al equipo local…">${r.intro || ''}</textarea></label>
       </div></fieldset>
+      <fieldset id="r-ed-diseno"><legend>Portada y diseño del PDF</legend>
+        <p class="muted mini">Mira el resultado en la vista previa. Cada página lleva abajo su número, la banda y la oficina.</p>
+        <div class="campos">
+          <label class="campo"><span>Portada</span><select id="r-d-portada">${opcDis('portada')}</select></label>
+          <label class="campo"><span>Imagen de portada</span><span class="fila-btn"><label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp" id="r-portada" hidden> ${ico('mas1')} <span id="r-portada-txt">${portada ? 'Cambiar imagen' : 'Elegir imagen'}</span></label>
+            <button type="button" class="btn sm ghost danger" id="r-portada-quitar" ${portada ? '' : 'hidden'}>Quitar</button></span></label>
+          <div class="campo full" id="r-portada-estado"></div>
+          <label class="campo"><span>Imagen</span><select id="r-d-ajuste">${opcDis('ajuste')}</select></label>
+          <label class="campo"><span>Posición del título</span><select id="r-d-posTitulo">${opcDis('posTitulo')}</select></label>
+          <label class="campo"><span>Tamaño de letra</span><select id="r-d-tamano">${opcDis('tamano')}</select></label>
+          <label class="campo"><span>Estilo de títulos y tablas</span><select id="r-d-estilo">${opcDis('estilo')}</select></label>
+          <label class="campo"><span>Cabecera</span><select id="r-d-cabecera">${opcDis('cabecera')}</select></label>
+          <label class="campo"><span>Familias</span><select id="r-d-familias">${opcDis('familias')}</select></label>
+          <p class="medidas campo full">📐 Portada: imagen JPG, PNG o WebP en vertical (A4, 2480 × 3508 px). Hasta 25 MB; si pasa de 1,5 MB se reduce al subirla. Cuenta como uno de los 8 archivos del rider.</p>
+        </div></fieldset>
       <fieldset id="r-ed-contactos"><legend>Contactos</legend><div class="lista" id="r-contactos"><div class="lrows">${r.contactos.map((x) => filaPar('contactos', x))}</div></div><button type="button" class="btn ghost sm" data-add-par="contactos">+ Añadir contacto</button></fieldset>
       <fieldset id="r-ed-tiempos"><legend>Montaje, prueba y show</legend><div class="campos">
         ${[['descarga', 'Descarga (min)'], ['montaje', 'Montaje (min)'], ['prueba', 'Prueba de sonido (min)'], ['show', 'Show (min)'], ['desmontaje', 'Desmontaje (min)']].map(([k, l]) => h`<label class="campo"><span>${l}</span><input data-t="${k}" value="${t[k] || ''}" inputmode="numeric"></label>`)}
@@ -253,7 +280,7 @@ export async function editar(_, m, main = $('#vista')) {
           <p class="medidas campo full">📐 Imagen JPG, PNG o WebP (hasta 25 MB; si pasa de 1,5 MB se reduce a 2400 px) o PDF de hasta 5 MB. Máximo 8 adjuntos. Los planos se imprimen mejor en horizontal (A4 apaisado, 3508 × 2480 px).</p></div>
         <p class="muted mini">Imagen (JPG, PNG) o PDF de hasta 5 MB. Las imágenes salen dentro del rider y en la versión para imprimir.</p></fieldset>
       <fieldset data-sin-estado><legend>Orden de los apartados</legend>
-        <p class="muted mini">Así salen dentro de cada familia en el rider y al imprimirlo. Usa las flechas para subir o bajar cada apartado.</p>
+        <p class="muted mini">Así salen dentro de cada familia en el rider y al imprimirlo. Usa las flechas para subir o bajar cada apartado. Quita «PDF» a lo que no quieras en el PDF (en la app sigue saliendo).</p>
         <div class="r-orden" id="r-orden"></div></fieldset>
       <fieldset><legend>Rider en PDF</legend>
         <p id="r-pdf-estado">${r.pdf ? h`Adjunto: <strong>${r.pdf.nombre}</strong> (${Math.round(r.pdf.bytes / 1024)} KB) <button type="button" class="btn sm ghost danger" id="r-pdf-quitar">Quitar</button>` : h`<span class="muted">Sin PDF adjunto.</span>`}</p>
@@ -261,12 +288,17 @@ export async function editar(_, m, main = $('#vista')) {
         <p class="medidas">📐 PDF de hasta 5 MB.</p>
         <p class="muted mini">Máximo 5 MB. Lo podrá abrir cualquiera de la banda y de la oficina.</p></fieldset>
       <div class="barra-guardar"><button class="btn primary" type="submit">${ico('guardar')}<span>Guardar rider</span></button></div>
-    </form></div>`);
+    </form>
+    <section class="caja r-previa-caja" aria-label="Vista previa del PDF"><div class="r-previa-cab"><h2>Vista previa del PDF</h2><span class="muted mini" id="r-previa-pie"></span></div>
+      <p class="muted mini">Así saldrá el PDF. Los saltos de página exactos se ven al descargarlo.</p>
+      <div class="r-previa-marco" id="r-previa"></div></section>
+    </div></div>`);
   const form = $('#f-rider');
-  const marcar = () => form.setAttribute('data-cambiado', '1');
-  const previa = () => setHTML($('#r-plot-prev'), r.plot.items.length ? svgPlot(r.plot) : h`<p class="vacio">Aún no hay stage plot. Ábrelo y empieza con una plantilla o añadiendo instrumentos.</p>`);
-  previa();
-  $('#r-plot-abrir').onclick = () => abrirEditorPlot(r.plot, (nuevo) => { r.plot = nuevo; previa(); marcar(); });
+  let refrescarPrevia = () => {};
+  const marcar = () => { form.setAttribute('data-cambiado', '1'); refrescarPrevia(); };
+  const previaPlot = () => setHTML($('#r-plot-prev'), r.plot.items.length ? svgPlot(r.plot) : h`<p class="vacio">Aún no hay stage plot. Ábrelo y empieza con una plantilla o añadiendo instrumentos.</p>`);
+  previaPlot();
+  $('#r-plot-abrir').onclick = () => abrirEditorPlot(r.plot, (nuevo) => { r.plot = nuevo; previaPlot(); marcar(); });
   $('#r-plot-prev').onclick = () => $('#r-plot-abrir').click();
   // Orden de los apartados, dentro de cada familia. «orden» es una sola lista; cada familia enseña los suyos.
   let orden = ordenRider(r);
@@ -288,8 +320,14 @@ export async function editar(_, m, main = $('#vista')) {
     const secs = secsDom(), tit = Object.fromEntries(secs.map((x) => ['sec:' + x.id, x.titulo])), fa = famsAdj();
     const deFam = (fam) => orden.filter((k) => (k === 'adjuntos' ? fa.has(fam) : famDe(k, secs) === fam));
     setHTML($('#r-orden'), h`${Object.keys(FAMILIAS).map((fam) => { const ks = deFam(fam); return ks.length ? h`<h4>${FAMILIAS[fam]}</h4><ol class="r-orden-lista" data-fam="${fam}">${ks.map((k, i) => h`<li data-k="${k}"><span>${tit[k] || FIJOS_RIDER[k] || k}</span>
+      <label class="r-ord-pdf"><input type="checkbox" data-pdf-ver="${k}" ${pdfOcultos.has(k) ? '' : 'checked'}> PDF</label>
       <button type="button" class="ico-btn" data-ord="-1" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button><button type="button" class="ico-btn" data-ord="1" aria-label="Bajar" ${i < ks.length - 1 ? '' : 'disabled'}>↓</button></li>`)}</ol>` : ''; })}`);
   };
+  $('#r-orden').addEventListener('change', (e) => {
+    const c = e.target.closest('[data-pdf-ver]'); if (!c) return;
+    if (c.checked) pdfOcultos.delete(c.dataset.pdfVer); else pdfOcultos.add(c.dataset.pdfVer);
+    marcar();
+  });
   $('#r-orden').addEventListener('click', (e) => {
     const b = e.target.closest('[data-ord]'); if (!b) return;
     // Se cambia con el vecino de la misma familia
@@ -315,6 +353,7 @@ export async function editar(_, m, main = $('#vista')) {
     marcar(); pintarOrden(); toast(`Pasado a ${FAMILIAS[sel.value]}`);
   });
   form.addEventListener('input', marcar);
+  form.addEventListener('change', marcar);
   form.addEventListener('click', (e) => {
     const add = e.target.closest('[data-add-sec]');
     if (add) {
@@ -349,7 +388,7 @@ export async function editar(_, m, main = $('#vista')) {
     if (!/^(image\/(png|jpeg|webp)|application\/pdf)$/.test(f.type)) return toast('Tiene que ser una imagen JPG, PNG o WebP, o un PDF', 'error');
     if (f.size > MAX_ADJ && f.type === 'application/pdf') return toast('El PDF pesa más de 5 MB. Comprímelo y vuelve a intentarlo.', 'error');
     if (f.size > 25 * 1024 * 1024) return toast('La imagen es demasiado grande (máx. 25 MB; se reduce al subirla)', 'error');
-    if (adjuntos.length + adjNuevos.length >= 8) return toast('Máximo 8 adjuntos por rider', 'error');
+    if (nArch() >= MAX_ARCH) return toast('Máximo 8 archivos por rider, contando la portada', 'error');
     adjNuevos.push({ archivo: f, tipo: $('#r-adj-tipo').value }); pintarAdj(); pintarOrden(); marcar();
   };
   $('#r-pdf').onchange = (e) => {
@@ -358,12 +397,41 @@ export async function editar(_, m, main = $('#vista')) {
     if (f.size > MAX_PDF) return toast('El PDF pesa más de 5 MB. Comprímelo y vuelve a intentarlo.', 'error');
     pdfNuevo = f; quitarPdf = false; setHTML($('#r-pdf-estado'), h`Se adjuntará: <strong>${f.name}</strong> (${Math.round(f.size / 1024)} KB)`); marcar();
   };
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const nombre = $('#r-nombre').value.trim(); if (!nombre) { $('#r-nombre').focus(); return toast('Ponle nombre al rider', 'error'); }
+  // ---------- Portada (v3.50) ----------
+  const cacheLocal = new Map(); // archivo elegido → dataURL (para verlo antes de subirlo)
+  const urlLocal = (f) => { if (!cacheLocal.has(f)) cacheLocal.set(f, aDataURL(f)); return cacheLocal.get(f); };
+  const pintarPortada = async () => {
+    const hay = !!(portada || portadaNueva);
+    $('#r-portada-quitar').hidden = !hay; $('#r-portada-txt').textContent = hay ? 'Cambiar imagen' : 'Elegir imagen';
+    const est = $('#r-portada-estado');
+    if (!hay) return setHTML(est, h`<span class="muted mini">Sin imagen, la portada sale con el color de la oficina.</span>`);
+    try {
+      const u = portadaNueva ? await urlLocal(portadaNueva.archivo) : await leerAdjunto(g, rid, portada);
+      setHTML(est, h`<img class="portada-mini" src="${u}" alt="Imagen de portada">${portadaNueva ? h`<span class="muted mini">Se subirá al guardar.</span>` : ''}`);
+    } catch (er) { setHTML(est, h`<span class="muted mini">${er.message}</span>`); }
+  };
+  pintarPortada();
+  $('#r-portada').onchange = (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return toast('Tiene que ser una imagen JPG, PNG o WebP', 'error');
+    if (f.size > 25 * 1024 * 1024) return toast('La imagen es demasiado grande (máx. 25 MB; se reduce al subirla)', 'error');
+    if (!portada && !portadaNueva && nArch() >= MAX_ARCH) return toast('Máximo 8 archivos por rider, contando la portada', 'error');
+    if (portada) { adjQuitar.push(portada); portada = null; }
+    portadaNueva = { archivo: f };
+    if ($('#r-d-portada').value === 'no') $('#r-d-portada').value = 'si';
+    pintarPortada(); marcar();
+  };
+  $('#r-portada-quitar').onclick = () => { if (portada) adjQuitar.push(portada); portada = null; portadaNueva = null; pintarPortada(); marcar(); };
+
+  // Lo que hay ahora en el formulario (para guardar y para la vista previa)
+  const leerDatos = () => {
+    const nombre = $('#r-nombre').value.trim();
     const leer = (row) => Object.fromEntries($$('[data-c]', row).map((i) => [i.dataset.c, i.value.trim().slice(0, 300)]));
-    const datos = {
-      nombre: nombre.slice(0, 200), version: $('#r-version').value.trim().slice(0, 60), intro: $('#r-intro').value.trim().slice(0, 3000),
+    return {
+      nombre: nombre.slice(0, 200), titulo: $('#r-titulo').value.trim().slice(0, 120), subtitulo: $('#r-subtitulo').value.trim().slice(0, 120),
+      diseno: Object.fromEntries(Object.keys(DISENO).map((k) => [k, Object.hasOwn(DISENO[k], $('#r-d-' + k).value) ? $('#r-d-' + k).value : Object.keys(DISENO[k])[0]])),
+      pdfOcultos: [...pdfOcultos].filter((k) => orden.includes(k)).slice(0, 200),
+      version: $('#r-version').value.trim().slice(0, 60), intro: $('#r-intro').value.trim().slice(0, 3000),
       letra: letraOk($('#r-letra').value), alinear: alinearOk($('#r-alinear').value),
       tiempos: Object.fromEntries($$('[data-t]', form).map((i) => [i.dataset.t, i.value.trim().slice(0, 1000)])),
       secciones: $$('.r-seccion', form).map((s) => ({ id: s.dataset.sec, titulo: $('[data-s="titulo"]', s).value.trim().slice(0, 120) || 'Apartado', familia: FAMILIAS[$('[data-s="familia"]', s).value] ? $('[data-s="familia"]', s).value : 'general', texto: $('[data-s="texto"]', s).value.trim().slice(0, 8000) })),
@@ -371,18 +439,49 @@ export async function editar(_, m, main = $('#vista')) {
       plot: { ...r.plot, items: r.plot.items.map((i) => ({ ...i, x: +(+i.x).toFixed(2), y: +(+i.y).toFixed(2) })) },
       miembros: $$('#r-miembros .lrow').map(leer).filter((x) => x.nombre).slice(0, 40),
       contactos: $$('#r-contactos .lrow').map(leer).filter((x) => x.nombre || x.funcion).slice(0, 40),
-      pdf: quitarPdf ? null : (r.pdf || null), adjuntos, ...(r.tecnico ? { tecnico: r.tecnico } : {}),
+      pdf: quitarPdf ? null : (r.pdf || null), adjuntos: [...adjuntos, ...(portada ? [portada] : [])], ...(r.tecnico ? { tecnico: r.tecnico } : {}),
       orden: ordenRider({ orden }, $$('.r-seccion', form).map((x) => ({ id: x.dataset.sec })))
     };
+  };
+  // ---------- Vista previa del PDF (v3.50): la misma plantilla que el PDF, al lado (o en su pestaña en el móvil) ----------
+  const mh = marcaHoja({ grupoId: g.id });
+  let previa = null, tPrev = 0;
+  const pintarPrevia = async () => {
+    if (!previa) return;
+    const d = leerDatos();
+    const locales = [...adjNuevos.map((a, i) => ({ id: 'nuevo' + i, tipo: a.tipo, nombre: a.archivo.name, mime: a.archivo.type, bytes: a.archivo.size, _f: a.archivo })),
+      ...(portadaNueva ? [{ id: 'nuevaportada', tipo: 'portada', nombre: portadaNueva.archivo.name, mime: portadaNueva.archivo.type, _f: portadaNueva.archivo }] : [])];
+    const rp = { ...r, ...d, adjuntos: [...d.adjuntos, ...locales] };
+    previa.pintar(riderImpreso(rp, g, mh, { previa: true }));
+    $('#r-previa-pie').textContent = 'Pie de cada página: Página 1 de N' + pieRider(g, mh);
+    for (const a of rp.adjuntos.filter((x) => /^image\//.test(x.mime || ''))) {
+      const box = previa.raiz.querySelector(`[data-adj-img="${a.id}"]`); if (!box) continue;
+      try { const u = a._f ? await urlLocal(a._f) : await leerAdjunto(g, rid, a); setHTML(box, h`<img src="${u}" alt="" class="adj-img">`); } catch { setHTML(box, ''); }
+    }
+  };
+  refrescarPrevia = () => { clearTimeout(tPrev); tPrev = setTimeout(() => pintarPrevia().catch(() => {}), 300); };
+  montarPrevia($('#r-previa')).then((p) => { previa = p; return pintarPrevia(); }).catch(() => setHTML($('#r-previa'), h`<p class="muted">No se pudo preparar la vista previa.</p>`));
+  main.querySelector('.r-ed-pestanas').onclick = (e) => {
+    const b = e.target.closest('[data-ver]'); if (!b) return;
+    main.querySelector('.r-ed-rejilla').dataset.ver = b.dataset.ver;
+    $$('.r-ed-pestanas [data-ver]', main).forEach((x) => { x.classList.toggle('activa', x === b); x.setAttribute('aria-selected', String(x === b)); });
+    if (b.dataset.ver === 'previa') { previa?.ajustar(); window.scrollTo(0, 0); }
+  };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const datos = leerDatos();
+    if (!datos.nombre) { $('#r-nombre').focus(); return toast('Ponle nombre al rider', 'error'); }
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const id = await guardarRider(g, rid, datos);
       if (pdfNuevo) { toast('Subiendo PDF…'); const info = await subirPdf(g, id, pdfNuevo, r.pdf); await interno.escribir(F.updateDoc(refRider(g, id), { pdf: info, ...interno.firma() })); }
-      if (adjNuevos.length || adjQuitar.length) {
+      if (adjNuevos.length || adjQuitar.length || portadaNueva) {
         for (const a of adjQuitar) await borrarAdjunto(g, id, a).catch(() => {});
         const subidos = [];
         for (const [i, a] of adjNuevos.entries()) { toast(`Subiendo adjunto ${i + 1} de ${adjNuevos.length}…`); subidos.push(await subirAdjunto(g, id, a)); }
-        await interno.escribir(F.updateDoc(refRider(g, id), { adjuntos: [...adjuntos, ...subidos], ...interno.firma() }));
+        if (portadaNueva) { toast('Subiendo la portada…'); portada = await subirAdjunto(g, id, { archivo: portadaNueva.archivo, tipo: 'portada' }); }
+        await interno.escribir(F.updateDoc(refRider(g, id), { adjuntos: [...adjuntos, ...subidos, ...(portada ? [portada] : [])], ...interno.firma() }));
       }
       if (quitarPdf && r.pdf) for (let i = 0; i < r.pdf.partes; i++) await interno.escribir(F.deleteDoc(refParte(g, id, i)));
       // El enlace del técnico (si lo hay) se pone al día con lo que se acaba de guardar

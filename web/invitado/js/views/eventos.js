@@ -1,7 +1,7 @@
 // Hojas de ruta: listado, ficha y edición
 import { h, setHTML, $, $$, toast, confirmar, modal, ir, tintaSobre, fmtFecha, fmtMes, diaSemana, diaNum, mesCorto, estadoTemporal, normaliza, safeUrl, telHref, compartirTexto, compartirArchivo, fmtEuro, store, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
-import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES } from '../db.js';
+import { state, esStaff, oficinaActiva, puedeEditar, permisoBanda, gestiona, editaOf, enVistaLector, gruposVisibles, eventosVisibles, guardarEvento, actualizarEvento, borrarEvento, leerFinanzas, leerCompartido, CAMPOS_COMPARTIBLES, verOfS, editaOfS, rolOficina, veEconomia, veApart } from '../db.js';
 import { liquidar } from '../liquidacion.js';
 import { pintarPreproduccion } from './preproduccion.js';
 import { pintarBloqueForm } from './formulario.js';
@@ -10,11 +10,12 @@ import { panelHTML as panelAuto, activarPanel as activarPanelAuto } from '../aut
 import { TIPOS_DIA, ESTADOS, TIPOS_VIAJE, PLANTILLA_HORARIO, TIPOS_RECINTO, ACCESO_ESCENARIO, PAGO_HOTEL, VENDE_MERCH, PASES, TIPOS_HAB } from '../catalogos.js';
 import { bloqueVentas, montarVentas } from './merch.js';
 import { campo, lista as listaEd, activarListas, leerFormulario, añadirFilas, leerMarcas, campoMarcas } from '../form.js';
-import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
+import { gmapsBuscar, gmapsEmbed, gmapsRuta, gmapsLugar, modoViaje, geocodificar, tiempoHoja, recordarTiempo } from '../geo.js';
 import { textoHoja, icsEvento, imprimir, APARTADOS_HOJA, ordenHoja, apartadosConDatos } from '../export.js';
 import { CAT_DIR_UNO } from '../catalogos.js';
 import { estiloInline, imgSrc, cabeceraOficina } from '../marca.js';
 import * as Rec from './recursos.js';
+import { MAX_CR, esPdf, subirContraRider, borrarContraRider, copiarContraRider, bytesContraRider, nombreArchivoCR } from '../contrarider.js';
 import { candidatosTP, personasTP, pdfTourParty, nombrePdf, opcionesPdf, leerOpciones, enviarPdfTP } from '../tourparty.js';
 
 const filtros = store.get('filtrosEventos', { grupo: '', estado: '', tipo: '', texto: '', pasados: false, vista: 'lista' });
@@ -22,6 +23,7 @@ let mesCal = todayISO().slice(0, 7);
 const colorGrupo = (ev) => state.grupos[ev.grupoId]?.color || 'var(--acento)';
 const nombresGrupos = (ev) => [state.grupos[ev.grupoId]?.nombre].filter(Boolean);
 const puedeCrear = () => gruposVisibles().some(puedeEditar);
+const verFin = (ev) => verOfS(ev.oficinaId, 'finanzas') && rolOficina(ev.oficinaId) !== 'consulta';
 
 // =================== LISTADO ===================
 export function lista(_, __, main) {
@@ -154,7 +156,7 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${ev.cartelNotas ? h`<p class="pre mini">${ev.cartelNotas}</p>` : ''}</section>` : ''}
 
       ${dirVenue ? h`<section class="caja"><h2>Recinto</h2>
-        ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion)}${dato('Aforo', v.aforo)}
+        ${dato('Nombre', v.nombre)}${dato('Dirección', v.direccion ? h`<a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar(dirVenue)}">${ico('mapa')}${v.direccion}</a>` : '')}${dato('Aforo', v.aforo)}
         ${dato('Carga / descarga', v.carga)}${dato('Dirección de descarga', v.descarga ? h`${v.descarga} <a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar([v.descarga, ev.ciudad].filter(Boolean).join(', '))}">${ico('mapa')}Ubicación</a>` : '')}
         ${dato('Parking', v.parking)}${dato('Wifi', v.wifi)}${dato('Contacto', v.contacto)}
         ${dato('Tipo de recinto', TIPOS_RECINTO[v.tipo] && v.tipo ? TIPOS_RECINTO[v.tipo] : '')}${dato('Personal de carga', v.personalCarga)}${dato('Acceso a escenario', v.acceso ? ACCESO_ESCENARIO[v.acceso] : '')}
@@ -165,11 +167,13 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dirHotel ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>` : ''}
       </section>` : ''}
 
-      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) ? h`<section class="caja"><h2>Técnica del recinto</h2>
+      ${['corriente', 'limiteDb', 'foh', 'sonido', 'luces', 'efectos', 'seguridad', 'fichaTecnica'].some((k) => v[k]) || ev.contraRider ? h`<section class="caja" id="tecnica-hoja"><h2>Técnica del recinto</h2>
         ${dato('Corriente', v.corriente)}${dato('Límite de sonido', v.limiteDb)}${dato('Posición FOH', v.foh)}
         ${dato('Sonido del recinto', v.sonido ? h`<span class="pre">${v.sonido}</span>` : '')}${dato('Luces y vídeo', v.luces ? h`<span class="pre">${v.luces}</span>` : '')}
         ${dato('Efectos permitidos', v.efectos)}${dato('Seguridad', v.seguridad)}
-        ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}</section>` : ''}
+        ${dato('Ficha técnica', safeUrl(v.fichaTecnica) ? h`<a target="_blank" rel="noopener" href="${safeUrl(v.fichaTecnica)}">Abrir la ficha técnica</a>` : '')}
+        ${dato('Contra rider', ev.contraRider ? h`${ev.contraRider.nombre} <span class="muted">(${Math.round((ev.contraRider.bytes || 0) / 1024)} KB)</span>` : '')}
+        ${ev.contraRider ? h`<div class="fila-btn"><button type="button" class="btn sm" id="cr-abrir">${ico('documento')}<span>Abrir contra rider</span></button></div>` : ''}</section>` : ''}
       ${ev.show?.duracion || ev.show?.bases || ev.show?.setlist ? h`<section class="caja"><h2>Show</h2>
         ${dato('Duración del set', ev.show.duracion)}${dato('Intro / bases', ev.show.bases)}
         ${ev.show.setlist ? h`<h3>Setlist</h3><ol class="setlist">${ev.show.setlist.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => h`<li>${x}</li>`)}</ol>` : ''}</section>` : ''}
@@ -182,17 +186,18 @@ export async function detalle(id, _p, main = $('#vista')) {
           <div class="v-ruta"><div><time>${x.salida || ''}</time><span>${x.origen}</span></div><div class="v-flecha">→</div><div><time>${x.llegada || ''}</time><span>${x.destino}</span></div></div>
           <div class="v-meta">${[x.numero && 'Nº ' + x.numero, x.localizador && 'Loc. ' + x.localizador, x.km && x.km + ' km', x.duracion].filter(Boolean).join(', ')}</div>
           ${x.pasajeros ? h`<div class="v-meta">👥 ${x.pasajeros}</div>` : ''}${x.notas ? h`<div class="v-meta">${x.notas}</div>` : ''}
-          ${x.origen && x.destino && ['furgoneta', 'coche', 'bus'].includes(x.tipo) ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino)}">${ico('mapa')} Ruta</a>` : ''}
+          ${x.origen && x.destino ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(x.origen, x.destino, [], modoViaje(x.tipo))}">${ico('mapa')} Ruta</a>` : ''}
         </div>`)}</div></section>` : ''}
 
       ${ho.nombre ? h`<section class="caja"><h2>Hotel</h2>
-        ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion)}${dato('Teléfono', tel(ho.telefono))}
+        ${dato('Hotel', ho.nombre)}${dato('Dirección', ho.direccion ? h`<a target="_blank" rel="noopener" class="link-ico" href="${gmapsBuscar(dirHotel)}">${ico('mapa')}${ho.direccion}</a>` : '')}${dato('Teléfono', tel(ho.telefono))}
         ${dato('Check-in', ho.checkin)}${dato('Check-out', ho.checkout)}${dato('Localizador', ho.localizador)}
         ${dato('Nombre de la reserva', ho.reserva)}${dato('Precio', [ho.precio, ho.pago ? PAGO_HOTEL[ho.pago] : ''].filter(Boolean).join(' · '))}
         ${dato('Recepción', ho.recepcion)}${dato('Desayuno', ho.desayuno === 'incluido' ? 'Incluido' : ho.desayuno === 'no' ? 'No incluido' : '')}
         ${dato('Parking', ho.parking)}${dato('Trayecto al recinto', ho.trayecto)}${dato('Web', safeUrl(ho.web) ? h`<a target="_blank" rel="noopener" href="${safeUrl(ho.web)}">${ho.web.replace(/^https?:\/\//, '')}</a>` : '')}
         ${ev.habitaciones?.length ? h`<h3>Habitaciones</h3><ul class="simple">${ev.habitaciones.map((r) => h`<li><strong>${r.tipo}</strong> ${r.nombre}</li>`)}</ul>` : ''}
-        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a></div>
+        <div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar(dirHotel)}">${ico('mapa')} Google Maps</a>
+        ${dirVenue ? h`<a class="btn sm" target="_blank" rel="noopener" href="${gmapsRuta(dirHotel, dirVenue)}">${ico('viajes')} Hotel → recinto</a>` : ''}</div>
       </section>` : ''}
 
       ${Object.values(ev.entradas || {}).some(Boolean) ? h`<section class="caja"><h2>Entradas y acreditaciones</h2>
@@ -230,15 +235,15 @@ export async function detalle(id, _p, main = $('#vista')) {
         ${dato('Hospital / urgencias', ev.emergencias?.hospital)}${dato('Responsable de seguridad', ev.emergencias?.responsable)}${dato('Evacuación', ev.emergencias?.notas)}
         ${dirVenue ? h`<div class="fila-btn"><a class="btn sm" target="_blank" rel="noopener" href="${gmapsBuscar('urgencias hospital cerca de ' + dirVenue)}">${ico('mapa')} Urgencias más cercanas</a></div>` : ''}</section>` : ''}
       ${ev.notas ? h`<section class="caja ancha"><h2>Notas</h2><p class="pre">${ev.notas}</p></section>` : ''}
-      ${!gestiona(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
-      ${gestiona(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
+      ${!verFin(ev) ? h`<section class="caja ancha" id="economia" hidden></section>` : ''}
+      ${verFin(ev) ? h`<section class="caja ancha privado" id="finanzas"><h2>🔒 Finanzas (solo producción)</h2><p class="muted">Cargando…</p></section>` : ''}
     </div>
     <p class="muted pie">Actualizado por ${ev.updatedBy || '—'}${ev.updatedAt?.toDate ? ' · ' + ev.updatedAt.toDate().toLocaleString('es-ES') : ''}</p>
   </div>`);
 
   Rec.activarDetalle(ev);
   // Datos económicos que la oficina ha decidido compartir con la banda
-  if ($('#economia') && permisoBanda(ev.oficinaId, ev.grupoId, 'economia')) leerCompartido(ev).then((c) => {
+  if ($('#economia') && veEconomia(ev.oficinaId, ev.grupoId)) leerCompartido(ev).then((c) => {
     const box = $('#economia'); if (!box || !c) return;
     const filas = [['cache', fmtEuro], ['entradas', (v) => String(v)], ['precio', fmtEuro], ['porcentaje', (v) => v + ' %'], ['taquilla', fmtEuro], ['merch', fmtEuro], ['resultado', fmtEuro]]
       .filter(([k]) => c[k] !== undefined);
@@ -248,6 +253,25 @@ export async function detalle(id, _p, main = $('#vista')) {
       ${c.condiciones ? h`<div class="dato"><span>Condiciones</span><div class="pre">${c.condiciones}</div></div>` : ''}`);
     box.hidden = false;
   });
+  // Contra rider: se prepara en cuanto se abre la hoja para que al pulsar se abra al momento en otra pestaña
+  const crBtn = $('#cr-abrir');
+  if (crBtn) {
+    let crUrl = null;
+    const crListo = bytesContraRider(ev).then((b) => (crUrl = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })))).catch((er) => { console.warn('contra rider', er); return null; });
+    const abrirEn = (w, url) => {
+      if (w) { w.location.href = url; return; }
+      // Si el navegador bloquea la pestaña nueva, se abre en esta misma
+      const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    };
+    crBtn.onclick = async () => {
+      if (crUrl) { if (!window.open(crUrl, '_blank')) abrirEn(null, crUrl); return; }
+      const w = window.open('', '_blank'); // se abre ya, mientras termina de cargar
+      crBtn.disabled = true;
+      const url = await crListo; crBtn.disabled = false;
+      if (!url) { w?.close(); return toast('No se pudo abrir el contra rider', 'error'); }
+      abrirEn(w, url);
+    };
+  }
   main.querySelector('.acciones').onclick = async (e) => {
     const b = e.target.closest('[data-acc]'); if (!b) return;
     const acc = b.dataset.acc;
@@ -301,7 +325,7 @@ export async function detalle(id, _p, main = $('#vista')) {
     pintarPreproduccion($('#pre-lista'), ev);
     pintarBloqueForm($('#pre-form'), ev, () => pintarPreproduccion($('#pre-lista'), state.eventos.find((x) => x.id === ev.id) || ev));
   }
-  if (gestiona(ev)) {
+  if (verFin(ev)) {
     try {
       const fz = await leerFinanzas(ev);
       const box = $('#finanzas'); if (!box || !location.hash.includes(ev.id)) return;
@@ -341,7 +365,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
   const desdeDir = params.dir ? Object.values(state.directorio).flat().find((x) => x.id === params.dir) : null;
   if (desdeDir && !orig) aplicarDir(ev, desdeDir);
   let fz = orig ? await leerFinanzas(orig) : null;
-  const verFz = editaOf(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista));
+  const verFz = editaOfS(orig ? orig.oficinaId : (state.grupos[ev.grupoId]?.oficinaId || state.vista), 'finanzas');
   fz = fz || {};
   const v = ev.venue || {}, p = ev.promotor || {}, ho = ev.hotel || {};
   const ofRec = orig?.oficinaId || state.grupos[ev.grupoId]?.oficinaId || (enVistaLector() ? '' : state.vista);
@@ -393,6 +417,10 @@ export async function editar(id, params = {}, main = $('#vista')) {
         ${campo('Efectos permitidos', 'venue.efectos', v.efectos, { ph: 'Humo/haze, pirotecnia, confeti, CO₂…', full: true })}
         ${campo('Seguridad y barrera', 'venue.seguridad', v.seguridad, { ph: 'p. ej. Foso con vallas, 6 vigilantes' })}
         ${campo('Ficha técnica del recinto (enlace)', 'venue.fichaTecnica', v.fichaTecnica, { type: 'url' })}
+        <div class="campo full" id="cr-caja"><span>Contra rider de la sala o del festival (PDF)</span>
+          <p id="cr-estado"></p>
+          <div class="fila-btn"><label class="btn sm"><input type="file" accept="application/pdf,.pdf" id="cr-file" hidden> 📎 <span id="cr-txt">${ev.contraRider ? 'Cambiar PDF' : 'Adjuntar PDF'}</span></label></div>
+          <p class="medidas">📐 PDF de hasta 10 MB. Lo ve todo el que ve la hoja de ruta.</p></div>
       </div></fieldset>
 
       <fieldset><legend>Promotor / organización</legend><div class="campos">
@@ -610,6 +638,41 @@ export async function editar(id, params = {}, main = $('#vista')) {
   });
   $('#h-orden-serie').onclick = () => { hOrden = Object.keys(APARTADOS_HOJA); hOcultos = new Set(); pintarHOrden(); };
 
+  // Contra rider (PDF): se sube al guardar la hoja
+  let crActual = orig?.contraRider || null, crNuevo = null, crQuitar = false;
+  const pintarCR = () => {
+    const info = crNuevo ? { nombre: crNuevo.name, bytes: crNuevo.size } : (crQuitar ? null : crActual);
+    setHTML($('#cr-estado'), info ? h`${crNuevo ? 'Se adjuntará' : 'Adjunto'}: <strong>${info.nombre}</strong> <span class="muted">(${Math.round(info.bytes / 1024)} KB)</span> <button type="button" class="btn sm ghost danger" id="cr-quitar">Quitar</button>` : h`<span class="muted">Sin contra rider adjunto.</span>`);
+    $('#cr-txt').textContent = info ? 'Cambiar PDF' : 'Adjuntar PDF';
+  };
+  pintarCR();
+  $('#cr-file').onchange = (e) => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!esPdf(f)) return toast('Tiene que ser un PDF', 'error');
+    if (f.size > MAX_CR) return toast('El PDF pesa más de 10 MB. Comprímelo y vuelve a intentarlo.', 'error');
+    crNuevo = f; crQuitar = false; pintarCR(); form.dataset.cambiado = '1';
+  };
+  $('#cr-estado').onclick = (e) => { if (!e.target.closest('#cr-quitar')) return; if (crNuevo) crNuevo = null; else crQuitar = true; pintarCR(); form.dataset.cambiado = '1'; };
+  const guardarContraRider = async (nuevoId, gid) => {
+    const oid = state.grupos[gid]?.oficinaId; if (!oid) return;
+    const yaAqui = id && orig?.grupoId === gid; // el PDF guardado ya está en esta hoja
+    try {
+      if (crNuevo) {
+        toast('Subiendo el contra rider…');
+        const info = await subirContraRider(oid, gid, nuevoId, crNuevo, yaAqui ? crActual : null);
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: info });
+        if (crActual && !yaAqui && id) await borrarContraRider(orig.oficinaId, orig.grupoId, orig.id, crActual);
+      } else if (crQuitar && crActual) {
+        if (yaAqui) await borrarContraRider(oid, gid, nuevoId, crActual);
+        else if (id) await borrarContraRider(orig.oficinaId, orig.grupoId, orig.id, crActual);
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: null });
+      } else if (crActual && !yaAqui) {
+        // Hoja duplicada o cambiada de banda: el PDF va con ella
+        const info = await copiarContraRider(orig, gid, nuevoId, { mover: !!id });
+        await actualizarEvento({ oficinaId: oid, grupoId: gid, id: nuevoId }, { contraRider: info });
+      }
+    } catch (er) { console.error(er); toast('Hoja guardada, pero el contra rider no se pudo guardar: ' + (er.code || er.message), 'aviso'); }
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const d = leerFormulario(form);
@@ -620,7 +683,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) return toast('Pon una fecha válida', 'error');
     d.venue.lat = d.venue.lat === '' ? null : Number(d.venue.lat);
     d.venue.lng = d.venue.lng === '' ? null : Number(d.venue.lng);
-    const fzData = d.fz && editaOf(state.grupos[d.grupoId]?.oficinaId) ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
+    const fzData = d.fz && editaOfS(state.grupos[d.grupoId]?.oficinaId, 'finanzas') ? { cache: d.fz.cache, condiciones: d.fz.condiciones, entradas: d.fz.entradas, precio: d.fz.precio, porcentaje: d.fz.porcentaje, merch: d.fz.merch, notas: d.fz.notas, gastos: d.gastos || [] } : null;
     delete d.fz; delete d.gastos;
     // Solo los campos conocidos (evita guardar basura)
     const permitidos = ['hojaOrden', 'hojaOcultos', 'documentos', 'titulo', 'fecha', 'ciudad', 'tipo', 'estado', 'venue', 'promotor', 'horario', 'viajes', 'hotel', 'habitaciones', 'catering', 'backline', 'merch', 'invitados', 'party', 'contactos', 'lugares', 'notas', 'cartel', 'cartelNotas', 'entradas', 'hosp', 'riderId', 'show', 'prensa', 'emergencias', 'merchDet', 'bloquesOk'];
@@ -629,10 +692,12 @@ export async function editar(id, params = {}, main = $('#vista')) {
     ['boca', 'fondo', 'altura', 'clearance'].forEach((k) => { if (d.venue && d.venue[k] === '') delete d.venue[k]; });
     const limpio = Object.fromEntries(permitidos.map((k) => [k, d[k] ?? '']));
     if (id && orig?.avance) limpio.avance = orig.avance; // conservar el resumen del advance
+    if (crActual && !crQuitar) limpio.contraRider = crActual;
     Object.assign(limpio, Rec.leerForm(form, ev, ofRec));
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     try {
       const nuevoId = await guardarEvento(id ? orig : null, d.grupoId, limpio, fzData);
+      await guardarContraRider(nuevoId, d.grupoId);
       toast('Hoja de ruta guardada');
       ir('/evento/' + nuevoId);
     } catch (er) {
@@ -642,7 +707,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
 }
 
 // ---------- Directorio ----------
-function dirDisponible() { return !enVistaLector() && editaOf(state.vista) && (state.directorio[state.vista] || []).length > 0; }
+function dirDisponible() { return veApart('directorio') && (state.directorio[state.vista] || []).length > 0; }
 function aplicarDir(ev, f) {
   if (f.categoria === 'hotel') ev.hotel = { nombre: f.nombre, direccion: [f.direccion, f.ciudad].filter(Boolean).join(', '), telefono: f.telefono || '', dirId: f.id };
   else {

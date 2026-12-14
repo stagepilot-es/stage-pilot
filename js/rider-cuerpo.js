@@ -1,6 +1,6 @@
 // Cómo se ve un rider: familias (sonido, luces, vídeo, hospitality y general) con sus apartados dentro.
 // Sin base de datos: lo usan la app (js/views/riders.js) y la página pública del técnico (rider.html).
-import { h, telHref } from './util.js';
+import { h, raw, telHref } from './util.js';
 import { ico } from './iconos.js';
 import { svgPlot } from './views/stageplot.js';
 import { LETRAS, ALINEAR, letraOk, alinearOk, estiloTexto, imgSrc, SIMBOLO } from './marca.js';
@@ -25,6 +25,27 @@ export const SECCIONES_BASE = [
   ['Alojamiento y parking', 'Tipo de alojamiento, distribución de habitaciones, plazas de parking para furgonetas…', 'hospitality'],
   ['Requisitos especiales', '', 'general']
 ];
+
+// La portada (v3.50) se guarda como un adjunto más (tipo «portada»): así se copia sola al enlace del técnico.
+// No sale en la lista de planos ni en el cuerpo del rider.
+export const esPortada = (a) => a?.tipo === 'portada';
+export const portadaDe = (r) => (r?.adjuntos || []).find((a) => esPortada(a) && /^image\//.test(a.mime || '')) || null;
+
+// Diseño del PDF del rider (v3.50): listas cerradas, en un solo sitio. La primera opción de cada una es la de serie.
+export const DISENO = {
+  portada: { no: 'Sin portada', si: 'Con portada' },
+  ajuste: { cubrir: 'Llenar la portada', encajar: 'Imagen entera' },
+  posTitulo: { abajo: 'Abajo', centro: 'En el centro', arriba: 'Arriba' },
+  tamano: { normal: 'Normal', pequena: 'Pequeña', grande: 'Grande' },
+  estilo: { '': 'El de la oficina', sencillo: 'Sencillo', color: 'Con color', cebra: 'Cebra' },
+  cabecera: { si: 'Con cabecera de la oficina', no: 'Sin cabecera' },
+  familias: { seguidas: 'Seguidas', pagina: 'Cada familia en página nueva' }
+};
+export function disenoRider(r) {
+  const d = r?.diseno || {};
+  return Object.fromEntries(Object.entries(DISENO).map(([k, ops]) => [k, Object.hasOwn(ops, d[k]) ? d[k] : Object.keys(ops)[0]]));
+}
+export const tituloRider = (r) => String(r?.titulo || r?.nombre || 'Rider');
 
 export const TIPOS_ADJUNTO = { luces: 'Plano de iluminación', escenario: 'Plano de escenario', input: 'Input list', patch: 'Patch / DMX', video: 'Plano de vídeo / pantallas', otro: 'Otro documento' };
 const FAM_ADJUNTO = { luces: 'luces', patch: 'luces', escenario: 'sonido', input: 'sonido', video: 'video', otro: 'general' };
@@ -82,8 +103,10 @@ function tablaCanales(canales, impreso) {
 export function cuerpoRider(r, g, opc = {}) {
   const t = r.tiempos || {};
   const tiempos = [['Descarga', t.descarga], ['Montaje', t.montaje], ['Prueba de sonido', t.prueba], ['Show', t.show], ['Desmontaje', t.desmontaje]].filter(([, v]) => v);
-  const vacio = !r.intro && !tiempos.length && !t.notas && !(r.secciones || []).some((x) => x.texto) && !r.canales?.length && !r.plot?.items?.length && !r.adjuntos?.length && !r.miembros?.length && !r.contactos?.length;
+  const vacio = !r.intro && !tiempos.length && !t.notas && !(r.secciones || []).some((x) => x.texto) && !r.canales?.length && !r.plot?.items?.length && !(r.adjuntos || []).some((a) => !esPortada(a)) && !r.miembros?.length && !r.contactos?.length;
   const secs = Object.fromEntries((r.secciones || []).map((x) => ['sec:' + x.id, x]));
+  const ocultos = new Set(opc.impreso && Array.isArray(r.pdfOcultos) ? r.pdfOcultos : []);
+  const planos = (r.adjuntos || []).filter((a) => !esPortada(a) && !ocultos.has('adjuntos'));
   const adjHtml = (lista) => h`${lista.map((a) => h`<section class="caja ancha adj-sec"><h2>${TIPOS_ADJUNTO[a.tipo] || 'Adjunto'}</h2>
       ${/^image\//.test(a.mime) ? h`<div data-adj-img="${a.id}" class="adj-marco"><p class="muted">Cargando imagen…</p></div>` : h`<p>${a.nombre} <span class="muted">(${Math.round((a.bytes || 0) / 1024)} KB)</span></p>`}
       <p class="no-print"><button type="button" class="btn sm" data-adj-abrir="${a.id}">${/^image\//.test(a.mime) ? 'Ver a tamaño completo' : 'Abrir PDF'}</button></p></section>`)}`;
@@ -95,10 +118,11 @@ export function cuerpoRider(r, g, opc = {}) {
     miembros: r.miembros?.length ? h`<section class="caja"><h2>${g.nombre} son</h2><ul class="simple">${r.miembros.map((x) => h`<li><strong>${x.nombre}</strong> ${x.funcion ? h`<span class="muted">${x.funcion}</span>` : ''}</li>`)}</ul></section>` : '',
     contactos: r.contactos?.length ? h`<section class="caja r-familia r-arriba" data-fam="contactos"><h2 class="r-fam-tit">Contacto</h2><div class="r-fam-cuerpo"><ul class="contactos">${r.contactos.map((c) => h`<li><strong>${c.funcion}</strong> ${c.nombre}<div>${c.telefono ? h`<a class="link-ico" href="${telHref(c.telefono)}">${ico('tel')}${c.telefono}</a>` : ''} ${c.email ? h`<a class="link-ico" href="mailto:${c.email}">${ico('mail')}${c.email}</a>` : ''}</div></li>`)}</ul></div></section>` : ''
   };
+  for (const k of ocultos) if (k !== 'adjuntos') apartados[k] = '';
   const famDe = (k) => (k.startsWith('sec:') ? familiaSeccion(secs[k]) : FAM_FIJO[k]);
   const orden = ordenRider(r);
   const familias = Object.keys(FAMILIAS).map((fam) => {
-    const partes = orden.map((k) => (k === 'adjuntos' ? adjHtml((r.adjuntos || []).filter((a) => familiaAdjunto(a) === fam)) : famDe(k) === fam ? apartados[k] || '' : '')).filter((p) => String(p).trim());
+    const partes = orden.map((k) => (k === 'adjuntos' ? adjHtml(planos.filter((a) => familiaAdjunto(a) === fam)) : famDe(k) === fam ? apartados[k] || '' : '')).filter((p) => String(p).trim());
     if (!partes.length) return '';
     // Al imprimir, el título de la familia va pegado a su primer bloque: nunca se queda solo al final de una página
     const [primera, ...resto] = partes;
@@ -111,10 +135,34 @@ export function cuerpoRider(r, g, opc = {}) {
     ${familias}</div>`;
 }
 
-// Rider impreso / PDF: UNA sola plantilla para la app y para el enlace del técnico (mh = marcaImpresion de la oficina)
-export function riderImpreso(r, banda, mh) {
-  return h`<div class="p-hoja p-rider p2t-${mh.imp}" style="${mh.estilo}">
-    ${cabeceraSuelta(mh, 'Rider técnico')}
-    <div class="p-cab">${imgSrc(banda?.logo) ? h`<img src="${imgSrc(banda.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${r.nombre || 'Rider'}</h1><p>${[banda?.nombre, r.version].filter(Boolean).join(' · ')}</p></div></div>
+// Texto seguro dentro de una cadena CSS (pie de página)
+const cssTxt = (t) => String(t || '').replace(/[\\"]/g, '\\$&').replace(/[\n\r]+/g, ' ').replace(/</g, '\\3c ');
+// Pie de cada página del rider: número, banda y oficina (v3.50). Va en @page, así sale en TODAS las páginas.
+export const pieRider = (banda, mh) => ['', banda?.nombre, mh?.nombre].filter((x, i) => !i || x).join(' · ');
+
+// Portada: imagen (si la hay), título, subtítulo, banda y oficina
+function portadaImpresa(r, banda, mh, d) {
+  const img = portadaDe(r), logo = imgSrc(banda?.logo);
+  const sub = [r.subtitulo, r.version].filter(Boolean).join(' · ');
+  return h`<section class="p-rider-portada prp-${d.posTitulo} prp-${d.ajuste} ${img ? 'prp-con-img' : 'prp-sin-img'}">
+    ${img ? h`<div class="prp-img" data-adj-img="${img.id}"></div>` : ''}
+    <div class="prp-txt">
+      ${logo ? h`<img src="${logo}" alt="" class="prp-logo">` : ''}
+      <h1>${tituloRider(r)}</h1>
+      ${sub ? h`<p class="prp-sub">${sub}</p>` : ''}
+      <p class="prp-banda">${[banda?.nombre, mh?.nombre].filter(Boolean).join(' · ')}</p>
+    </div></section>`;
+}
+
+// Rider impreso / PDF: UNA sola plantilla para la app, la vista previa y el enlace del técnico (mh = marcaImpresion de la oficina)
+export function riderImpreso(r, banda, mh, opc = {}) {
+  const d = disenoRider(r);
+  const imp = d.estilo || mh.imp;
+  const sub = [r.subtitulo, banda?.nombre, r.version].filter(Boolean).join(' · ');
+  return h`<div class="p-hoja p-rider p2t-${imp} rz-${d.tamano} rf-${d.familias}" style="${mh.estilo}">
+    ${opc.previa ? '' : raw(`<style>@page { @bottom-center { content: "Página " counter(page) " de " counter(pages) "${cssTxt(pieRider(banda, mh))}"; } }</style>`)}
+    ${d.portada === 'si' ? portadaImpresa(r, banda, mh, d) : ''}
+    ${d.cabecera === 'si' ? cabeceraSuelta(mh, 'Rider técnico') : ''}
+    <div class="p-cab">${imgSrc(banda?.logo) ? h`<img src="${imgSrc(banda.logo)}" alt="" class="p-logo">` : h`<div class="p-mt">${SIMBOLO}</div>`}<div><h1>${tituloRider(r)}</h1><p>${sub}</p></div></div>
     ${cuerpoRider(r, banda, { tema: 'claro', impreso: true })}</div>`;
 }

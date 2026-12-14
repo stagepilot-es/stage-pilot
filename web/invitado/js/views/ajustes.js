@@ -1,17 +1,23 @@
 // Ajustes: tema, combustible, instalación, privacidad y cuenta
 import { h, setHTML, $, toast, store } from '../util.js';
-import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO, esStaff, leerEspacio } from '../db.js';
+import { state, salir, misDatos, darmeDeBaja, dispositivoCompartido, setDispositivoCompartido, DEMO, esStaff, leerEspacio, enVistaLector, gruposVisibles, guardarApariencia } from '../db.js';
+import { editorMarca, activarEditor } from '../marca.js';
 import * as A from '../avisos.js';
 import { confirmar, modal, compartirArchivo } from '../util.js';
 import { aplicarTema } from '../tema.js';
 import { APP_NAME, APP_VERSION, DEFAULTS } from '../config.js';
 import * as Bloqueo from '../bloqueo.js';
 
+const TXT_MIA = 'Estás usando tu propia apariencia en este y en todos tus dispositivos.';
 export async function vista(_, __, main) {
   const bioPosible = await Bloqueo.disponible();
   const bio = Bloqueo.activado(state.email) ? Bloqueo.config() : null;
   const veh = { ...DEFAULTS, ...store.get('vehiculo', {}) };
   const tema = store.get('tema', 'auto');
+  // Apariencia personal: solo integrantes de banda. Empieza con la de la oficina y cada uno la cambia a su gusto.
+  const g0 = enVistaLector() && !state.como ? gruposVisibles()[0] : null;
+  const marcaOf = g0?.oficinaMarca || {};
+  const miMarca = state.apariencia ? { ...marcaOf, ...state.apariencia } : marcaOf;
   setHTML(main, h`<div class="pagina">
     <h1 class="titulo">Ajustes</h1>
     <section class="caja version-app" id="version-app" data-abierto>
@@ -39,6 +45,12 @@ export async function vista(_, __, main) {
 
       <section class="caja"><h2>Apariencia</h2>
         <div class="segmentado" id="a-tema">${[['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([k, t]) => h`<button type="button" data-t="${k}" class="${tema === k ? 'on' : ''}">${t}</button>`)}</div>
+        ${g0 ? h`<div id="a-mia">
+          <p class="mini muted" id="a-mia-txt">${state.apariencia ? TXT_MIA : 'Ahora ves los colores y la letra de la oficina. Puedes cambiarlos a tu gusto: solo lo verás tú.'}</p>
+          ${editorMarca({ id: 'a-marca', marca: miMarca, titulo: 'Mi apariencia', colores: true, imagenes: false })}
+          <div class="fila-btn"><button class="btn sm primary" type="button" id="a-mia-guardar">Guardar mi apariencia</button>
+            <button class="btn sm ghost" type="button" id="a-mia-oficina" ${state.apariencia ? '' : 'hidden'}>Volver a la de la oficina</button></div>
+        </div>` : ''}
       </section>
 
       <section class="caja"><h2>Calculadora de viajes (este dispositivo)</h2>
@@ -90,6 +102,15 @@ export async function vista(_, __, main) {
     store.set('tema', b.dataset.t); aplicarTema(b.dataset.t);
     $('#a-tema').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   };
+  if (g0) {
+    const leer = activarEditor($('#a-marca'), { marca: miMarca });
+    $('#a-mia-guardar').onclick = async () => {
+      try { await guardarApariencia(leer().marca); $('#a-mia-oficina').hidden = false; $('#a-mia-txt').textContent = TXT_MIA; toast('Tu apariencia, guardada'); } catch (e) { toast(e.message, 'error'); }
+    };
+    $('#a-mia-oficina').onclick = async () => {
+      try { await guardarApariencia(null); vista(_, __, main); toast('Vuelves a ver la apariencia de la oficina'); } catch (e) { toast(e.message, 'error'); }
+    };
+  }
   $('#a-veh').onclick = () => { store.set('vehiculo', { ...store.get('vehiculo', {}), consumo: +$('#a-consumo').value, precioLitro: +$('#a-precio').value }); toast('Guardado'); };
   $('#a-salir').onclick = () => salir();
   pintarNotificaciones();

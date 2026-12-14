@@ -726,3 +726,44 @@ ol.setlist li, ol.p-setlist li { padding: 2px 0; break-inside: avoid; }
 /* Al imprimir, el técnico saca el mismo PDF que la app (#print, con riderImpreso) */
 @media print { .pagina-tecnico #tec-cab, .pagina-tecnico #pm { display: none !important; } }
 body.ver-print #tec-cab, body.ver-print #pm { display: none; }
+
+/* ---------- Rider: portada, tamaño de letra y familias en página nueva (v3.50) ---------- */
+@media print {
+  #print .p-rider-portada { position: relative; height: 258mm; margin: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 4px; background: var(--pc);
+    break-after: page; page-break-after: always; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print .prp-img { position: absolute; inset: 0; }
+  #print .prp-img img, #print .p-rider .prp-img .adj-img { display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+  #print .prp-encajar .prp-img img, #print .p-rider .prp-encajar .prp-img .adj-img { object-fit: contain; }
+  #print .prp-txt { position: relative; margin-top: auto; padding: 16mm 12mm 14mm; color: #fff; text-align: var(--alinear);
+    background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.35) 70%, rgba(0,0,0,0)); }
+  #print .prp-arriba .prp-txt { margin: 0 0 auto; padding: 14mm 12mm 16mm; background: linear-gradient(to bottom, rgba(0,0,0,.72), rgba(0,0,0,.35) 70%, rgba(0,0,0,0)); }
+  #print .prp-centro .prp-txt { margin: auto 0; padding: 12mm; background: rgba(0,0,0,.5); }
+  #print .prp-sin-img .prp-txt { background: none; }
+  #print .prp-txt h1 { font-size: 34pt; line-height: 1.05; margin: 0 0 4mm; color: #fff; overflow-wrap: anywhere; }
+  #print .prp-sub { margin: 0 0 3mm; font-size: 14pt; }
+  #print .prp-banda { margin: 0; font-size: 11pt; opacity: .85; }
+  #print .prp-logo { display: block; max-height: 22mm; max-width: 60mm; margin-bottom: 6mm; object-fit: contain; }
+  #print .prp-centro .prp-logo { margin-left: auto; margin-right: auto; }
+  #print .p-rider.rz-pequena .r-texto { font-size: 9.5pt; }
+  #print .p-rider.rz-grande .r-texto { font-size: 12pt; }
+  #print .p-rider.rf-pagina .r-familia:not(.r-arriba) { break-before: page; page-break-before: always; }
+}
+/* Editor del rider con vista previa al lado (v3.50). En pantallas estrechas, pestañas Editar / Vista previa */
+.pagina.rider-editor.con-previa { max-width: 1560px; }
+.r-ed-rejilla { display: grid; gap: 18px; }
+.r-ed-rejilla > * { min-width: 0; }
+.r-previa-caja { margin: 0; }
+.r-previa-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.r-previa-cab h2 { margin: 0; }
+.r-previa-marco { position: relative; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--bg-2); }
+.r-previa-marco iframe { position: absolute; top: 0; left: 0; width: 794px; border: 0; transform-origin: 0 0; background: #fff; }
+.r-ed-pestanas { position: sticky; top: 0; z-index: 4; background: var(--bg); }
+.r-ed-rejilla[data-ver="editar"] .r-previa-caja, .r-ed-rejilla[data-ver="previa"] #f-rider { display: none; }
+@media (min-width: 1200px) {
+  .r-ed-pestanas { display: none; }
+  .r-ed-rejilla { grid-template-columns: minmax(0, 1fr) minmax(380px, 460px); align-items: start; }
+  .r-ed-rejilla[data-ver] .r-previa-caja, .r-ed-rejilla[data-ver] #f-rider { display: block; }
+  .r-previa-caja { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+}
+.r-orden li label.r-ord-pdf { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: .85rem; color: var(--txt-2); }
+.portada-mini { display: block; max-width: 220px; max-height: 140px; border-radius: var(--radio-s); border: 1px solid var(--borde); object-fit: cover; }

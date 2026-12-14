@@ -13,11 +13,11 @@ export function semilla() {
     // Equipo de las oficinas
     [`oficinas/${MT}/staff/resp@mt.demo`]: { email: 'resp@mt.demo', nombre: 'Marta', rol: 'responsable', ...firma },
     [`oficinas/${MT}/staff/editor@mt.demo`]: { email: 'editor@mt.demo', nombre: 'Javi', rol: 'editor', ...firma },
-    [`oficinas/${MT}/staff/consulta@mt.demo`]: { email: 'consulta@mt.demo', nombre: 'Sara', rol: 'consulta', ...firma },
+    [`oficinas/${MT}/staff/consulta@mt.demo`]: { email: 'consulta@mt.demo', nombre: 'Sara', rol: 'editor', permisos: { hojas: false, hojasVer: true, riders: false, ridersVer: true, banda: false, recursos: false, recursosVer: true, presskit: false, presskitVer: true, merch: false, merchVer: true, dni: false, dniVer: true, viajes: false, viajesVer: true, directorio: false, directorioVer: true, finanzas: false, finanzasVer: false }, ...firma },
     [`oficinas/${NO}/staff/jefa@norte.demo`]: { email: 'jefa@norte.demo', nombre: 'Lucía', rol: 'responsable', ...firma },
     'staffIdx/resp@mt.demo__o_mt': { email: 'resp@mt.demo', oficina: MT, rol: 'responsable' },
     'staffIdx/editor@mt.demo__o_mt': { email: 'editor@mt.demo', oficina: MT, rol: 'editor' },
-    'staffIdx/consulta@mt.demo__o_mt': { email: 'consulta@mt.demo', oficina: MT, rol: 'consulta' },
+    'staffIdx/consulta@mt.demo__o_mt': { email: 'consulta@mt.demo', oficina: MT, rol: 'editor' },
     'staffIdx/jefa@norte.demo__o_norte': { email: 'jefa@norte.demo', oficina: NO, rol: 'responsable' },
     // Bandas
     [`oficinas/${MT}/grupos/${A}`]: {
@@ -39,7 +39,7 @@ export function semilla() {
     [`oficinas/${MT}/grupos/${A}/privado/invitacion`]: { token: 'demo-acoples-123' },
     [`oficinas/${MT}/grupos/${P}/privado/invitacion`]: { token: 'demo-patio-456' },
     // Miembros de banda
-    [`oficinas/${MT}/grupos/${A}/lectores/ana@banda.demo`]: { email: 'ana@banda.demo', nombre: 'Ana', token: 'demo-acoples-123', rol: 'editor', unidoEn: t },
+    [`oficinas/${MT}/grupos/${A}/lectores/ana@banda.demo`]: { email: 'ana@banda.demo', nombre: 'Ana', token: 'demo-acoples-123', rol: 'lector', permisos: { hojas: true, hojasVer: true, riders: true, ridersVer: true, banda: true, recursos: true, recursosVer: true, presskit: true, presskitVer: true, merch: true, merchVer: true, dni: true, dniVer: true, economia: true }, unidoEn: t },
     [`oficinas/${MT}/grupos/${A}/lectores/luis@banda.demo`]: { email: 'luis@banda.demo', nombre: 'Luis', token: 'demo-acoples-123', unidoEn: t },
     'usuarios/ana@banda.demo': { bandas: [`${MT}/${A}`] },
     'usuarios/luis@banda.demo': { bandas: [`${MT}/${A}`] },

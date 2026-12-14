@@ -1,7 +1,7 @@
 // Invitaciones personales por correo: a compañeros de la oficina y a cada miembro de una banda.
 // La oficina deja preparado el acceso (rol y permisos) para ese correo; la persona entra con su
 // cuenta de Google de ese mismo correo y ya está dentro con su rol. Con otro correo no ve nada.
-import { state, invitarMiembro, vincularMiembro, miembrosBanda, marcarInvitadoStaff, urlApp, ROLES_BANDA, ROLES_OFICINA, permisosDe } from './db.js';
+import { state, invitarMiembro, vincularMiembro, miembrosBanda, marcarInvitadoStaff, urlApp, nombreRolOf } from './db.js';
 import { h, $, toast, setHTML } from './util.js';
 import { revisarYEnviar, remitenteOficina } from './correo.js';
 
@@ -33,7 +33,7 @@ export async function enviarInvitacionStaff(of, persona) {
   const r = await revisarYEnviar({
     titulo: 'Invitación a la oficina', para: persona.id, desde,
     asunto: `Acceso a ${of.nombre} en Stage Pilot`,
-    texto: textoInvitacion({ nombre: persona.nombre, email: persona.id, donde: `la oficina ${of.nombre}`, rol: ROLES_OFICINA[persona.rol] || persona.rol, quien: state.nombre || state.email, firma: of.nombre }),
+    texto: textoInvitacion({ nombre: persona.nombre, email: persona.id, donde: `la oficina ${of.nombre}`, rol: nombreRolOf(persona.rol), quien: state.nombre || state.email, firma: of.nombre }),
     aviso: 'El acceso ya está preparado: en cuanto entre con ese correo verá la oficina con su rol.'
   });
   if (!r) return false;
@@ -45,12 +45,11 @@ export const estadoStaff = (s) => (s.invitadoEn ? `Invitación enviada el ${dia(
 // ---------- Banda: una invitación por persona ----------
 export function bloqueInvitarBanda(g) {
   return h`<div id="inv-personas"><h3>Invitar a cada persona por correo</h3>
-    <p class="muted mini">Cada persona recibe su propio correo y entra con su cuenta de Google de ese correo, ya con su rol y unida a su nombre. Con otra cuenta no tendrá acceso.</p>
+    <p class="muted mini">Cada persona recibe su propio correo y entra con su cuenta de Google de ese correo, ya con sus permisos y unida a su nombre. Con otra cuenta no tendrá acceso.</p>
     <div id="inv-lista"><p class="muted">Cargando…</p></div>
     <details class="inv-otra"><summary>Invitar a alguien que no está en «Componentes y equipo»</summary>
       <div class="campos"><label class="campo"><span>Nombre</span><input id="io-nombre" autocomplete="off" maxlength="120"></label>
-      <label class="campo"><span>Correo de Google</span><input id="io-email" type="email" inputmode="email" autocomplete="off"></label>
-      <label class="campo"><span>Rol</span><select id="io-rol">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}">${t}</option>`)}</select></label></div>
+      <label class="campo"><span>Correo de Google</span><input id="io-email" type="email" inputmode="email" autocomplete="off"></label></div>
       <button class="btn sm primary" type="button" id="io-invitar">Invitar</button></details></div>`;
 }
 
@@ -72,20 +71,18 @@ export function montarInvitarBanda(g, alCambiar) {
     setHTML(box, h`<ul class="inv-personas">${ms.map((m, i) => { const l = deMiembro(m); return h`<li data-i="${i}">
       <div class="inv-quien"><strong>${m.nombre}</strong> <span class="muted">${m.funcion || ''}</span> ${estado(l)}</div>
       <div class="inv-ctrl"><input type="email" inputmode="email" aria-label="Correo de ${m.nombre}" data-email value="${l?.id || m.email || ''}" placeholder="correo@gmail.com" autocomplete="off">
-        <select data-rolinv aria-label="Rol de ${m.nombre}">${Object.entries(ROLES_BANDA).map(([k, t]) => h`<option value="${k}" ${(l?.rol || 'lector') === k ? 'selected' : ''}>${t}</option>`)}</select>
         <button class="btn sm ${l ? '' : 'primary'}" type="button" data-invitar="${i}">${l ? 'Reenviar' : 'Invitar'}</button></div></li>`; })}</ul>`);
   };
   const invitar = async (datos, btn) => {
     if (btn) btn.disabled = true;
     try {
-      const previo = lectores.find((l) => l.id === datos.email.toLowerCase());
-      await invitarMiembro(g, { ...datos, permisos: previo && previo.rol === datos.rol ? permisosDe(previo) : null });
+      await invitarMiembro(g, datos);
       const desde = await remitenteOficina(g.oficinaId);
       const enviado = await revisarYEnviar({
         titulo: `Invitación a ${g.nombre}`, para: datos.email.toLowerCase(), desde,
         asunto: `Acceso a ${g.nombre} en Stage Pilot`,
-        texto: textoInvitacion({ nombre: datos.nombre, email: datos.email.toLowerCase(), donde: `la banda ${g.nombre}`, rol: ROLES_BANDA[datos.rol], quien: state.nombre || state.email, firma: g.oficinaNombre || state.oficinas[g.oficinaId]?.nombre || '' }),
-        aviso: 'El acceso ya está preparado con este rol. Puedes cambiar sus permisos abajo, en «Miembros».'
+        texto: textoInvitacion({ nombre: datos.nombre, email: datos.email.toLowerCase(), donde: `la banda ${g.nombre}`, rol: 'Integrante de banda', quien: state.nombre || state.email, firma: g.oficinaNombre || state.oficinas[g.oficinaId]?.nombre || '' }),
+        aviso: 'El acceso ya está preparado. El responsable de la oficina puede cambiar qué ve y qué edita abajo, en «Miembros».'
       });
       toast(enviado ? `Invitación enviada a ${datos.email.toLowerCase()}` : 'Acceso preparado. No se ha enviado el correo.', enviado ? 'ok' : 'aviso');
       await pintar(); alCambiar && alCambiar();
@@ -97,12 +94,12 @@ export function montarInvitarBanda(g, alCambiar) {
     const li = b.closest('li'), m = (g.miembros || []).filter((x) => x.nombre)[+b.dataset.invitar];
     const email = li.querySelector('[data-email]').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast(`Escribe el correo de ${m.nombre}`, 'error');
-    invitar({ email, nombre: m.nombre, miembroId: m.id || '', rol: li.querySelector('[data-rolinv]').value }, b);
+    invitar({ email, nombre: m.nombre, miembroId: m.id || '' }, b);
   };
   $('#io-invitar')?.addEventListener('click', (e) => {
     const email = $('#io-email').value.trim(), nombre = $('#io-nombre').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Escribe un correo válido', 'error');
-    invitar({ email, nombre, rol: $('#io-rol').value }, e.target.closest('button')).then(() => { $('#io-email').value = ''; $('#io-nombre').value = ''; });
+    invitar({ email, nombre }, e.target.closest('button')).then(() => { $('#io-email').value = ''; $('#io-nombre').value = ''; });
   });
   pintar();
   return pintar;

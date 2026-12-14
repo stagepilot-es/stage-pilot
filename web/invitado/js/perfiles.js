@@ -1,7 +1,7 @@
 // Perfiles de prueba (solo el administrador): una persona ficticia por cada rol en una banda y su oficina,
 // para ver la app «como» cada uno. Correos @simulacion.invalid: nadie puede entrar con ellos.
 // Se borran con su botón, sin tocar nada más.
-import { state, interno, miembrosBanda, verComo, ROLES_OFICINA, ROLES_BANDA, permisosPorRol, permisosDe } from './db.js';
+import { state, interno, miembrosBanda, verComo, nombreRolOf, permisosPorRol, permisosDe } from './db.js';
 import { h, setHTML, toast, confirmar, $, store } from './util.js';
 
 const F = () => interno.F;
@@ -10,9 +10,7 @@ const DOM = '@simulacion.invalid';
 export const PERFILES = [
   { tipo: 'oficina', rol: 'responsable', email: 'prueba.responsable' + DOM, nombre: 'Prueba · Responsable' },
   { tipo: 'oficina', rol: 'editor', email: 'prueba.editor' + DOM, nombre: 'Prueba · Editor de oficina' },
-  { tipo: 'oficina', rol: 'consulta', email: 'prueba.consulta' + DOM, nombre: 'Prueba · Consulta' },
-  { tipo: 'banda', rol: 'editor', email: 'prueba.editorbanda' + DOM, nombre: 'Prueba · Editor de banda' },
-  { tipo: 'banda', rol: 'lector', email: 'prueba.lector' + DOM, nombre: 'Prueba · Lector de banda' }
+  { tipo: 'banda', rol: 'lector', email: 'prueba.lector' + DOM, nombre: 'Prueba · Integrante de banda' }
 ];
 const esPrueba = (email) => /^prueba\.[a-z]+@simulacion\.invalid$/.test(email || '');
 const refStaff = (oid, e) => F().doc(interno.db, 'oficinas', oid, 'staff', e);
@@ -33,7 +31,7 @@ export async function crearPerfiles(g) {
 export async function perfilesDe(g) {
   const staff = (state.staff[g.oficinaId] || []).filter((s) => esPrueba(s.id));
   const lect = (await miembrosBanda(g).catch(() => [])).filter((l) => esPrueba(l.id));
-  return [...staff.map((s) => ({ tipo: 'oficina', oid: g.oficinaId, rol: s.rol, email: s.id, nombre: s.nombre })),
+  return [...staff.map((s) => ({ tipo: 'oficina', oid: g.oficinaId, rol: s.rol, email: s.id, nombre: s.nombre, permisos: s.permisos })),
     ...lect.map((l) => ({ tipo: 'banda', oid: g.oficinaId, gid: g.id, rol: l.rol || 'lector', permisos: permisosDe(l), email: l.id, nombre: l.nombre }))];
 }
 export async function borrarPerfiles() {
@@ -63,7 +61,7 @@ export function montarPerfiles() {
     store.set('ppBanda', sel.value);
     const ps = await perfilesDe(g());
     if (!g() || !document.body.contains(box)) return;
-    setHTML(box, ps.length ? h`<ul class="contactos">${ps.map((p, i) => h`<li><strong>${p.tipo === 'oficina' ? ROLES_OFICINA[p.rol] : ROLES_BANDA[p.rol]}</strong>
+    setHTML(box, ps.length ? h`<ul class="contactos">${ps.map((p, i) => h`<li><strong>${p.tipo === 'oficina' ? nombreRolOf(p.rol) : 'Integrante de banda'}</strong>
         <span class="muted">${p.tipo === 'oficina' ? `oficina ${state.oficinas[p.oid]?.nombre || ''}` : `banda ${g().nombre}`}</span>
         <button class="btn sm primary" type="button" data-como="${i}">Ver como</button></li>`)}</ul>
       <div class="fila-btn"><button class="btn sm danger" type="button" id="pp-borrar">Borrar todos los perfiles de prueba</button></div>`
@@ -72,7 +70,7 @@ export function montarPerfiles() {
       const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'pp-crear') { b.disabled = true; try { await crearPerfiles(g()); toast('Perfiles creados'); setTimeout(pintar, 500); } catch (er) { toast(er.message, 'error'); b.disabled = false; } }
       if (b.id === 'pp-borrar') {
-        if (!await confirmar('Borrar perfiles de prueba', 'Se quitan las 5 personas de prueba de todas las bandas y oficinas. Lo que hayas creado con ellas se queda.', 'Borrar', 'danger')) return;
+        if (!await confirmar('Borrar perfiles de prueba', 'Se quitan las personas de prueba de todas las bandas y oficinas. Lo que hayas creado con ellas se queda.', 'Borrar', 'danger')) return;
         try { const n = await borrarPerfiles(); toast(`${n} perfil(es) borrado(s)`); setTimeout(pintar, 500); } catch (er) { toast(er.message, 'error'); }
       }
       if (b.dataset.como) { const p = ps[+b.dataset.como]; verComo({ tipo: p.tipo, oid: p.oid, gid: p.gid, rol: p.rol, permisos: p.permisos, nombre: p.nombre, banda: g().nombre, oficina: state.oficinas[p.oid]?.nombre || '' }); }
