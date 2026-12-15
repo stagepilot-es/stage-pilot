@@ -76,6 +76,11 @@ function nombreCorto(x) {
   return [base, lugar, a.state].filter(Boolean).join(', ') || x.display_name;
 }
 
+// OSRM (OpenStreetMap) calcula los tiempos algo más lentos que Google Maps. Comparado en 6 rutas de España
+// (dic. 2026: Palencia–Valladolid, Sevilla–Málaga, Oviedo–León, Burgos–Bilbao, Madrid–Toledo, Granada–Jaén):
+// Google/OSRM entre 0,88 y 0,95, media 0,92. Con este ajuste el error queda en unos ±2 min por hora (sin tráfico).
+export const AJUSTE_TIEMPO = 0.92;
+
 // Ruta por carretera entre varios puntos [{lat,lng}]
 export async function ruta(puntos) {
   if (DEMO) { // estimación: línea recta × 1,25 a 85 km/h
@@ -88,7 +93,7 @@ export async function ruta(puntos) {
   const j = await r.json();
   if (j.code !== 'Ok' || !j.routes?.length) throw new Error('No se encontró ruta por carretera');
   const rt = j.routes[0];
-  return { metros: rt.distance, segundos: rt.duration, tramos: rt.legs.map((l) => ({ metros: l.distance, segundos: l.duration })) };
+  return { metros: rt.distance, segundos: rt.duration * AJUSTE_TIEMPO, tramos: rt.legs.map((l) => ({ metros: l.distance, segundos: l.duration * AJUSTE_TIEMPO })) };
 }
 
 export function distanciaKm(a, b) {

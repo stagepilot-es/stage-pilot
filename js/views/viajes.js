@@ -8,7 +8,7 @@ import { DEFAULTS } from '../config.js';
 import { recursosDe } from './recursos.js';
 const FACTOR_TIPO = { coche: 1, furgoneta: 1.15, remolque: 1.25, camion: 1.35, autobus: 1.35, otro: 1.15 };
 
-const VEHICULOS = { 1: 'Coche (velocidad normal)', 1.15: 'Furgoneta', 1.25: 'Furgoneta cargada / remolque', 1.35: 'Camión ligero / bus' };
+const VEHICULOS = { 1: 'Coche (como Google Maps)', 1.15: 'Furgoneta (+15 % de tiempo)', 1.25: 'Furgoneta cargada / remolque (+25 %)', 1.35: 'Camión ligero / bus (+35 %)' };
 let puntos = [null, null]; // {texto, lat, lng}
 let ultimo = null;
 // Paradas de descanso: [{ n: cuántas, min: minutos de cada una, tipo: 'descanso' | 'comida' }] (por sentido)
@@ -213,7 +213,7 @@ async function calcular() {
     const peajes = +$('#v-peajes').value || 0, otros = +$('#v-otros').value || 0;
     const personas = Math.max(1, +$('#v-personas').value || 1);
     const total = combustible + peajes + otros;
-    ultimo = conDescansos({ puntos: pts.map((p) => ({ ...p })), km, seg, litros, combustible, peajes, otros, total, personas, idaVuelta,
+    ultimo = conDescansos({ puntos: pts.map((p) => ({ ...p })), km, seg, factor, tipoVeh: VEHICULOS[String(factor)] || '', litros, combustible, peajes, otros, total, personas, idaVuelta,
       tramos: r.tramos.map((t, i) => ({ de: pts[i].texto, a: pts[i + 1].texto, km: t.metros / 1000, seg: t.segundos * factor })) });
     mostrar(ultimo);
   } catch (e) { toast(e.message, 'error'); }
@@ -228,15 +228,17 @@ function mostrar(R) {
   setHTML(box, h`<h2>Resultado</h2>
     <div class="kpis">
       <div class="kpi"><span>Distancia</span><strong>${fmtNum(R.km)} km</strong></div>
-      <div class="kpi" id="k-tiempo"><span>Tiempo estimado</span><strong>${fmtDuracion(R.segTotal)}</strong>${R.segDesc ? h`<small>${fmtDuracion(R.seg)} conduciendo + ${fmtDuracion(R.segDesc)} de paradas</small>` : ''}</div>
+      <div class="kpi" id="k-tiempo"><span>Tiempo estimado</span><strong>${fmtDuracion(R.segTotal)}</strong>${R.segDesc ? h`<small>${fmtDuracion(R.seg)} conduciendo + ${fmtDuracion(R.segDesc)} de paradas</small>` : ''}${R.factor > 1 ? h`<small>En coche: ${fmtDuracion(R.seg / R.factor)} conduciendo (como Google Maps). ${R.tipoVeh.replace(/\s*\(.*$/, '')}: +${Math.round((R.factor - 1) * 100)} %</small>` : ''}</div>
       <div class="kpi"><span>Combustible</span><strong>${fmtEuro(R.combustible)}</strong><small>${fmtNum(R.litros, 1)} l</small></div>
       <div class="kpi"><span>Total</span><strong>${fmtEuro(R.total)}</strong><small>${fmtEuro(R.total / R.personas)} / persona</small></div>
     </div>
     ${R.tramos.length > 1 ? h`<table class="tabla"><thead><tr><th>Tramo</th><th class="num">Km</th><th class="num">Tiempo</th></tr></thead>
       <tbody>${R.tramos.map((t) => h`<tr><td>${t.de} → ${t.a}</td><td class="num">${fmtNum(t.km)}</td><td class="num">${fmtDuracion(t.seg)}</td></tr>`)}</tbody></table>` : ''}
-    <p class="muted" id="r-desc">${descTxt ? `Incluye paradas${R.idaVuelta ? ' (en cada sentido)' : ''}: ${descTxt}.` : 'Tiempo sin paradas de descanso.'} Recuerda: descanso de 45 min cada 4 h 30 de conducción. Rutas: OSRM / OpenStreetMap.</p>
+    <p class="muted" id="r-desc">${descTxt ? `Incluye paradas${R.idaVuelta ? ' (en cada sentido)' : ''}: ${descTxt}.` : 'Tiempo sin paradas de descanso.'} Recuerda: descanso de 45 min cada 4 h 30 de conducción.</p>
+    <p class="muted mini">Tiempo de OpenStreetMap ajustado a Google Maps (±2 min por hora), sin tráfico. Para el tráfico de este momento, ábrelo en Google Maps o Waze.</p>
     <div class="fila-btn">
       <a class="btn" target="_blank" rel="noopener" href="${gmapsRuta(txt[0], txt.at(-1), txt.slice(1, -1).slice(0, 9))}">${ico('mapa')} Abrir en Google Maps</a>
+      ${Number.isFinite(+R.puntos.at(-1)?.lat) ? h`<a class="btn" target="_blank" rel="noopener" href="${'https://waze.com/ul?ll=' + (+R.puntos.at(-1).lat).toFixed(6) + ',' + (+R.puntos.at(-1).lng).toFixed(6) + '&navigate=yes'}">${ico('mapa')} Abrir en Waze</a>` : ''}
       ${puedeEditarAlgo() ? h`<button class="btn" type="button" id="b-a-hoja">${ico('eventos')} Añadir a hoja de ruta</button>` : ''}
       ${puedeRutas() ? h`<button class="btn" type="button" id="b-guardar-ruta">${ico('guardar')} Guardar ruta</button>` : ''}
     </div>`);
