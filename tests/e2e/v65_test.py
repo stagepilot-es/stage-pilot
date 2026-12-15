@@ -1,6 +1,7 @@
 # v3.34: animación de entrada con la marca de la oficina para quien ya entró (la primera vez, la de Stage Pilot)
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -13,7 +14,7 @@ INIT = 'window.__spSinTour=1;window.__spDesplegado=1'
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.add_init_script(INIT)
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())

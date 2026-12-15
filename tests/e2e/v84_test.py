@@ -1,6 +1,7 @@
 # v3.52.1: en la hoja de ruta de la app, los viajes salen primero (el PDF no cambia)
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -8,7 +9,7 @@ def ok(c, m):
     if not c: errores.append(m)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp in [(390, 844), (844, 390), (1280, 900)]:
             tag = f'{vp[0]}x{vp[1]}'
             ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]})

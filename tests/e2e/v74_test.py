@@ -1,6 +1,7 @@
 # v3.44: Apariencia personal del integrante de banda (colores, letra y alineación); empieza con la de la oficina
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 DB = "Object.fromEntries(window.__db)"
 errores = []
@@ -14,7 +15,7 @@ async def entrar(pg, persona):
 VAR = "(k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim()"
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp in [(390, 844), (844, 390), (1280, 900)]:
             ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=vp[0] < 1000)
             await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')

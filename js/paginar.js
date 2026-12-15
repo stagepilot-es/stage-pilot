@@ -77,7 +77,8 @@ export async function paginar(print) {
     const doc = fr.contentDocument;
     doc.open(); doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style id="c"></style></head><body><div id="print"></div></body></html>'); doc.close();
     const raiz = document.documentElement;
-    for (const a of ['style', 'data-tema', 'class']) if (raiz.hasAttribute(a)) doc.documentElement.setAttribute(a, raiz.getAttribute(a));
+    for (const a of ['style', 'class']) if (raiz.hasAttribute(a)) doc.documentElement.setAttribute(a, raiz.getAttribute(a));
+  doc.documentElement.setAttribute('data-tema', 'claro'); // lo impreso nunca sale en oscuro
     doc.getElementById('c').textContent = (await css()) + '\nhtml, body { margin: 0; background: #fff !important; } #print { display: block !important; }';
     const copia = doc.getElementById('print'); copia.innerHTML = print.innerHTML;
     await Promise.all([...copia.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; setTimeout(ok, 3000); }))));

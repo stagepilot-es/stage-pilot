@@ -1,6 +1,7 @@
 # v3.52: Técnica del recinto con mesa de sonido, mesa de luces y casillas con el nombre que se quiera
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 DB = "Object.fromEntries(window.__db)"
 EV = 'oficinas/o_mt/grupos/g_acoples/eventos/e1'
@@ -14,7 +15,7 @@ async def entrar(pg, persona):
     await pg.wait_for_selector('.personas'); await pg.click(f'[data-p="{persona}"]'); await pg.wait_for_selector('.nav'); await pg.wait_for_timeout(500)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp in [(390, 844), (844, 390), (1280, 900)]:
             tag = f'{vp[0]}x{vp[1]}'
             ctx = await b.new_context(viewport={'width': vp[0], 'height': vp[1]}, has_touch=vp[0] < 1000)

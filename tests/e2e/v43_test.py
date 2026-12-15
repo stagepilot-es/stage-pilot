@@ -1,6 +1,7 @@
 # v3.13: stage plot (color del escenario, nº de leyenda propio, etiquetas que giran), orden del rider e impresión sin cabeceras del navegador
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 DB = "Object.fromEntries(window.__db)"
 RK = 'oficinas/o_mt/grupos/g_acoples/riders/r1'
@@ -10,7 +11,7 @@ def ok(c, m):
     if not c: errores.append(m)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1400, 'height': 900})
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
@@ -60,7 +61,7 @@ async def main():
         marg = await pg.evaluate("(() => { for (const sh of document.styleSheets) { try { for (const r of sh.cssRules) { if (r.media && [...r.media].includes('print')) for (const x of r.cssRules) if (x.type === 6 && x.style.margin === '0px') return '0'; } } catch (e) {} } return 'no'; })()")
         ok(marg == '0', 'La página se imprime con margen 0: el navegador no tiene dónde poner la dirección, la fecha ni el título')
         await pg.emulate_media(media='screen')
-        n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', 'v43_rider.pdf'], capture_output=True, text=True).stdout).group(1))
+        n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', '-isodates', 'v43_rider.pdf'], capture_output=True, text=True).stdout).group(1))
         bbox = subprocess.run(['pdftotext', '-bbox', 'v43_rider.pdf', '-'], capture_output=True, text=True).stdout
         paginas = bbox.split('<page ')[1:]
         def margenes(pgx):

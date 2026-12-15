@@ -2,6 +2,7 @@
 # con el logo de la oficina (personal) o los logos de sus bandas (integrantes); al tocar, Hojas de ruta.
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -9,7 +10,7 @@ def ok(c, m):
     if not c: errores.append(m)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for w, hh in ((1280, 900), (390, 844), (844, 390)):
             ctx = await b.new_context(viewport={'width': w, 'height': hh})
             await ctx.add_init_script('window.__spSinTour=1;window.__spDesplegado=1')

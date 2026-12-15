@@ -1,6 +1,7 @@
 # v3.11: arrastrar en el stage plot sigue al ratón, plano técnico (cotas, orientación, escala) y medidas en cada subida de archivo
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -8,7 +9,7 @@ def ok(c, m):
     if not c: errores.append(m)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp, toque in [({'width': 1400, 'height': 900}, False), ({'width': 844, 'height': 390}, True)]:
             ctx = await b.new_context(viewport=vp, has_touch=toque)
             await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')

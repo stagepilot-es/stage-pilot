@@ -61,10 +61,11 @@ La estética es de producción técnica: alto contraste, botones grandes para ba
 ## Comandos
 ```bash
 scripts/build-demo.sh          # demo en ./.demo (sin CSP ni manifest, con datos de ejemplo)
-scripts/test.sh                # todas las pruebas E2E (Playwright + /usr/bin/google-chrome) → «TODO EN VERDE»
+scripts/test.sh                # todas las pruebas E2E (Playwright + Chrome, que busca tests/e2e/entorno.py) → «TODO EN VERDE»
 scripts/test.sh v34 v342       # solo algunas (tests/e2e/<nombre>_test.py)
-node --check js/archivo.js     # comprobar sintaxis antes de probar
+node --check js/archivo.js     # comprobar sintaxis antes de probar (en este Windows no hay Node)
 ```
+- **En Windows** (este equipo): Python 3.12 (`py`) con `playwright`, el Chrome de Windows y Poppler (winget `oschwartz10612.Poppler`) ya están instalados; no hay Node. Lanza las pruebas en la terminal con `& "C:\Program Files\Git\bin\bash.exe" scripts/test.sh v85` (en una terminal real: las instalaciones en `%LOCALAPPDATA%` hechas desde la app no las ve el resto del sistema). Los archivos de prueba van a `C:\tmp`. Las pruebas nuevas importan `from entorno import CHROME` y usan `executable_path=CHROME`; las que esperan una descarga añaden `await ctx.add_init_script(SIN_COMPARTIR)`.
 - Las pruebas inyectan `window.__spSinTour=1; window.__spSinIntro=1; window.__spDesplegado=1` (este último abre todas las secciones de los formularios, que salen plegadas de serie) y usan las personas de la demo: `admin@demo.stagepilot`, `resp@mt.demo` (responsable), `consulta@mt.demo`, `ana@banda.demo` (editora de banda), `luis@banda.demo` (lector). Oficina `o_mt`, banda `g_acoples`, hojas `e1`, `e2`, rider `r1`.
 - Prueba nueva por cada función (crea `tests/e2e/vNN_test.py` siguiendo el estilo de las existentes) y vuelve a pasar todas antes de publicar.
 - Revisa el aspecto con capturas (escritorio 1280–1440, móvil 390×844 y **844×390**). Para PDF: `page.emulate_media('print')` + `page.pdf()` y `pdftoppm`.

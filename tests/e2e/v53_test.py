@@ -1,6 +1,7 @@
 # v3.22: formulario del promotor (plantilla, enlace por Gmail, respuesta, revisión y copia) y pestaña Preproducción
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 BASE = 'http://127.0.0.1:8766/'
 errores = []
@@ -10,7 +11,7 @@ def ok(c, m):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
@@ -23,6 +24,8 @@ async def main():
 
         # --- Responsable: navegación ---
         await entrar('resp@mt.demo')
+        try: await pg.wait_for_function("(() => { const l = document.querySelector('.nav a[data-nav=\"lugares\"]'); return !l || !l.offsetParent; })()", timeout=5000)
+        except Exception: pass  # la barra se ajusta un instante después de aparecer
         ok(await pg.locator('.nav a[data-nav="pre"]').is_visible() and not await pg.locator('.nav a[data-nav="lugares"]').is_visible(), 'Responsable: «Preproducción» en la barra en lugar de «Lugares»')
         await pg.goto(APP + '#/mas'); await pg.wait_for_selector('.menu-lista')
         ok(await pg.locator('.menu-lista a[href="#/lugares"]').count() == 1 and await pg.locator('.menu-lista a[href="#/formulario-promotor"]').count() == 1, 'Lugares y Formulario del promotor en Más')

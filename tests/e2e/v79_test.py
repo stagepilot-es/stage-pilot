@@ -1,6 +1,7 @@
 # v3.48: nombre de los PDF (qué es · banda · [ciudad o bolo en la HDR] · fecha de exportación) y logo ámbar animado en la entrada
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -17,7 +18,7 @@ async def titulo_al_imprimir(pg):
     return await pg.evaluate('window.__titulo')
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         # 1) La entrada lleva el logo nuevo (aro, foco, luz y la «S»)
         ctx0 = await b.new_context(viewport={'width': 390, 'height': 844})
         await ctx0.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())

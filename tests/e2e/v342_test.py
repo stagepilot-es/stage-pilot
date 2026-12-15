@@ -1,5 +1,6 @@
 import asyncio, re, subprocess, json
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -14,7 +15,7 @@ async def pdf(pg, nombre):
     await pg.pdf(path=f'{nombre}.pdf', prefer_css_page_size=True, print_background=True)
     await pg.emulate_media(media='screen')
     subprocess.run(['pdftoppm', '-r', '50', '-png', f'{nombre}.pdf', nombre], check=True)
-    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', f'{nombre}.pdf'], capture_output=True, text=True).stdout).group(1))
+    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', '-isodates', f'{nombre}.pdf'], capture_output=True, text=True).stdout).group(1))
     paginas = [subprocess.run(['pdftotext', '-f', str(i), '-l', str(i), '-layout', f'{nombre}.pdf', '-'], capture_output=True, text=True).stdout for i in range(1, n + 1)]
     return paginas
 def en_una_pagina(paginas, textos):
@@ -24,7 +25,7 @@ def en_una_pagina(paginas, textos):
     return False
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())

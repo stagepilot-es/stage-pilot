@@ -1,6 +1,7 @@
 # v3.39: en el rider impreso la lista de canales sale grande y ocupa la página: hasta 32 canales por hoja
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -8,12 +9,12 @@ def ok(c, m):
     if not c: errores.append(m)
 
 def por_pagina(pdf):
-    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf], capture_output=True, text=True).stdout).group(1))
+    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', '-isodates', pdf], capture_output=True, text=True).stdout).group(1))
     return [subprocess.run(['pdftotext', '-f', str(i), '-l', str(i), pdf, '-'], capture_output=True, text=True).stdout.count('Instrumento ') for i in range(1, n + 1)]
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())

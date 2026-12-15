@@ -1,6 +1,7 @@
 # v3.10: lista de canales visible y borrable al editar el rider; ventas de merch por concierto que descuentan el stock
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 DB = "Object.fromEntries(window.__db)"
 GA = 'oficinas/o_mt/grupos/g_acoples'
@@ -14,7 +15,7 @@ async def entrar(pg, persona):
     await pg.wait_for_selector('.personas'); await pg.click(f'[data-p="{persona}"]'); await pg.wait_for_selector('.nav'); await pg.wait_for_timeout(500)
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp in [{'width': 1400, 'height': 900}, {'width': 390, 'height': 844}]:
             ctx = await b.new_context(viewport=vp)
             await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1')  # plegado de serie, como lo usa Guille

@@ -238,6 +238,7 @@ export async function editar(_, m, main = $('#vista')) {
             <button type="button" class="btn sm ghost danger" id="r-portada-quitar" ${portada ? '' : 'hidden'}>Quitar</button></span></label>
           <div class="campo full" id="r-portada-estado"></div>
           <label class="campo"><span>Imagen</span><select id="r-d-ajuste">${opcDis('ajuste')}</select></label>
+          <label class="campo"><span>Texto de la portada</span><select id="r-d-textoPortada">${opcDis('textoPortada')}</select></label>
           <label class="campo"><span>Posición del título</span><select id="r-d-posTitulo">${opcDis('posTitulo')}</select></label>
           <label class="campo"><span>Tamaño de letra</span><select id="r-d-tamano">${opcDis('tamano')}</select></label>
           <label class="campo"><span>Estilo de títulos y tablas</span><select id="r-d-estilo">${opcDis('estilo')}</select></label>

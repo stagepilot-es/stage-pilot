@@ -16,9 +16,10 @@ export async function montarPrevia(marco) {
   marco.replaceChildren(fr);
   const doc = fr.contentDocument;
   doc.open(); doc.write('<!DOCTYPE html><html><head><meta charset="utf-8"><style id="sp-css"></style></head><body><div id="print"></div></body></html>'); doc.close();
-  // Mismas variables (tema, colores) que la página
+  // Mismos colores de la oficina que la página; el tema, siempre claro
   const raiz = document.documentElement;
-  for (const a of ['style', 'data-tema', 'class']) if (raiz.hasAttribute(a)) doc.documentElement.setAttribute(a, raiz.getAttribute(a));
+  for (const a of ['style', 'class']) if (raiz.hasAttribute(a)) doc.documentElement.setAttribute(a, raiz.getAttribute(a));
+  doc.documentElement.setAttribute('data-tema', 'claro'); // el papel siempre en claro, como el PDF, aunque la app esté en modo oscuro
   doc.getElementById('sp-css').textContent = (await css()) + `\nhtml, body { margin: 0; background: #fff !important; overflow: hidden; } #print { display: block !important; }`;
   const ajustar = () => {
     if (!fr.isConnected) return;

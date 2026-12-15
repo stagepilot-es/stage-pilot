@@ -1,6 +1,7 @@
 # v3.7: guía interactiva completa — recorre todos los pasos y comprueba que cada uno señala algo que existe
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -34,7 +35,7 @@ async def recorrido(b, persona, vp, minimo):
     return caps, total, sin, titulos, fallos
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         caps, total, sin, tit, fallos = await recorrido(b, 'admin@demo.stagepilot', {'width': 1280, 'height': 900}, 90)
         print('  admin:', len(caps) - 1, 'capítulos,', total, 'pasos')
         ok(total >= 90, f'Administrador: guía completa con {total} pasos')

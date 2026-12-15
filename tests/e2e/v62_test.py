@@ -1,6 +1,7 @@
 # v3.31: presskit de la oficina y de la banda (texto, enlaces, fotos y archivos), enlace público y «Descargar todo»
 import asyncio, re, zipfile, io
 from playwright.async_api import async_playwright
+from entorno import CHROME, SIN_COMPARTIR
 APP = 'http://127.0.0.1:8766/index.html'
 BASE = 'http://127.0.0.1:8766/'
 errores = []
@@ -19,8 +20,8 @@ async def main():
     pdf = b'%PDF-1.4\n' + os.urandom(2_000_000) + b'\n%%EOF\n'
     open('/tmp/pk_dossier.pdf', 'wb').write(pdf)
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-        ctx = await b.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+        ctx = await b.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True); await ctx.add_init_script(SIN_COMPARTIR)
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
         pg = await ctx.new_page(); fallos = []

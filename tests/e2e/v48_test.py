@@ -1,6 +1,7 @@
 # v3.17: el rider impreso lleva la oficina arriba, y todo lo impreso lleva «Página N de M»
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 DB = "Object.fromEntries(window.__db)"
 errores = []
@@ -8,11 +9,11 @@ def ok(c, m):
     print(('✅ ' if c else '❌ ') + m)
     if not c: errores.append(m)
 def textoPdf(f):
-    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', f], capture_output=True, text=True).stdout).group(1))
+    n = int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', '-isodates', f], capture_output=True, text=True).stdout).group(1))
     return n, [subprocess.run(['pdftotext', '-f', str(i), '-l', str(i), f, '-'], capture_output=True, text=True).stdout for i in range(1, n + 1)]
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(viewport={'width': 1280, 'height': 900})
         await ctx.add_init_script('window.__spSinTour=1;window.__spSinIntro=1;window.__spDesplegado=1')
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())

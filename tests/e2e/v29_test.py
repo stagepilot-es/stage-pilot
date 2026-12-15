@@ -1,5 +1,6 @@
 import asyncio, re, json
 from playwright.async_api import async_playwright
+from entorno import CHROME, SIN_COMPARTIR
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -10,7 +11,7 @@ DB = "Object.fromEntries(window.__db)"
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         # ---------- Aviso de privacidad la primera vez ----------
         ctx = await b.new_context(**MOVIL); await ctx.add_init_script("window.__spSinIntro = 1;window.__spDesplegado=1")
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
@@ -25,7 +26,7 @@ async def main():
         await ctx.close()
 
         # ---------- resto, sin guía ni aviso ----------
-        ctx = await b.new_context(**MOVIL, accept_downloads=True); await ctx.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1;window.__spDesplegado=1")
+        ctx = await b.new_context(**MOVIL, accept_downloads=True); await ctx.add_init_script("window.__spSinTour = 1; window.__spSinIntro = 1;window.__spDesplegado=1"); await ctx.add_init_script(SIN_COMPARTIR)
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))
         async def entrar(sel):

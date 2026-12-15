@@ -1,5 +1,6 @@
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 APP = 'http://127.0.0.1:8766/index.html'
 errores = []
 def ok(c, m):
@@ -22,7 +23,7 @@ raiz = lambda pg, v: pg.evaluate(f"getComputedStyle(document.documentElement).ge
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         # ---------- 1. Guía interactiva ----------
         ctx, pg = await nuevo(b, **MOVIL)
         await entrar(pg, '[data-p="resp@mt.demo"]')

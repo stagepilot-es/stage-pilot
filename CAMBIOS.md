@@ -1,5 +1,16 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.54.0 — 15/12/2026 — Portada del rider sin título y vista previa siempre en claro
+- En **Portada y diseño del PDF** hay una opción nueva, **Texto de la portada**: «Título y datos» (como hasta ahora), «Sin título (solo banda y temporada)» o «Solo la imagen». Útil cuando la imagen ya lleva el título.
+- La **vista previa del rider** ya no sale en negro con la app en modo oscuro: el papel es siempre claro, como el PDF. Al imprimir o guardar el PDF desde la app en modo oscuro, también sale en claro.
+- Prueba nueva `v86`.
+
+## Pruebas en Windows — 15/12/2026
+- Las pruebas automáticas funcionan también en **Windows**: buscan Chrome solas (`tests/e2e/entorno.py`), `scripts/test.sh` usa el Python que haya (`py` en Windows) y encuentra Poppler (para los PDF) instalado con winget. La app no cambia.
+- Las pruebas que descargan archivos desactivan «Compartir» del sistema (Windows y Mac lo tienen y la app lo usa en vez de descargar).
+- `v341` espera a que acabe la animación del stage plot antes de medirlo, y `v53` a que la barra se ajuste (en Windows tardan algo más).
+- `pdfinfo` con fechas ISO (en Windows las escribía en otra codificación) y `v58` arranca su servidor con el mismo Python que la prueba.
+
 ## v3.53.0 — 15/12/2026 — Paradas de descanso en la calculadora de viajes
 - En **Viajes → Ruta** hay un apartado **Paradas de descanso**: cuántas, si es descanso o comida y cuántos minutos. Atajos «3 × 30 min» y «2 × 30 min + comida 1 h».
 - El **tiempo estimado** suma las paradas y muestra aparte lo que es conducción y lo que son paradas. En ida y vuelta se cuentan en cada sentido.

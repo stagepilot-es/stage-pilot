@@ -1,5 +1,6 @@
 import asyncio, re
 from playwright.async_api import async_playwright
+from entorno import CHROME
 
 # Las pruebas antiguas no esperan la guía de bienvenida: se desactiva
 from playwright.async_api._generated import Browser as _B
@@ -22,7 +23,7 @@ async def cambiar(pg):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         ctx = await b.new_context(**MOVIL)
         await ctx.route(re.compile(r'^https?://(?!127\.0\.0\.1).*'), lambda r: r.abort())
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errores.append(f'JS: {e}'))

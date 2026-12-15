@@ -154,5 +154,5 @@ Ya está configurado:
 
 ## Pruebas
 - `scripts/build-demo.sh` crea la vista previa (modo demo, sin Firebase) en `.demo/`.
-- `scripts/test.sh` lanza las 14 baterías de pruebas de extremo a extremo (Playwright + Chrome) contra la demo. Deben terminar en «TODO EN VERDE».
+- `scripts/test.sh` lanza las pruebas de extremo a extremo (Playwright + Chrome) contra la demo. Deben terminar en «TODO EN VERDE». Funciona en Linux y en **Windows** (desde Git Bash o PowerShell: `& "C:\Program Files\Git\bin\bash.exe" scripts/test.sh`); necesita Python con `playwright` (`py -m pip install playwright`) y Chrome, que se busca solo (`tests/e2e/entorno.py`, o la variable `SP_CHROME`).
 - `CLAUDE.md` resume la arquitectura, las reglas de trabajo y cómo publicar, para que cualquier sesión de Claude empiece con todo el contexto.
