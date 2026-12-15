@@ -16,6 +16,7 @@ import * as Usuarios from './views/usuarios.js';
 import * as Directorio from './views/directorio.js';
 import * as Finanzas from './views/finanzas.js';
 import * as Ajustes from './views/ajustes.js';
+import * as Novedades from './views/novedades.js';
 import { avisoPrivacidad } from './views/ajustes.js';
 import { modal, store, avisarTrasGuardar } from './util.js';
 import { setDispositivoCompartido, dispositivoCompartido } from './db.js';
@@ -39,6 +40,10 @@ import { iniciarAvisos } from './avisos.js';
 aplicarTema();
 const mq = matchMedia('(prefers-color-scheme: dark)');
 (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => aplicarTema());
+// Lo impreso (PDF) sale siempre con el tema claro, aunque la app esté en modo oscuro
+let temaAntesImprimir = null;
+addEventListener('beforeprint', () => { const t = document.documentElement.getAttribute('data-tema'); if (t !== 'claro') { temaAntesImprimir = t; document.documentElement.setAttribute('data-tema', 'claro'); } });
+addEventListener('afterprint', () => { if (temaAntesImprimir) { document.documentElement.setAttribute('data-tema', temaAntesImprimir); temaAntesImprimir = null; } });
 
 // ---------- Enlace de invitación: se guarda antes de iniciar sesión ----------
 function leerInvitacionDeURL() {
@@ -111,6 +116,7 @@ const RUTAS = [
   { re: /^\/usuarios$/, v: Usuarios.vista, nav: 'mas', permiso: () => state.esSuper },
   { re: /^\/personas$/, v: Personas.vista, nav: 'mas', permiso: () => esResp() },
   { re: /^\/ajustes$/, v: Ajustes.vista, nav: 'mas' },
+  { re: /^\/novedades$/, v: Novedades.vista, nav: 'mas' },
   { re: /^\/mas$/, v: vistaMas, nav: 'mas' }
 ];
 // Vistas con formularios: no se repintan solas al llegar datos (para no perder lo escrito)

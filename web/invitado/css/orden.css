@@ -802,3 +802,18 @@ body.ver-print #tec-cab, body.ver-print #pm { display: none; }
 /* Sin la animación de Stage Pilot (v3.51): solo la de la oficina; sin oficina conocida, ninguna */
 html.sin-intro #intro { display: none !important; }
 html.intro-de-oficina #intro > .intro-c:not(.intro-of) { visibility: hidden; }
+
+/* v3.53: paradas de descanso en la calculadora de viajes */
+.sub-desc { margin: 14px 0 6px; font-size: 1rem; }
+.descanso { display: grid; grid-template-columns: 3.4em auto minmax(0, 1fr) auto 4em auto auto; align-items: center; gap: 5px; margin-bottom: 6px; }
+.descanso input, .descanso select { width: 100%; min-width: 0; padding-left: 6px; }
+.descanso input { padding-right: 4px; }
+.descanso > span { font-size: .9rem; color: var(--txt-2); }
+.acciones-desc { margin-top: 4px; }
+
+/* v3.55: novedades de cada versión dentro de la app */
+.nov-version h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nov-version > .mini { margin: 2px 0 8px; }
+.nov-puntos { margin: 0; padding-left: 1.2em; }
+.nov-puntos li { margin: 4px 0; }
+.nov-puntos code { font-family: var(--mono); font-size: .9em; }

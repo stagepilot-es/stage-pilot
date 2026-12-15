@@ -1,4 +1,4 @@
-// Calculadora de viajes: km, tiempo, combustible, peajes, coste por persona. Paradas intermedias.
+// Calculadora de viajes: km, tiempo, combustible, peajes, coste por persona. Paradas intermedias y paradas de descanso.
 import { h, setHTML, $, $$, toast, modal, debounce, fmtDuracion, fmtEuro, fmtNum, store, confirmar, fmtFecha, todayISO } from '../util.js';
 import { ico } from '../iconos.js';
 import { state, enVistaLector, editaOf, puedeEditarAlgo, eventosVisibles, puedeEditar, actualizarEvento, guardarRuta, borrarRuta, editaApart } from '../db.js';
@@ -11,6 +11,14 @@ const FACTOR_TIPO = { coche: 1, furgoneta: 1.15, remolque: 1.25, camion: 1.35, a
 const VEHICULOS = { 1: 'Coche (velocidad normal)', 1.15: 'Furgoneta', 1.25: 'Furgoneta cargada / remolque', 1.35: 'Camión ligero / bus' };
 let puntos = [null, null]; // {texto, lat, lng}
 let ultimo = null;
+// Paradas de descanso: [{ n: cuántas, min: minutos de cada una, tipo: 'descanso' | 'comida' }] (por sentido)
+const TIPOS_DESC = { descanso: 'Descanso', comida: 'Comida' };
+const PRESETS = { p3: [{ n: 3, min: 30, tipo: 'descanso' }], p21: [{ n: 2, min: 30, tipo: 'descanso' }, { n: 1, min: 60, tipo: 'comida' }] };
+const limpiarDesc = (l) => (Array.isArray(l) ? l : []).map((d) => ({ n: Math.min(20, Math.max(0, Math.round(+d?.n || 0))), min: Math.min(600, Math.max(0, Math.round(+d?.min || 0))), tipo: TIPOS_DESC[d?.tipo] ? d.tipo : 'descanso' }));
+let descansos = limpiarDesc(store.get('descansos', []));
+const segDescanso = (l) => l.reduce((a, d) => a + d.n * d.min * 60, 0);
+const txtDescansos = (l) => (l || []).filter((d) => d.n && d.min).map((d) => `${d.n} × ${TIPOS_DESC[d.tipo].toLowerCase()} de ${minTxt(d.min)}`).join(' + ');
+const minTxt = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 
 export function vista(params = {}, __, main) {
   const cfg = { ...DEFAULTS, ...store.get('vehiculo', {}) };
@@ -25,6 +33,13 @@ export function vista(params = {}, __, main) {
           <button type="button" class="btn sm" id="b-parada">+ Añadir parada</button>
           <button type="button" class="btn sm" id="b-invertir">⇅ Invertir</button>
           ${eventosVisibles().some((e) => e.venue?.lat) ? h`<button type="button" class="btn sm ancho" id="b-desde-ev">Usar recinto de un evento</button>` : ''}
+        </div>
+        <h3 class="sub-desc">Paradas de descanso</h3>
+        <div id="descansos"></div>
+        <div class="fila-btn acciones-desc">
+          <button type="button" class="btn sm" id="b-desc">+ Añadir descanso</button>
+          <button type="button" class="btn sm" data-preset="p3">3 × 30 min</button>
+          <button type="button" class="btn sm" data-preset="p21">2 × 30 min + comida 1 h</button>
         </div>
       </section>
       <section class="caja">
@@ -47,7 +62,10 @@ export function vista(params = {}, __, main) {
   </div>`);
 
   pintarPuntos();
+  pintarDescansos();
   pintarRutas();
+  $('#b-desc').onclick = () => { descansos.push({ n: 1, min: 30, tipo: 'descanso' }); cambiarDescansos(); };
+  $$('[data-preset]').forEach((b) => { b.onclick = () => { descansos = PRESETS[b.dataset.preset].map((d) => ({ ...d })); cambiarDescansos(); }; });
   $('#b-parada').onclick = () => { puntos.splice(puntos.length - 1, 0, null); pintarPuntos(); };
   $('#b-invertir').onclick = () => { puntos.reverse(); pintarPuntos(); };
   $('#b-desde-ev') && ($('#b-desde-ev').onclick = elegirEvento);
@@ -67,6 +85,38 @@ export function vista(params = {}, __, main) {
     if (params.vehiculo) aplicar();
   }
   if (ultimo) mostrar(ultimo);
+}
+
+function pintarDescansos() {
+  const box = $('#descansos'); if (!box) return;
+  setHTML(box, descansos.length ? descansos.map((d, i) => h`<div class="descanso" data-i="${i}">
+      <input type="number" inputmode="numeric" min="1" max="20" value="${d.n}" data-k="n" aria-label="Cuántas paradas">
+      <span>×</span>
+      <select data-k="tipo" aria-label="Tipo de parada">${Object.entries(TIPOS_DESC).map(([k, v]) => h`<option value="${k}" ${k === d.tipo ? 'selected' : ''}>${v}</option>`)}</select>
+      <span>de</span>
+      <input type="number" inputmode="numeric" min="5" max="600" step="5" value="${d.min}" data-k="min" aria-label="Minutos de cada parada">
+      <span>min</span>
+      <button type="button" class="ico-btn danger" data-quitar-desc aria-label="Quitar parada de descanso">✕</button></div>`)
+    : h`<p class="muted">Sin paradas. Añade las que vayáis a hacer (por ejemplo, 3 de 30 min).</p>`);
+  box.oninput = (e) => {
+    const f = e.target.closest('.descanso'); const k = e.target.dataset.k; if (!f || !k) return;
+    descansos[+f.dataset.i][k] = k === 'tipo' ? e.target.value : +e.target.value;
+    descansos = limpiarDesc(descansos); guardarDescansos();
+  };
+  box.onchange = box.oninput;
+  box.onclick = (e) => { const b = e.target.closest('[data-quitar-desc]'); if (b) { descansos.splice(+b.closest('.descanso').dataset.i, 1); cambiarDescansos(); } };
+}
+// Se recuerdan en el dispositivo y, si ya hay un resultado, se actualiza sin volver a pedir la ruta
+function guardarDescansos() {
+  store.set('descansos', descansos);
+  if (ultimo && $('#resultado') && !$('#resultado').hidden) { ultimo = conDescansos(ultimo); mostrar(ultimo); }
+}
+function cambiarDescansos() { descansos = limpiarDesc(descansos); pintarDescansos(); guardarDescansos(); }
+// Suma al resultado el tiempo de las paradas (son por sentido: en ida y vuelta cuentan dos veces)
+function conDescansos(R) {
+  const lista = descansos.filter((d) => d.n && d.min).map((d) => ({ ...d }));
+  const segDesc = segDescanso(lista) * (R.idaVuelta ? 2 : 1);
+  return { ...R, descansos: lista, segDesc, segTotal: R.seg + segDesc };
 }
 
 function marcar(el, clase, texto) { el.className = 'confirma ' + clase; el.textContent = texto; }
@@ -163,8 +213,8 @@ async function calcular() {
     const peajes = +$('#v-peajes').value || 0, otros = +$('#v-otros').value || 0;
     const personas = Math.max(1, +$('#v-personas').value || 1);
     const total = combustible + peajes + otros;
-    ultimo = { puntos: pts.map((p) => ({ ...p })), km, seg, litros, combustible, peajes, otros, total, personas, idaVuelta,
-      tramos: r.tramos.map((t, i) => ({ de: pts[i].texto, a: pts[i + 1].texto, km: t.metros / 1000, seg: t.segundos * factor })) };
+    ultimo = conDescansos({ puntos: pts.map((p) => ({ ...p })), km, seg, litros, combustible, peajes, otros, total, personas, idaVuelta,
+      tramos: r.tramos.map((t, i) => ({ de: pts[i].texto, a: pts[i + 1].texto, km: t.metros / 1000, seg: t.segundos * factor })) });
     mostrar(ultimo);
   } catch (e) { toast(e.message, 'error'); }
   finally { btn.disabled = false; btn.lastChild.textContent = ' Calcular'; }
@@ -173,16 +223,18 @@ async function calcular() {
 function mostrar(R) {
   const box = $('#resultado'); box.hidden = false;
   const txt = R.puntos.map((p) => p.texto);
+  if (R.segTotal == null) R = conDescansos(R);
+  const descTxt = txtDescansos(R.descansos);
   setHTML(box, h`<h2>Resultado</h2>
     <div class="kpis">
       <div class="kpi"><span>Distancia</span><strong>${fmtNum(R.km)} km</strong></div>
-      <div class="kpi"><span>Tiempo estimado</span><strong>${fmtDuracion(R.seg)}</strong></div>
+      <div class="kpi" id="k-tiempo"><span>Tiempo estimado</span><strong>${fmtDuracion(R.segTotal)}</strong>${R.segDesc ? h`<small>${fmtDuracion(R.seg)} conduciendo + ${fmtDuracion(R.segDesc)} de paradas</small>` : ''}</div>
       <div class="kpi"><span>Combustible</span><strong>${fmtEuro(R.combustible)}</strong><small>${fmtNum(R.litros, 1)} l</small></div>
       <div class="kpi"><span>Total</span><strong>${fmtEuro(R.total)}</strong><small>${fmtEuro(R.total / R.personas)} / persona</small></div>
     </div>
     ${R.tramos.length > 1 ? h`<table class="tabla"><thead><tr><th>Tramo</th><th class="num">Km</th><th class="num">Tiempo</th></tr></thead>
       <tbody>${R.tramos.map((t) => h`<tr><td>${t.de} → ${t.a}</td><td class="num">${fmtNum(t.km)}</td><td class="num">${fmtDuracion(t.seg)}</td></tr>`)}</tbody></table>` : ''}
-    <p class="muted">Tiempo sin paradas de descanso. Recuerda: descanso de 45 min cada 4 h 30 de conducción. Rutas: OSRM / OpenStreetMap.</p>
+    <p class="muted" id="r-desc">${descTxt ? `Incluye paradas${R.idaVuelta ? ' (en cada sentido)' : ''}: ${descTxt}.` : 'Tiempo sin paradas de descanso.'} Recuerda: descanso de 45 min cada 4 h 30 de conducción. Rutas: OSRM / OpenStreetMap.</p>
     <div class="fila-btn">
       <a class="btn" target="_blank" rel="noopener" href="${gmapsRuta(txt[0], txt.at(-1), txt.slice(1, -1).slice(0, 9))}">${ico('mapa')} Abrir en Google Maps</a>
       ${puedeEditarAlgo() ? h`<button class="btn" type="button" id="b-a-hoja">${ico('eventos')} Añadir a hoja de ruta</button>` : ''}
@@ -193,7 +245,7 @@ function mostrar(R) {
     const nombre = await modal({ titulo: 'Guardar ruta', cuerpo: h`<label class="campo full"><span>Nombre</span><input id="m-n" value="${txt[0]} → ${txt.at(-1)}"></label>`,
       botones: [{ txt: 'Cancelar', val: null }, { txt: 'Guardar', val: (w) => w.querySelector('#m-n').value.trim() }] });
     if (!nombre) return;
-    try { await guardarRuta({ nombre, puntos: puntos.map((p) => ({ texto: p.texto, lat: p.lat, lng: p.lng })), km: Math.round(R.km) }); toast('Ruta guardada'); pintarRutas(); }
+    try { await guardarRuta({ nombre, puntos: puntos.map((p) => ({ texto: p.texto, lat: p.lat, lng: p.lng })), descansos: R.descansos || [], km: Math.round(R.km) }); toast('Ruta guardada'); pintarRutas(); }
     catch (e) { toast(e.message, 'error'); }
   });
 }
@@ -212,12 +264,13 @@ async function añadirAHoja(R) {
   let llegada = '';
   if (r.salida) {
     const [hh, mm] = r.salida.split(':').map(Number);
-    const t = hh * 60 + mm + Math.round(R.seg / 60);
+    const t = hh * 60 + mm + Math.round((R.segTotal ?? R.seg) / 60);
     llegada = `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   }
   const tramo = { tipo: r.tipo, fecha: r.ev.fecha, origen: R.puntos[0].texto, destino: R.puntos.at(-1).texto, salida: r.salida, llegada,
-    numero: '', localizador: '', pasajeros: '', km: Math.round(R.km), duracion: fmtDuracion(R.seg),
-    notas: R.puntos.length > 2 ? 'Paradas: ' + R.puntos.slice(1, -1).map((p) => p.texto).join(', ') : '' };
+    numero: '', localizador: '', pasajeros: '', km: Math.round(R.km), duracion: fmtDuracion(R.segTotal ?? R.seg),
+    notas: [R.puntos.length > 2 ? 'Paradas: ' + R.puntos.slice(1, -1).map((p) => p.texto).join(', ') : '',
+      R.segDesc ? `Descansos: ${txtDescansos(R.descansos)}${R.idaVuelta ? ' (por sentido)' : ''}; ${fmtDuracion(R.seg)} conduciendo` : ''].filter(Boolean).join('. ') };
   try { await actualizarEvento(r.ev, { viajes: [...(r.ev.viajes || []), tramo] }); toast('Tramo añadido a «' + r.ev.titulo + '»'); }
   catch (e) { toast(e.message, 'error'); }
 }
@@ -229,7 +282,7 @@ function pintarRutas() {
     : h`<p class="muted">Aún no hay rutas guardadas.</p>`);
   box.onclick = async (e) => {
     const c = e.target.closest('[data-cargar]'), b = e.target.closest('[data-borrar]');
-    if (c) { const r = state.rutas.find((x) => x.id === c.dataset.cargar); puntos = r.puntos.map((p) => ({ ...p })); ultimo = null; pintarPuntos(); $('#resultado').hidden = true; window.scrollTo(0, 0); }
+    if (c) { const r = state.rutas.find((x) => x.id === c.dataset.cargar); puntos = r.puntos.map((p) => ({ ...p })); if (Array.isArray(r.descansos)) { descansos = limpiarDesc(r.descansos); store.set('descansos', descansos); pintarDescansos(); } ultimo = null; pintarPuntos(); $('#resultado').hidden = true; window.scrollTo(0, 0); }
     if (b && await confirmar('Borrar ruta', '¿Borrar esta ruta guardada?', 'Borrar', 'danger')) { await borrarRuta(b.dataset.borrar); toast('Ruta borrada'); setTimeout(pintarRutas, 300); }
   };
 }

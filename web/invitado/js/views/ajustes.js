@@ -24,7 +24,7 @@ export async function vista(_, __, main) {
       <div class="ver-cab"><div><span class="mini muted">Versión instalada</span><strong id="v-num">${APP_NAME} ${APP_VERSION}</strong></div>
         <button class="btn sm" type="button" id="v-buscar">Buscar actualizaciones</button></div>
       <p class="mini muted" id="v-estado">La app busca versiones nuevas sola al abrirla y cada hora.</p>
-      <p class="mini"><a href="https://github.com/stagepilot-es/stage-pilot/blob/main/CAMBIOS.md" target="_blank" rel="noopener">Ver las novedades de cada versión</a></p>
+      <p class="mini"><a href="#/novedades">Ver las novedades de cada versión</a></p>
     </section>
     <div class="rejilla dos">
       <section class="caja" id="notificaciones"><h2>Notificaciones</h2><div id="n-cuerpo"></div></section>

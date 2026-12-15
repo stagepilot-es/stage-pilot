@@ -35,6 +35,7 @@ export const portadaDe = (r) => (r?.adjuntos || []).find((a) => esPortada(a) && 
 export const DISENO = {
   portada: { no: 'Sin portada', si: 'Con portada' },
   ajuste: { cubrir: 'Llenar la portada', encajar: 'Imagen entera' },
+  textoPortada: { todo: 'Título y datos', datos: 'Sin título (solo banda y temporada)', nada: 'Solo la imagen' },
   posTitulo: { abajo: 'Abajo', centro: 'En el centro', arriba: 'Arriba' },
   tamano: { normal: 'Normal', pequena: 'Pequeña', grande: 'Grande' },
   estilo: { '': 'El de la oficina', sencillo: 'Sencillo', color: 'Con color', cebra: 'Cebra' },
@@ -144,12 +145,12 @@ function portadaImpresa(r, banda, mh, d) {
   const sub = [r.subtitulo, r.version].filter(Boolean).join(' · ');
   return h`<section class="p-rider-portada prp-${d.posTitulo} prp-${d.ajuste} ${img ? 'prp-con-img' : 'prp-sin-img'}">
     ${img ? h`<div class="prp-img" data-adj-img="${img.id}"></div>` : ''}
-    <div class="prp-txt">
+    ${d.textoPortada === 'nada' ? '' : h`<div class="prp-txt">
       ${logo ? h`<img src="${logo}" alt="" class="prp-logo">` : ''}
-      <h1>${tituloRider(r)}</h1>
+      ${d.textoPortada === 'datos' ? '' : h`<h1>${tituloRider(r)}</h1>`}
       ${sub ? h`<p class="prp-sub">${sub}</p>` : ''}
       <p class="prp-banda">${[banda?.nombre, mh?.nombre].filter(Boolean).join(' · ')}</p>
-    </div></section>`;
+    </div>`}</section>`;
 }
 
 // Rider impreso / PDF: UNA sola plantilla para la app, la vista previa y el enlace del técnico (mh = marcaImpresion de la oficina)

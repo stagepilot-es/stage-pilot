@@ -186,7 +186,7 @@ textarea { resize: vertical; }
 .lrows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .lrow { display: flex; gap: 8px; align-items: flex-end; padding: 10px; background: var(--card-2); border: 1px solid var(--borde); border-radius: var(--radio-s); }
 .lfields { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.lf { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lf { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; min-width: 0; }
 .lf input, .lf select { background: var(--card); }
 .lf.w-xs { flex: 0 1 100px; } .lf.w-sm { flex: 1 1 130px; } .lf.w-md { flex: 1 1 180px; } .lf.w-lg { flex: 3 1 240px; }
 .lctl { display: flex; flex-direction: column; gap: 4px; }
@@ -238,6 +238,7 @@ textarea { resize: vertical; }
 .acciones::-webkit-scrollbar { display: none; }
 .rejilla { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 760px) { .rejilla { grid-template-columns: 1fr 1fr; } .rejilla .ancha { grid-column: 1 / -1; } }
+@media (min-width: 760px) { #panel-hoja { grid-auto-flow: row dense; align-items: start; } }
 .rejilla.dos { margin-bottom: 12px; }
 .caja { background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px; box-shadow: var(--sombra); min-width: 0; margin-bottom: 12px; }
 .rejilla > .caja { margin-bottom: 0; }

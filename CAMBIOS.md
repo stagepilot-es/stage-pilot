@@ -1,5 +1,8 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## Modo invitado con v3.55.0 — 15/12/2026
+- El modo invitado (stagepilot.es/invitado) se ha vuelto a construir con todo lo nuevo: paradas de descanso en Viajes, portada del rider sin título, vista previa siempre en claro y las novedades dentro de la app.
+
 ## v3.55.0 — 15/12/2026 — Las novedades, dentro de la app
 - En **Ajustes**, «Ver las novedades de cada versión» abre una pantalla de la propia app (antes llevaba a GitHub).
 - Arriba sale la última versión, abierta y marcada como **instalada**; las anteriores, plegadas. «Ver versiones anteriores» enseña más.
