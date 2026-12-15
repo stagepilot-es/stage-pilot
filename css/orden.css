@@ -810,3 +810,10 @@ html.intro-de-oficina #intro > .intro-c:not(.intro-of) { visibility: hidden; }
 .descanso input { padding-right: 4px; }
 .descanso > span { font-size: .9rem; color: var(--txt-2); }
 .acciones-desc { margin-top: 4px; }
+
+/* v3.55: novedades de cada versión dentro de la app */
+.nov-version h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nov-version > .mini { margin: 2px 0 8px; }
+.nov-puntos { margin: 0; padding-left: 1.2em; }
+.nov-puntos li { margin: 4px 0; }
+.nov-puntos code { font-family: var(--mono); font-size: .9em; }

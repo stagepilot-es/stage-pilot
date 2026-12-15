@@ -96,7 +96,7 @@ Solo para admin/editor. Conectar Gmail (permiso de **solo lectura**), buscar cor
 Administrador: crear/borrar oficinas y nombrar a su personal. **Solicitudes:** una persona sin acceso puede pedir una oficina (nombre, su nombre, nota); queda «pendiente» hasta que el administrador la aprueba (se crea la oficina y la persona queda como responsable, en una sola escritura atómica) o la rechaza con motivo. Reglas: cada uno solo escribe su propia solicitud y siempre como pendiente. Oficina: editar sus datos (nombre, contacto y logo para el pie de las hojas impresas, clave opcional de Google Places). En cada banda: enlace de invitación (mostrar, enviar, copiar, cambiar) y lista de miembros con «quitar acceso».
 
 ### 5.8 Ajustes
-**Seguridad:** bloqueo opcional con biometría del dispositivo (WebAuthn, autenticador de plataforma, verificación de usuario obligatoria), al abrir y tras X minutos sin uso, ocultando los datos antes de pintarlos. Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta.
+**Seguridad:** bloqueo opcional con biometría del dispositivo (WebAuthn, autenticador de plataforma, verificación de usuario obligatoria), al abrir y tras X minutos sin uso, ocultando los datos antes de pintarlos. Tema, precio del combustible y consumo por defecto, instalación, nota de privacidad, versión y cuenta. **Novedades de cada versión dentro de la app** (`#/novedades`, leídas de `CAMBIOS.md`, la última abierta y marcada como instalada; sin detalles de pruebas), nunca un enlace a GitHub.
 
 ### 5.9 Guía interactiva y personalización
 - Tour paso a paso dentro de la app: la primera vez que entra cada persona, adaptado a su rol. Cambia de pantalla, resalta cada elemento y se reabre con un botón «?» y desde Más.

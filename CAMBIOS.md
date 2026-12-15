@@ -1,5 +1,11 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.55.0 — 15/12/2026 — Las novedades, dentro de la app
+- En **Ajustes**, «Ver las novedades de cada versión» abre una pantalla de la propia app (antes llevaba a GitHub).
+- Arriba sale la última versión, abierta y marcada como **instalada**; las anteriores, plegadas. «Ver versiones anteriores» enseña más.
+- Solo se cuenta lo que cambia para quien usa la app (sin los detalles de las pruebas) y funciona sin conexión.
+- Prueba nueva `novedades`.
+
 ## v3.54.0 — 15/12/2026 — Portada del rider sin título y vista previa siempre en claro
 - En **Portada y diseño del PDF** hay una opción nueva, **Texto de la portada**: «Título y datos» (como hasta ahora), «Sin título (solo banda y temporada)» o «Solo la imagen». Útil cuando la imagen ya lleva el título.
 - La **vista previa del rider** ya no sale en negro con la app en modo oscuro: el papel es siempre claro, como el PDF. Al imprimir o guardar el PDF desde la app en modo oscuro, también sale en claro.
