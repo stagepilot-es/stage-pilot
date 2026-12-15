@@ -76,19 +76,36 @@ function nombreCorto(x) {
   return [base, lugar, a.state].filter(Boolean).join(', ') || x.display_name;
 }
 
+// OSRM (OpenStreetMap) calcula los tiempos algo más lentos que Google Maps. Comparado en 6 rutas de España
+// (dic. 2026: Palencia–Valladolid, Sevilla–Málaga, Oviedo–León, Burgos–Bilbao, Madrid–Toledo, Granada–Jaén):
+// Google/OSRM entre 0,88 y 0,95, media 0,92. Con este ajuste el error queda en unos ±2 min por hora (sin tráfico).
+export const AJUSTE_TIEMPO = 0.92;
+
 // Ruta por carretera entre varios puntos [{lat,lng}]
-export async function ruta(puntos) {
-  if (DEMO) { // estimación: línea recta × 1,25 a 85 km/h
-    const tramos = puntos.slice(1).map((p, i) => { const m = distanciaKm(puntos[i], p) * 1250; return { metros: m, segundos: m / 1000 / 85 * 3600 }; });
-    return { metros: tramos.reduce((a, t) => a + t.metros, 0), segundos: tramos.reduce((a, t) => a + t.segundos, 0), tramos };
+// vmax (km/h, opcional): velocidad máxima del vehículo (furgoneta a 100 o a 120). En cada trozo de carretera se deduce
+// su límite (OSRM circula al 80 % del límite) y, si el límite pasa de vmax, ese trozo se alarga en la misma proporción.
+export async function ruta(puntos, vmax = 0) {
+  if (DEMO) { // estimación: línea recta × 1,25 a 85 km/h (como si fuera autovía de 120)
+    const kmh = vmax ? 85 * Math.min(1, vmax / 120) : 85;
+    const tramos = puntos.slice(1).map((p, i) => { const m = distanciaKm(puntos[i], p) * 1250; return { metros: m, segundos: m / 1000 / kmh * 3600, segCoche: m / 1000 / 85 * 3600 }; });
+    return { metros: tramos.reduce((a, t) => a + t.metros, 0), segundos: tramos.reduce((a, t) => a + t.segundos, 0), segCoche: tramos.reduce((a, t) => a + t.segCoche, 0), tramos };
   }
   const coords = puntos.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
-  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&steps=false`);
+  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false&steps=false&annotations=duration,distance`);
   if (!r.ok) throw new Error('Servicio de rutas no disponible (' + r.status + ')');
   const j = await r.json();
   if (j.code !== 'Ok' || !j.routes?.length) throw new Error('No se encontró ruta por carretera');
   const rt = j.routes[0];
-  return { metros: rt.distance, segundos: rt.duration, tramos: rt.legs.map((l) => ({ metros: l.distance, segundos: l.duration })) };
+  const segTramo = (l) => {
+    const a = l.annotation;
+    if (!vmax || !a?.duration?.length) return l.duration * AJUSTE_TIEMPO;
+    let s = 0;
+    a.duration.forEach((d, i) => { if (d > 0) s += d * Math.max(1, (a.distance[i] / d * 3.6 / 0.8) / vmax); });
+    return s * AJUSTE_TIEMPO;
+  };
+  const tramos = rt.legs.map((l) => ({ metros: l.distance, segundos: segTramo(l), segCoche: l.duration * AJUSTE_TIEMPO }));
+  // segCoche: lo que tardaría un coche (como Google Maps), para comparar
+  return { metros: rt.distance, segundos: tramos.reduce((x, t) => x + t.segundos, 0), segCoche: rt.duration * AJUSTE_TIEMPO, tramos };
 }
 
 export function distanciaKm(a, b) {

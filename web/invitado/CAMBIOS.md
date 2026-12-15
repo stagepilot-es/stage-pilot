@@ -1,7 +1,20 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.57.0 — 15/12/2026 — Furgoneta a 100 o a 120 km/h
+- En la calculadora de viajes, el tipo de vehículo ofrece **Furgoneta a 100 km/h** y **Furgoneta a 120 km/h** (sustituyen a «Furgoneta +15 %»). Coche, remolque y bus siguen igual.
+- La furgoneta a 100 solo va más despacio donde se puede ir a más de 100 (autovías y autopistas): de Madrid a Barcelona, 7 h 18 frente a 6 h 18 en coche. A 120 tarda como un coche.
+- Debajo del tiempo se ve lo que tardaría un coche y cuánto suma el vehículo elegido.
+
+## v3.56.0 — 15/12/2026 — Tiempos de viaje como en Google Maps
+- La **calculadora de viajes** da ahora tiempos como los de Google Maps (sin tráfico): de Palencia a Valladolid, 38 min en vez de 48. Comparado en 6 rutas de España, el error queda en unos ±2 min por hora.
+- De serie se calcula en **coche**. Si eliges furgoneta, remolque o bus, se ve cuánto tiempo suma (+15 %, +25 %, +35 %) y el tiempo que daría en coche.
+- Botón nuevo **Abrir en Waze**, junto a «Abrir en Google Maps», para ver el tráfico de ese momento.
+- Prueba nueva `v356`.
+
 ## Modo invitado con v3.55.0 — 15/12/2026
 - El modo invitado (stagepilot.es/invitado) se ha vuelto a construir con todo lo nuevo: paradas de descanso en Viajes, portada del rider sin título, vista previa siempre en claro y las novedades dentro de la app.
+- **2 invitaciones nuevas** válidas hasta el 31/01/2027 (los códigos los tiene Guille; aquí solo va su huella).
+- Si en un móvil ya caducó una invitación, ahora se puede volver a entrar con un código nuevo (antes se quedaba bloqueado).
 
 ## v3.55.0 — 15/12/2026 — Las novedades, dentro de la app
 - En **Ajustes**, «Ver las novedades de cada versión» abre una pantalla de la propia app (antes llevaba a GitHub).
@@ -12,7 +25,7 @@
 ## v3.54.0 — 15/12/2026 — Portada del rider sin título y vista previa siempre en claro
 - En **Portada y diseño del PDF** hay una opción nueva, **Texto de la portada**: «Título y datos» (como hasta ahora), «Sin título (solo banda y temporada)» o «Solo la imagen». Útil cuando la imagen ya lleva el título.
 - La **vista previa del rider** ya no sale en negro con la app en modo oscuro: el papel es siempre claro, como el PDF. Al imprimir o guardar el PDF desde la app en modo oscuro, también sale en claro.
-- Prueba nueva `v86`.
+- Prueba nueva `v356`.
 
 ## Pruebas en Windows — 15/12/2026
 - Las pruebas automáticas funcionan también en **Windows**: buscan Chrome solas (`tests/e2e/entorno.py`), `scripts/test.sh` usa el Python que haya (`py` en Windows) y encuentra Poppler (para los PDF) instalado con winget. La app no cambia.

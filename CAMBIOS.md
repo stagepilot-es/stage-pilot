@@ -11,8 +11,8 @@
 - Botón nuevo **Abrir en Waze**, junto a «Abrir en Google Maps», para ver el tráfico de ese momento.
 - Prueba nueva `v356`.
 
-## Modo invitado con v3.55.0 — 15/12/2026
-- El modo invitado (stagepilot.es/invitado) se ha vuelto a construir con todo lo nuevo: paradas de descanso en Viajes, portada del rider sin título, vista previa siempre en claro y las novedades dentro de la app.
+## Modo invitado con v3.57.0 — 15/12/2026
+- El modo invitado (stagepilot.es/invitado) se ha vuelto a construir con todo lo nuevo (hasta la v3.57.0: tiempos como Google Maps y furgoneta a 100 o a 120 km/h): paradas de descanso en Viajes, portada del rider sin título, vista previa siempre en claro y las novedades dentro de la app.
 - **2 invitaciones nuevas** válidas hasta el 31/01/2027 (los códigos los tiene Guille; aquí solo va su huella).
 - Si en un móvil ya caducó una invitación, ahora se puede volver a entrar con un código nuevo (antes se quedaba bloqueado).
 
