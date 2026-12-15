@@ -6,8 +6,8 @@
   'use strict';
   // Huellas de los códigos válidos (los códigos no están en el repositorio)
   var INVITACIONES = [
-    { huella: '3578a2e6db4d6724a03fa62b39e1bc5e7c191e0e69ace33ca3039a5d50f3bab9', nombre: 'Invitado 1', caduca: '2026-12-10T22:59:59Z' },
-    { huella: '205b12ade06e97d5e6dc8f6e7236b49478f7aed3152c5b96f0f2033324dd11fa', nombre: 'Invitado 2', caduca: '2026-12-10T22:59:59Z' }
+    { huella: 'e0121067b1899125c8fe1de3dcadd94fa21fad4b3ef266c99255f63c613b9dc5', nombre: 'Invitado 1', caduca: '2027-01-31T22:59:59Z' },
+    { huella: 'b078601eec6fa9f1a4010fee1ed36b3504bd8bfa895d79b20b14e6dd15d1fd63', nombre: 'Invitado 2', caduca: '2027-01-31T22:59:59Z' }
   ];
   var CLAVE = 'sp.invitado';
   var raiz = document.getElementById('app');
@@ -56,10 +56,11 @@
     for (var i = 0; i < INVITACIONES.length; i++) if (INVITACIONES[i].huella === huella) inv = INVITACIONES[i];
     if (!inv) return aviso('Enlace no válido', 'Revisa que has abierto el enlace completo de la invitación.');
     if (Date.now() > new Date(inv.caduca).getTime()) { borrarTodo(); try { localStorage.setItem(CLAVE + '.fin', '1'); } catch (e) { /* */ } return aviso('La invitación ha caducado', 'Este enlace ya no da acceso. Lo que hiciste en la app se ha borrado de este dispositivo.'); }
-    try { localStorage.setItem(CLAVE, JSON.stringify({ huella: huella })); } catch (e) { /* */ }
+    try { localStorage.setItem(CLAVE, JSON.stringify({ huella: huella })); localStorage.removeItem(CLAVE + '.fin'); } catch (e) { /* */ }
     arrancar(inv);
   }
-  try { if (localStorage.getItem(CLAVE + '.fin')) return aviso('La invitación ha caducado', 'Este enlace ya no da acceso.'); } catch (e) { /* */ }
+  // Sin código nuevo, una invitación caducada no deja volver; con un código nuevo válido, sí (p. ej. otra invitación)
+  if (!codigo) try { if (localStorage.getItem(CLAVE + '.fin')) return aviso('La invitación ha caducado', 'Este enlace ya no da acceso.'); } catch (e) { /* */ }
   if (codigo) {
     if (!window.crypto || !crypto.subtle) return aviso('Navegador no compatible', 'Abre el enlace con un navegador actualizado (Chrome, Safari, Edge o Firefox).');
     crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo)).then(function (b) { comprobar(hex(b)); });

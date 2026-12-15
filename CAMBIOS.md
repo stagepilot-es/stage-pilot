@@ -2,6 +2,8 @@
 
 ## Modo invitado con v3.55.0 — 15/12/2026
 - El modo invitado (stagepilot.es/invitado) se ha vuelto a construir con todo lo nuevo: paradas de descanso en Viajes, portada del rider sin título, vista previa siempre en claro y las novedades dentro de la app.
+- **2 invitaciones nuevas** válidas hasta el 31/01/2027 (los códigos los tiene Guille; aquí solo va su huella).
+- Si en un móvil ya caducó una invitación, ahora se puede volver a entrar con un código nuevo (antes se quedaba bloqueado).
 
 ## v3.55.0 — 15/12/2026 — Las novedades, dentro de la app
 - En **Ajustes**, «Ver las novedades de cada versión» abre una pantalla de la propia app (antes llevaba a GitHub).
