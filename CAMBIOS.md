@@ -1,5 +1,10 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.57.0 — 15/12/2026 — Furgoneta a 100 o a 120 km/h
+- En la calculadora de viajes, el tipo de vehículo ofrece **Furgoneta a 100 km/h** y **Furgoneta a 120 km/h** (sustituyen a «Furgoneta +15 %»). Coche, remolque y bus siguen igual.
+- La furgoneta a 100 solo va más despacio donde se puede ir a más de 100 (autovías y autopistas): de Madrid a Barcelona, 7 h 18 frente a 6 h 18 en coche. A 120 tarda como un coche.
+- Debajo del tiempo se ve lo que tardaría un coche y cuánto suma el vehículo elegido.
+
 ## v3.56.0 — 15/12/2026 — Tiempos de viaje como en Google Maps
 - La **calculadora de viajes** da ahora tiempos como los de Google Maps (sin tráfico): de Palencia a Valladolid, 38 min en vez de 48. Comparado en 6 rutas de España, el error queda en unos ±2 min por hora.
 - De serie se calcula en **coche**. Si eliges furgoneta, remolque o bus, se ve cuánto tiempo suma (+15 %, +25 %, +35 %) y el tiempo que daría en coche.

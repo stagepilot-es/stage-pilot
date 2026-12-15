@@ -29,11 +29,11 @@ export const VAPID_KEY = "BJf9ju06AmUzaa7kjdnXvKuEUpSTOR3oM6PFeooYiRvQ_B2YTkp2ou
 export const APPCHECK_KEY = "6LctXD0uAAAAALGdxHfqHY8duHBjwBgof_xZIH0i";
 
 export const APP_NAME = "Stage Pilot";
-export const APP_VERSION = "3.56.0";
+export const APP_VERSION = "3.57.0";
 
 // Valores por defecto de la calculadora de viajes
 export const DEFAULTS = {
   consumo: 9.5,        // l/100 km (furgoneta media)
   precioLitro: 1.55,   // €/l
-  factorVehiculo: 1    // 1 = coche (como Google Maps), 1.15 = furgoneta, 1.25 = furgoneta cargada / remolque
+  factorVehiculo: '1'  // '1' = coche (como Google Maps), 'v100' / 'v120' = furgoneta a 100 / 120 km/h, '1.25' = remolque, '1.35' = bus
 };

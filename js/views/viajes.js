@@ -6,9 +6,17 @@ const puedeRutas = () => editaApart('viajes');
 import { geocodificar, ruta, gmapsRuta, buscarLugares } from '../geo.js';
 import { DEFAULTS } from '../config.js';
 import { recursosDe } from './recursos.js';
-const FACTOR_TIPO = { coche: 1, furgoneta: 1.15, remolque: 1.25, camion: 1.35, autobus: 1.35, otro: 1.15 };
+const FACTOR_TIPO = { coche: '1', furgoneta: 'v100', remolque: '1.25', camion: '1.35', autobus: '1.35', otro: 'v100' };
 
-const VEHICULOS = { 1: 'Coche (como Google Maps)', 1.15: 'Furgoneta (+15 % de tiempo)', 1.25: 'Furgoneta cargada / remolque (+25 %)', 1.35: 'Camión ligero / bus (+35 %)' };
+// Tipo de vehículo: «factor» alarga todo el tiempo; «vmax» limita la velocidad en cada trozo de carretera
+const VEHICULOS = [
+  { k: '1', txt: 'Coche (como Google Maps)', factor: 1 },
+  { k: 'v100', txt: 'Furgoneta a 100 km/h', vmax: 100 },
+  { k: 'v120', txt: 'Furgoneta a 120 km/h', vmax: 120 },
+  { k: '1.25', txt: 'Furgoneta cargada / remolque (+25 %)', factor: 1.25 },
+  { k: '1.35', txt: 'Camión ligero / bus (+35 %)', factor: 1.35 }
+];
+const vehiculo = (k) => VEHICULOS.find((x) => x.k === String(k)) || (String(k) === '1.15' ? VEHICULOS[1] : VEHICULOS[0]);
 let puntos = [null, null]; // {texto, lat, lng}
 let ultimo = null;
 // Paradas de descanso: [{ n: cuántas, min: minutos de cada una, tipo: 'descanso' | 'comida' }] (por sentido)
@@ -46,7 +54,7 @@ export function vista(params = {}, __, main) {
         <h2>Vehículo y costes</h2>
         <div class="campos">
           ${flota.length ? h`<label class="campo full"><span>Vehículo de la oficina</span><select id="v-flota"><option value="">— Elegir —</option>${flota.map((v) => h`<option value="${v.id}" ${params.vehiculo === v.id ? 'selected' : ''}>${v.nombre}${v.matricula ? ' · ' + v.matricula : ''}${v.consumo ? ` (${v.consumo} l/100 km)` : ''}</option>`)}</select></label>` : ''}
-          <label class="campo"><span>Tipo de vehículo</span><select id="v-factor">${Object.entries(VEHICULOS).map(([k, v]) => h`<option value="${k}" ${Number(k) === Number(cfg.factorVehiculo) ? 'selected' : ''}>${v}</option>`)}</select></label>
+          <label class="campo"><span>Tipo de vehículo</span><select id="v-factor">${VEHICULOS.map((x) => h`<option value="${x.k}" ${x.k === vehiculo(cfg.factorVehiculo).k ? 'selected' : ''}>${x.txt}</option>`)}</select></label>
           <label class="campo"><span>Consumo (l/100 km)</span><input id="v-consumo" type="number" inputmode="decimal" step="0.1" value="${cfg.consumo}"></label>
           <label class="campo"><span>Precio combustible (€/l)</span><input id="v-precio" type="number" inputmode="decimal" step="0.01" value="${cfg.precioLitro}"></label>
           <label class="campo"><span>Peajes (€)</span><input id="v-peajes" type="number" inputmode="decimal" step="0.01" value="0"></label>
@@ -71,14 +79,14 @@ export function vista(params = {}, __, main) {
   $('#b-desde-ev') && ($('#b-desde-ev').onclick = elegirEvento);
   $('#b-calcular').onclick = calcular;
   ['v-factor', 'v-consumo', 'v-precio'].forEach((i) => $('#' + i).addEventListener('change', () =>
-    store.set('vehiculo', { factorVehiculo: +$('#v-factor').value, consumo: +$('#v-consumo').value, precioLitro: +$('#v-precio').value })));
+    store.set('vehiculo', { factorVehiculo: $('#v-factor').value, consumo: +$('#v-consumo').value, precioLitro: +$('#v-precio').value })));
   // Al elegir un vehículo de la oficina se rellenan su consumo, su tipo y sus plazas
   const flotaSel = $('#v-flota');
   if (flotaSel) {
     const aplicar = () => {
       const v = flota.find((x) => x.id === flotaSel.value); if (!v) return;
       if (v.consumo) $('#v-consumo').value = v.consumo;
-      const f = FACTOR_TIPO[v.categoria]; if (f) $('#v-factor').value = String(f);
+      const f = FACTOR_TIPO[v.categoria]; if (f) $('#v-factor').value = f;
       if (v.plazas) $('#v-personas').value = v.plazas;
     };
     flotaSel.onchange = aplicar;
@@ -204,8 +212,9 @@ async function calcular() {
   try {
     const idaVuelta = $('#v-ida-vuelta').checked;
     const pts = idaVuelta ? [...puntos, ...puntos.slice(0, -1).reverse()] : puntos;
-    const r = await ruta(pts);
-    const factor = +$('#v-factor').value || 1;
+    const veh = vehiculo($('#v-factor').value), factor = veh.factor || 1;
+    const r = await ruta(pts, veh.vmax || 0);
+    const segCoche = r.segCoche;
     const km = r.metros / 1000;
     const seg = r.segundos * factor;
     const litros = km * (+$('#v-consumo').value || 0) / 100;
@@ -213,7 +222,7 @@ async function calcular() {
     const peajes = +$('#v-peajes').value || 0, otros = +$('#v-otros').value || 0;
     const personas = Math.max(1, +$('#v-personas').value || 1);
     const total = combustible + peajes + otros;
-    ultimo = conDescansos({ puntos: pts.map((p) => ({ ...p })), km, seg, factor, tipoVeh: VEHICULOS[String(factor)] || '', litros, combustible, peajes, otros, total, personas, idaVuelta,
+    ultimo = conDescansos({ puntos: pts.map((p) => ({ ...p })), km, seg, factor, segCoche, tipoVeh: veh.txt.replace(/\s*\(.*$/, ''), litros, combustible, peajes, otros, total, personas, idaVuelta,
       tramos: r.tramos.map((t, i) => ({ de: pts[i].texto, a: pts[i + 1].texto, km: t.metros / 1000, seg: t.segundos * factor })) });
     mostrar(ultimo);
   } catch (e) { toast(e.message, 'error'); }
@@ -228,7 +237,7 @@ function mostrar(R) {
   setHTML(box, h`<h2>Resultado</h2>
     <div class="kpis">
       <div class="kpi"><span>Distancia</span><strong>${fmtNum(R.km)} km</strong></div>
-      <div class="kpi" id="k-tiempo"><span>Tiempo estimado</span><strong>${fmtDuracion(R.segTotal)}</strong>${R.segDesc ? h`<small>${fmtDuracion(R.seg)} conduciendo + ${fmtDuracion(R.segDesc)} de paradas</small>` : ''}${R.factor > 1 ? h`<small>En coche: ${fmtDuracion(R.seg / R.factor)} conduciendo (como Google Maps). ${R.tipoVeh.replace(/\s*\(.*$/, '')}: +${Math.round((R.factor - 1) * 100)} %</small>` : ''}</div>
+      <div class="kpi" id="k-tiempo"><span>Tiempo estimado</span><strong>${fmtDuracion(R.segTotal)}</strong>${R.segDesc ? h`<small>${fmtDuracion(R.seg)} conduciendo + ${fmtDuracion(R.segDesc)} de paradas</small>` : ''}${(() => { const c = R.segCoche || R.seg / (R.factor || 1); return R.seg - c >= 60 ? h`<small>En coche, ${fmtDuracion(c)}. ${R.tipoVeh}: +${fmtDuracion(R.seg - c)}</small>` : ''; })()}</div>
       <div class="kpi"><span>Combustible</span><strong>${fmtEuro(R.combustible)}</strong><small>${fmtNum(R.litros, 1)} l</small></div>
       <div class="kpi"><span>Total</span><strong>${fmtEuro(R.total)}</strong><small>${fmtEuro(R.total / R.personas)} / persona</small></div>
     </div>

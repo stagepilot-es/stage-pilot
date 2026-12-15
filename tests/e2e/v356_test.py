@@ -1,4 +1,4 @@
-# v3.56: tiempos de la calculadora ajustados a Google Maps, coche de serie y botón de Waze
+# v3.56–3.57: tiempos ajustados a Google Maps, coche de serie, furgoneta a 100 y a 120 km/h y botón de Waze
 import asyncio, re
 from playwright.async_api import async_playwright
 from entorno import CHROME
@@ -10,7 +10,7 @@ def ok(c, m):
 
 async def main():
     src = open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', '..', 'js', 'geo.js'), encoding='utf-8').read()
-    ok('segundos: rt.duration * AJUSTE_TIEMPO' in src and 'l.duration * AJUSTE_TIEMPO' in src, 'El tiempo de OSRM se ajusta (total y por tramo)')
+    ok('segCoche: rt.duration * AJUSTE_TIEMPO' in src and 'return s * AJUSTE_TIEMPO' in src and 'l.duration * AJUSTE_TIEMPO' in src, 'El tiempo de OSRM se ajusta (total y por tramo)')
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         for vp in ({'width': 1280, 'height': 900}, {'width': 390, 'height': 844}, {'width': 844, 'height': 390}):
@@ -29,9 +29,11 @@ async def main():
             ok('En coche' not in await pg.inner_text('#k-tiempo'), f'[{tam}] En coche no añade nota de vehículo')
             ok(await pg.locator('a[href^="https://waze.com/ul?ll="]').count() == 1, f'[{tam}] Botón «Abrir en Waze»')
             ok('Google Maps' in await pg.inner_text('#resultado'), f'[{tam}] Explica que el tiempo va ajustado a Google Maps')
-            await pg.select_option('#v-factor', '1.15'); await pg.click('#b-calcular'); await pg.wait_for_timeout(800)
+            await pg.select_option('#v-factor', 'v100'); await pg.click('#b-calcular'); await pg.wait_for_timeout(800)
             t = await pg.inner_text('#k-tiempo')
-            ok('En coche:' in t and '+15 %' in t, f'[{tam}] En furgoneta muestra el tiempo en coche y el +15 % ({t!r})')
+            ok('En coche, ' in t and 'Furgoneta a 100 km/h: +' in t, f'[{tam}] Furgoneta a 100: muestra el tiempo en coche y lo que suma ({t!r})')
+            opts = await pg.eval_on_selector_all('#v-factor option', 'os => os.map(o => o.textContent)')
+            ok('Furgoneta a 100 km/h' in opts and 'Furgoneta a 120 km/h' in opts and len(opts) == 5, f'[{tam}] Opciones: coche, furgoneta a 100 y a 120, remolque y bus ({opts})')
             ok(await pg.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), f'[{tam}] Sin desbordamiento horizontal')
             await pg.select_option('#v-factor', '1')
             ok(not fallos, f'[{tam}] Sin errores de JavaScript {fallos[:2]}')

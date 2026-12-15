@@ -18,6 +18,6 @@ export const ADMIN_EMAILS = ["admin@demo.stagepilot"];
 export const VAPID_KEY = "";
 export const APP_NAME = "Stage Pilot";
 export const APP_VERSION = "$VER · demo";
-export const DEFAULTS = { consumo: 9.5, precioLitro: 1.55, factorVehiculo: 1 };
+export const DEFAULTS = { consumo: 9.5, precioLitro: 1.55, factorVehiculo: '1' };
 EOC
 echo "demo $VER lista en $DEMO"
