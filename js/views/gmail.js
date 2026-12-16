@@ -1,10 +1,11 @@
-// Autocompletar hojas de ruta desde Gmail (solo admin/editor, permiso de solo lectura)
+// Autocompletar viajes y billetes: desde Gmail (permiso de solo lectura) o subiendo billetes en PDF (solo admin/editor)
 import { h, setHTML, $, toast, fmtFecha, todayISO, ir } from '../util.js';
 import { ico } from '../iconos.js';
 import { state, tokenGmail, olvidarGmail, actualizarEvento, eventosVisibles, puedeEditar, oficinaActiva, veOficina } from '../db.js';
 import { leerAjustes } from '../autorrelleno.js';
 import { buscarCorreos, leerCorreo, analizar } from '../gmail.js';
 import { TIPOS_VIAJE } from '../catalogos.js';
+import { textoPDF } from '../billetes.js';
 
 const ATAJOS = {
   'Vuelos': '(vuelo OR flight OR "tarjeta de embarque" OR "boarding pass") newer_than:120d',
@@ -15,11 +16,20 @@ const ATAJOS = {
 let correos = [];
 let ultimaQ = ATAJOS.Vuelos;
 let cuenta = '';
+let billetes = []; // PDF leídos en esta sesión: { nombre, texto } (no se guardan)
 
 export function vista(_, __, main) {
   setHTML(main, h`<div class="pagina">
-    <h1 class="titulo">Autocompletar con Gmail</h1>
+    <h1 class="titulo">Autocompletar viajes y billetes</h1>
+    <section class="caja" id="b-pdf">
+      <h2>Billetes en PDF</h2>
+      <p>Sube billetes de avión, tren o autobús, tarjetas de embarque o reservas de hotel en PDF. La app los lee y te propone el tramo o el hotel para la hoja de ruta.</p>
+      <p class="muted mini">El PDF se lee en este dispositivo: no se sube a ningún sitio ni se guarda. Funciona también sin conexión.</p>
+      <div class="fila-btn"><label class="btn primary">${ico('mas1')} Subir billetes en PDF<input type="file" id="b-file" accept="application/pdf,.pdf" multiple hidden></label></div>
+    </section>
+    <div id="b-res"></div>
     <section class="caja">
+      <h2>Desde Gmail</h2>
       <p>Busca correos de reservas y la app detecta localizadores, vuelos, trenes, hoteles, fechas, horas, direcciones y teléfonos. Tú eliges qué se añade a cada hoja de ruta.</p>
       <p class="muted mini">Permiso de <strong>solo lectura</strong>. No se guarda ningún correo ni el acceso: todo ocurre en este dispositivo y el permiso caduca en 1 hora.</p>
       <label class="campo full"><span>Buzón</span><select id="g-cuenta"><option value="">Mi cuenta (${state.email})</option></select>
@@ -43,7 +53,29 @@ export function vista(_, __, main) {
   $('#g-cuenta').onchange = (e) => { cuenta = e.target.value; correos = []; setHTML($('#g-res'), ''); setHTML($('#g-det'), ''); };
   $('#g-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
   $('#g-olvidar').onclick = () => { olvidarGmail(); toast('Gmail desconectado'); };
+  $('#b-file').onchange = (e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) leerBilletes(fs); };
+  if (billetes.length) pintarBilletes();
   if (correos.length) pintarLista();
+}
+
+async function leerBilletes(archivos) {
+  setHTML($('#b-res'), h`<div class="vacio">Leyendo ${archivos.length === 1 ? 'el billete' : archivos.length + ' billetes'}…</div>`); setHTML($('#g-det'), '');
+  const fallos = [];
+  for (const f of archivos.slice(0, 10)) {
+    try { const texto = await textoPDF(f); billetes = [{ nombre: f.name, texto }, ...billetes.filter((b) => b.nombre !== f.name)]; }
+    catch (er) { console.warn(er); fallos.push(`${f.name}: ${er.message}`); }
+  }
+  if (archivos.length > 10) fallos.push('Solo se leen 10 billetes cada vez.');
+  billetes = billetes.slice(0, 20);
+  pintarBilletes(fallos);
+  if (billetes.length && !fallos.length && archivos.length === 1) mostrar({ asunto: billetes[0].nombre, texto: billetes[0].texto }, 'pdf');
+}
+
+function pintarBilletes(fallos = []) {
+  setHTML($('#b-res'), h`${fallos.length ? h`<div class="aviso">${fallos.map((x) => h`<p>${x}</p>`)}</div>` : ''}
+    ${billetes.length ? h`<section class="caja"><h2>Billetes (${billetes.length})</h2>
+    <ul class="correos">${billetes.map((b, i) => h`<li><button type="button" data-b="${i}"><strong>${b.nombre}</strong><span>${b.texto.slice(0, 140)}</span></button></li>`)}</ul></section>` : ''}`);
+  $('#b-res').onclick = (e) => { const b = e.target.closest('[data-b]'); if (b) { const x = billetes[+b.dataset.b]; mostrar({ asunto: x.nombre, texto: x.texto }, 'pdf'); } };
 }
 
 async function conToken(fn) {
@@ -78,8 +110,17 @@ async function abrir(c) {
   const det = $('#g-det');
   setHTML(det, h`<div class="vacio">Analizando…</div>`);
   det.scrollIntoView({ behavior: 'smooth' });
+  try { mostrar(await conToken((t) => leerCorreo(t, c.id)), 'gmail'); }
+  catch (e) { setHTML(det, h`<div class="vacio">${e.message}</div>`); }
+}
+
+// Datos detectados de un correo o de un billete en PDF, listos para pasar a una hoja de ruta
+function mostrar(m, origenDatos) {
+  const det = $('#g-det');
+  const pdf = origenDatos === 'pdf';
+  $(pdf ? '#b-res' : '#g-res')?.after(det); // los datos salen justo debajo de lo que se ha abierto
+  det.scrollIntoView({ behavior: 'smooth' });
   try {
-    const m = await conToken((t) => leerCorreo(t, c.id));
     const d = analizar(m);
     const evs = eventosVisibles().filter(puedeEditar).filter((e) => e.fecha >= todayISO() || d.fechas.includes(e.fecha)).slice(0, 80);
     const sugerido = evs.find((e) => d.fechas.includes(e.fecha));
@@ -98,12 +139,13 @@ async function abrir(c) {
       <div class="campos" data-bloque="viaje">
         <label class="campo"><span>Medio</span><select name="v.tipo">${Object.entries(TIPOS_VIAJE).map(([k, v]) => h`<option value="${k}" ${k === tipoTramo ? 'selected' : ''}>${v}</option>`)}</select></label>
         <label class="campo"><span>Fecha</span><select name="v.fecha"><option value="">—</option>${d.fechas.map((f) => h`<option value="${f}">${fmtFecha(f)}</option>`)}</select></label>
-        <label class="campo"><span>Origen</span><input name="v.origen" value="${d.aeropuertos[0] || ''}"></label>
-        <label class="campo"><span>Destino</span><input name="v.destino" value="${d.aeropuertos[1] || ''}"></label>
+        <label class="campo"><span>Origen</span><input name="v.origen" value="${d.origen || d.aeropuertos[0] || ''}"></label>
+        <label class="campo"><span>Destino</span><input name="v.destino" value="${d.destino || d.aeropuertos[1] || ''}"></label>
         <label class="campo"><span>Salida</span><input name="v.salida" type="time" value="${d.horas[0] || ''}"></label>
         <label class="campo"><span>Llegada</span><input name="v.llegada" type="time" value="${d.horas[1] || ''}"></label>
         <label class="campo"><span>Nº vuelo / tren</span><input name="v.numero" value="${d.vuelos[0] || d.trenes[0] || ''}"></label>
         <label class="campo"><span>Localizador</span><input name="v.localizador" value="${d.localizador}"></label>
+        <label class="campo full"><span>Pasajeros</span><input name="v.pasajeros" value="${d.pasajeros.join(', ')}"></label>
       </div>
       <div class="campos" data-bloque="hotel">
         <label class="campo"><span>Hotel</span><input name="h.nombre" value="${d.hotel}"></label>
@@ -114,7 +156,7 @@ async function abrir(c) {
         <label class="campo"><span>Check-out</span><input name="h.checkout" value="${d.checkout}"></label>
       </div>
       <div data-bloque="notas"><label class="campo full"><span>Texto para notas</span><textarea name="n.texto" rows="5">${[
-        'Del correo: ' + m.asunto,
+        (pdf ? 'Del billete: ' : 'Del correo: ') + m.asunto,
         d.localizador && 'Localizador: ' + d.localizador,
         d.fechas.length && 'Fechas: ' + d.fechas.map((f) => fmtFecha(f)).join(', '),
         d.horas.length && 'Horas: ' + vuelta(d.horas),
@@ -122,8 +164,8 @@ async function abrir(c) {
         d.telefonos.length && 'Teléfonos: ' + vuelta(d.telefonos),
         d.emails.length && 'Emails: ' + vuelta(d.emails)
       ].filter(Boolean).join('\n')}</textarea></label></div>
-      <p class="fila-btn"><button type="button" class="btn sm" id="g-auto">✨ Autorrellenar la hoja elegida con este correo</button>
-        <small class="muted">Abre el formulario de la hoja con el texto del correo ya analizado (usa lo aprendido por tu oficina).</small></p>
+      <p class="fila-btn"><button type="button" class="btn sm" id="g-auto">✨ Autorrellenar la hoja elegida con ${pdf ? 'este billete' : 'este correo'}</button>
+        <small class="muted">Abre el formulario de la hoja con el texto ${pdf ? 'del billete' : 'del correo'} ya analizado (usa lo aprendido por tu oficina).</small></p>
       <details><summary>Ver todo lo detectado</summary><pre class="mini">${JSON.stringify(d, null, 2)}</pre></details>
       <div class="barra-guardar"><button class="btn primary" type="submit">${ico('guardar')}<span>Aplicar a la hoja de ruta</span></button></div>
       </form></section>`);
@@ -143,7 +185,7 @@ async function abrir(c) {
       const val = (n) => form.elements[n].value.trim();
       let parcial;
       if (form.elements.tipo.value === 'viaje') {
-        parcial = { viajes: [...(ev.viajes || []), { tipo: val('v.tipo'), fecha: val('v.fecha'), origen: val('v.origen'), destino: val('v.destino'), salida: val('v.salida'), llegada: val('v.llegada'), numero: val('v.numero'), localizador: val('v.localizador'), pasajeros: '', km: '', duracion: '', notas: 'Importado de Gmail' }] };
+        parcial = { viajes: [...(ev.viajes || []), { tipo: val('v.tipo'), fecha: val('v.fecha'), origen: val('v.origen'), destino: val('v.destino'), salida: val('v.salida'), llegada: val('v.llegada'), numero: val('v.numero'), localizador: val('v.localizador'), pasajeros: val('v.pasajeros'), km: '', duracion: '', notas: pdf ? 'Importado de billete PDF' : 'Importado de Gmail' }] };
       } else if (form.elements.tipo.value === 'hotel') {
         parcial = { hotel: { ...(ev.hotel || {}), ...Object.fromEntries(['nombre', 'direccion', 'telefono', 'localizador', 'checkin', 'checkout'].map((k) => [k, val('h.' + k) || ev.hotel?.[k] || ''])) } };
       } else {

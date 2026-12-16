@@ -76,7 +76,7 @@ Administrador (tú) ── puede hacerlo TODO y decide el rol de cualquier perso
 - **Directorio de sitios de cada banda** (v3.41): igual que el de la oficina pero propio de la banda; sus integrantes lo ven y lo editan por defecto (el responsable puede quitarlo por persona).
 - **Directorio de la oficina**: hoteles, salas, festivales, locales de ensayo y restaurantes, con notas, valoración y etiquetas. Se importa desde Google Maps (Takeout: CSV de listas y «Saved Places.json»; KML de My Maps; enlaces pegados) y se exporta a CSV.
 - **Lugares cercanos** (restaurantes, hoteles, puntos de interés, farmacias, gasolineras, tiendas de música…) con enlace a **Google Maps**.
-- **Autocompletar con Gmail** (localizadores, vuelos, trenes, hoteles, fechas, horas…).
+- **Autocompletar viajes y billetes**: billetes en PDF (se leen en el dispositivo, también sin conexión) y reservas de Gmail (localizadores, vuelos, trenes, hoteles, fechas, horas, origen, destino, pasajeros…).
 - Funciona **sin cobertura**. Tema claro/oscuro.
 
 ---

@@ -1,5 +1,15 @@
 # Registro de cambios y revisiones — Stage Pilot
 
+## v3.58.0 — 16/12/2026 — Abre sin conexión y billetes en PDF
+- **Stage Pilot abre sin cobertura** (furgoneta, sótanos, aviones). Antes, sin conexión o con poca, se quedaba esperando a la red y podía tardar uno o dos minutos o no abrir:
+  - La app sale de lo guardado en el dispositivo al instante; las versiones nuevas siguen llegando con el aviso «Hay una versión nueva».
+  - Al arrancar ya no se cargan los scripts de Google para entrar (solo al pulsar «Entrar con Google»).
+  - Si no hay conexión o tarda más de 4 s, se usan los datos guardados y el último acceso conocido de ese dispositivo.
+- **Autocompletar con Gmail** pasa a llamarse **Autocompletar viajes y billetes**.
+- Nuevo: **Subir billetes en PDF** (avión, tren, autobús, tarjetas de embarque, hoteles). La app los lee en el dispositivo, sin subirlos a ningún sitio, también sin conexión, y propone el tramo (medio, fecha, origen, destino, horas, número, localizador y pasajeros) o el hotel para la hoja de ruta de ese día.
+- Gmail también detecta origen, destino y pasajeros en los correos de reservas.
+- Prueba nueva `v87`.
+
 ## v3.57.0 — 15/12/2026 — Furgoneta a 100 o a 120 km/h
 - En la calculadora de viajes, el tipo de vehículo ofrece **Furgoneta a 100 km/h** y **Furgoneta a 120 km/h** (sustituyen a «Furgoneta +15 %»). Coche, remolque y bus siguen igual.
 - La furgoneta a 100 solo va más despacio donde se puede ir a más de 100 (autovías y autopistas): de Madrid a Barcelona, 7 h 18 frente a 6 h 18 en coche. A 120 tarda como un coche.

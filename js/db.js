@@ -32,6 +32,7 @@ export const adminEmails = () => ADMINS;
 export const configurado = DEMO || !String(firebaseConfig.apiKey).startsWith('PON_');
 
 let app, auth, db;
+const RES = DEMO ? undefined : A.browserPopupRedirectResolver; // ventanas y redirecciones de Google (solo al entrar)
 if (configurado) {
   app = initializeApp(firebaseConfig);
   // App Check: cada petición a la base de datos lleva una prueba de que viene de la app de verdad (reCAPTCHA invisible)
@@ -39,11 +40,13 @@ if (configurado) {
     try { const AC = await import(fuente('app-check')); AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(CONFIG.APPCHECK_KEY), isTokenAutoRefreshEnabled: true }); }
     catch (e) { console.warn('App Check no disponible', e); }
   }
-  auth = A.getAuth(app);
-  auth.languageCode = 'es';
   // Dispositivo compartido: nada se guarda en el dispositivo (ni la sesión ni la copia de la base de datos)
   const compartido = !DEMO && store.get('dispositivoCompartido', false);
-  if (compartido) A.setPersistence(auth, A.browserSessionPersistence).catch((e) => console.warn(e));
+  // v3.58: sin el «resolvedor» de ventanas de Google al arrancar. getAuth() lo carga siempre en móviles y Safari
+  // (scripts de apis.google.com) y, sin cobertura, la sesión tardaba hasta 1–2 minutos en abrir.
+  // Ahora solo se usa al pulsar «Entrar con Google» o al volver de una redirección (RES en cada llamada).
+  auth = DEMO ? A.getAuth(app) : A.initializeAuth(app, { persistence: compartido ? A.browserSessionPersistence : [A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence] });
+  auth.languageCode = 'es';
   try {
     db = F.initializeFirestore(app, { localCache: compartido ? F.memoryLocalCache() : F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
   } catch (e) {
@@ -230,11 +233,12 @@ const proveedor = () => { const p = new A.GoogleAuthProvider(); p.setCustomParam
 
 export async function entrar() {
   try {
-    await A.signInWithPopup(auth, proveedor());
+    await A.signInWithPopup(auth, proveedor(), RES);
   } catch (e) {
     // iPhone/iPad en modo app o navegadores que bloquean ventanas: redirección
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
-      await A.signInWithRedirect(auth, proveedor());
+      try { sessionStorage.setItem('sp.redireccion', '1'); } catch { /* sin almacenamiento */ }
+      await A.signInWithRedirect(auth, proveedor(), RES);
     } else if (e.code !== 'auth/popup-closed-by-user') throw e;
   }
 }
@@ -293,7 +297,7 @@ export async function darmeDeBaja() {
   if (!DEMO && auth.currentUser) {
     try { await A.deleteUser(auth.currentUser); }
     catch (e) {
-      if (e.code === 'auth/requires-recent-login') { await A.reauthenticateWithPopup(auth.currentUser, proveedor()); await A.deleteUser(auth.currentUser); }
+      if (e.code === 'auth/requires-recent-login') { await A.reauthenticateWithPopup(auth.currentUser, proveedor(), RES); await A.deleteUser(auth.currentUser); }
       else console.warn('baja', e);
     }
   }
@@ -317,12 +321,12 @@ export async function tokenGmail(forzar = false, cuenta = '', enviar = false) {
   if (enviar) p.addScope('https://www.googleapis.com/auth/gmail.send');
   p.setCustomParameters({ login_hint: correoCuenta, prompt: 'consent' });
   let res;
-  if (correoCuenta === state.email) res = await A.reauthenticateWithPopup(auth.currentUser, p);
+  if (correoCuenta === state.email) res = await A.reauthenticateWithPopup(auth.currentUser, p, RES);
   else {
     appGmail ||= initializeApp(firebaseConfig, 'gmail-oficina');
     const authG = A.getAuth(appGmail);
     await A.setPersistence(authG, A.inMemoryPersistence).catch(() => {});
-    res = await A.signInWithPopup(authG, p);
+    res = await A.signInWithPopup(authG, p, RES);
     const real = res.user?.email?.toLowerCase();
     A.signOut(authG).catch(() => {});
     if (real !== correoCuenta) throw new Error(`Has elegido ${real}, no ${correoCuenta}. Vuelve a intentarlo con la cuenta correcta.`);
@@ -346,9 +350,25 @@ function limpiarSubs() { unsubs.forEach((u) => u()); unsubs = []; subsDin.forEac
 function sub(clave, fn) { if (!subsDin.has(clave)) subsDin.set(clave, fn()); }
 function unsub(clave) { subsDin.get(clave)?.(); subsDin.delete(clave); }
 
+// Lectura del arranque: con cobertura va a la red, pero si no hay conexión o tarda más de 4 s se usa lo guardado en
+// el dispositivo (antes la app esperaba a la red y, sin cobertura, tardaba mucho o no llegaba a abrirse)
+async function leerRapido(red, cache, alUsarCache) {
+  if (DEMO) return red();
+  const usarCache = () => { alUsarCache(); return cache(); };
+  if (navigator.onLine === false) return usarCache();
+  const TIEMPO = {};
+  const r = await Promise.race([red().then((x) => ({ x }), (e) => ({ e })), new Promise((ok) => setTimeout(() => ok(TIEMPO), 4000))]);
+  if (r === TIEMPO) return usarCache();
+  if (r.e && r.e.code !== 'permission-denied') { try { return await usarCache(); } catch { throw r.e; } }
+  if (r.e) throw r.e;
+  return r.x;
+}
+
 export function iniciar(onAuth) {
   if (!configurado) { onAuth('sin-config'); return; }
-  A.getRedirectResult(auth).catch((e) => console.warn(e));
+  // Vuelta de «Entrar con Google» por redirección (iPhone/iPad en modo app): solo entonces se carga lo de Google
+  let redir = false; try { redir = !!sessionStorage.getItem('sp.redireccion'); } catch { /* */ }
+  if (redir) A.getRedirectResult(auth, RES).catch((e) => console.warn(e)).finally(() => { try { sessionStorage.removeItem('sp.redireccion'); } catch { /* */ } });
   A.onAuthStateChanged(auth, async (user) => {
     limpiarSubs();
     Object.keys(eventosPor).forEach((k) => delete eventosPor[k]); Object.keys(dirOfPor).forEach((k) => delete dirOfPor[k]);
@@ -365,18 +385,31 @@ export function iniciar(onAuth) {
         catch (e) { console.warn(e); onAuth('invitacion-invalida'); borrarInvitacion(); return; }
         borrarInvitacion();
       }
-      // 2) Índices de acceso
+      // 2) Índices de acceso (sin cobertura salen de lo guardado en el dispositivo, sin esperar a la red)
+      const qSt = F.query(F.collection(db, 'staffIdx'), F.where('email', '==', state.email));
+      const rUs = F.doc(db, 'usuarios', state.email);
+      const qBa = F.query(F.collection(db, 'bandasIdx'), F.where('email', '==', state.email));
+      let sinRed = false;
+      const rapido = (red, cache) => leerRapido(red, cache, () => { sinRed = true; });
       const [si, ui, bi] = await Promise.all([
-        F.getDocs(F.query(F.collection(db, 'staffIdx'), F.where('email', '==', state.email))).catch((e) => { console.warn(e); return { docs: [] }; }),
-        F.getDoc(F.doc(db, 'usuarios', state.email)).catch(() => null),
-        F.getDocs(F.query(F.collection(db, 'bandasIdx'), F.where('email', '==', state.email))).catch(() => ({ docs: [] }))
+        rapido(() => F.getDocs(qSt), () => F.getDocsFromCache(qSt)).catch((e) => { console.warn(e); return { docs: [] }; }),
+        rapido(() => F.getDoc(rUs), () => F.getDocFromCache(rUs)).catch(() => null),
+        rapido(() => F.getDocs(qBa), () => F.getDocsFromCache(qBa)).catch(() => ({ docs: [] }))
       ]);
       si.docs.forEach((d) => { const x = d.data(); if (x.oficina) { state.staffDe.push(x.oficina); state.rolIdx[x.oficina] = x.rol; } });
       state.bandasLector = ui?.exists() ? (ui.data().bandas || []) : [];
       state.apariencia = ui?.exists() ? (ui.data().apariencia || null) : null;
       // Bandas a las que le ha invitado la oficina por correo (ya tiene su rol puesto)
       bi.docs.forEach((d) => { const x = d.data(), k = `${x.oficina}/${x.grupo}`; if (x.oficina && x.grupo && !state.bandasLector.includes(k)) state.bandasLector.push(k); });
-      if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', await miSolicitud());
+      // Sin cobertura y sin nada en la caché: se usa el último acceso conocido de este dispositivo
+      const clAcceso = 'accesoGuardado:' + state.email;
+      if (sinRed && !state.staffDe.length && !state.bandasLector.length) {
+        const g = store.get(clAcceso, null);
+        if (g) { state.staffDe = [...(g.staffDe || [])]; state.rolIdx = { ...(g.rolIdx || {}) }; state.bandasLector = [...(g.bandasLector || [])]; }
+      } else if (!sinRed && !DEMO && !store.get('dispositivoCompartido', false)) {
+        store.set(clAcceso, { staffDe: [...state.staffDe], rolIdx: { ...state.rolIdx }, bandasLector: [...state.bandasLector] });
+      }
+      if (!state.esSuper && !state.staffDe.length && !state.bandasLector.length) return onAuth('sin-acceso', sinRed ? null : await miSolicitud());
       // 3) Oficina activa
       const guardada = store.get('vista', '');
       state.vista = unida ? '__lector' : guardada;

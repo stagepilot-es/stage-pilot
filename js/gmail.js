@@ -115,6 +115,18 @@ export function analizar({ asunto = '', texto = '' }) {
   const vuelos = todos(t, new RegExp(`\\b((?:${AEROLINEAS})\\s?\\d{2,4})\\b`, 'g')).map((v) => v.replace(/\s/, ''));
   const trenes = todos(t, /(?:tren|train|ave|alvia|iryo|ouigo|avlo)\s*(?:n[ºo°]\.?\s*)?(\d{4,5})\b/gi);
   const aeropuertos = todos(t, /\(([A-Z]{3})\)/g);
+  // Billetes y tarjetas de embarque (v3.58): «MAD → BCN», «Origen: … Destino: …», pasajeros
+  if (aeropuertos.length < 2 && tipo === 'avion') {
+    const par = t.match(/\b([A-Z]{3})\s*(?:-|–|—|→|>|\/)\s*([A-Z]{3})\b/);
+    if (par && ![par[1], par[2]].some((x) => /^(PDF|EUR|IVA|USD|TAX|VAT)$/.test(x))) aeropuertos.push(...[par[1], par[2]].filter((x) => !aeropuertos.includes(x)));
+  }
+  const etiqueta = (re) => primero(t, new RegExp(`${re}\\s*[:\\-]?[ \\t]*([^\\n]+?)(?=\\s+(?:estaci[oó]n de )?(?:destino|origen)\\b|\\s{2,}|\\n|$)`, 'i'))
+    || primero(t, new RegExp(`${re}\\s*:?[ \\t]*\\n([^\\n]{3,60})`, 'i'));
+  const origen = etiqueta('\\b(?:estaci[oó]n de origen|aeropuerto de origen|origen|departure (?:station|airport))');
+  const destino = etiqueta('\\b(?:estaci[oó]n de destino|aeropuerto de destino|destino|arrival (?:station|airport)|destination)');
+  const pasajeros = todos(t, /\b(?:nombre del pasajero|pasajeros?|viajeros?|passenger(?: name)?|titular)\s*[:\-]?[ \t]*\n?[ \t]*([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ'\/ .-]{3,50})/gi)
+    .map((x) => x.replace(/\s+(?:asiento|seat|coche|clase|tarifa|fecha|vuelo|flight|localizador)\b.*$/i, '').trim())
+    .filter((x) => x.length > 3 && !/^(datos|informaci|details|nombre|name|y\s)/i.test(x)).slice(0, 6);
   const hotel = primero(t, /\b((?:Hotel|Hostal|Hostel|Apartamentos?|Apartahotel|Pensi[oó]n|NH|Ibis|Meli[aá]|AC Hotel)\s[^\n,;|]{2,45})/);
   const checkin = primero(t, /check[- ]?in[^\n\d]{0,25}([^\n]{4,40})/i);
   const checkout = primero(t, /check[- ]?out[^\n\d]{0,25}([^\n]{4,40})/i);
@@ -123,7 +135,7 @@ export function analizar({ asunto = '', texto = '' }) {
   const emails = todos(t, /\b([\w.+-]+@[\w-]+\.[\w.-]+)\b/g).filter((e) => !/no-?reply|noreply|notifica/i.test(e)).slice(0, 5);
 
   return {
-    tipo, localizador, vuelos, trenes, aeropuertos, hotel, checkin, checkout,
+    tipo, localizador, vuelos, trenes, aeropuertos, origen: origen.slice(0, 80), destino: destino.slice(0, 80), pasajeros, hotel, checkin, checkout,
     direcciones, telefonos, emails, fechas: extraerFechas(t).slice(0, 6), horas: extraerHoras(t).slice(0, 8)
   };
 }

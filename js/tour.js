@@ -41,7 +41,7 @@ function capitulos() {
   p('/eventos', null, 'Sin cobertura también funciona', 'Lo que ya has abierto se queda guardado en el dispositivo. Si guardas algo sin señal, se envía solo cuando vuelve la conexión. Cuando hay una versión nueva de la app, sale el aviso «Hay una versión nueva»: tócalo para actualizar.');
   p('/eventos', '#cab-ayuda', 'La ayuda, siempre a mano', 'Pulsa «?» cuando quieras para repetir esta guía o elegir un capítulo concreto. El botón del bocadillo, a su lado, abre «Pregunta»: un chat donde escribes, por ejemplo, «¿a qué hora es el concierto mañana?» y te contesta con el dato y un enlace a la hoja.');
   p('/mas', '.menu-lista', 'Más opciones', oficina
-    ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, Gmail, los ajustes, esta guía y el cierre de sesión.'
+    ? 'Aquí están la oficina y su equipo, vehículos y material, el resumen económico, autocompletar viajes y billetes, los ajustes, esta guía y el cierre de sesión.'
     : 'Aquí están los ajustes, esta guía y el cierre de sesión.');
 
   // 2. Hojas de ruta
@@ -73,7 +73,7 @@ function capitulos() {
     p('/evento/nuevo', '#b-plantilla', 'Horario con plantilla', 'Rellena el horario típico de un concierto (carga, prueba, cena, puertas, show, curfew) y ajusta las horas. Con la hora de fin se calcula la duración.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="show.duracion"])', 'Show y setlist', 'Duración del set, intro, bases o click, y el setlist (una canción por línea). En la ficha y en el PDF sale numerado.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="cartelNotas"])', 'Cartel, técnicos y backline', 'Una fila por banda del cartel: citación, prueba, concierto, quién lleva cada mesa (banda o local), backline compartido y tarimas.');
-    p('/evento/nuevo', '#f-ev fieldset:has([data-lista="viajes"])', 'Viajes', 'Cada tramo: furgoneta, avión, tren, bus… con horas, número de vuelo, localizador, pasajeros y kilómetros. Se pueden añadir desde «Viajes» o desde Gmail.');
+    p('/evento/nuevo', '#f-ev fieldset:has([data-lista="viajes"])', 'Viajes', 'Cada tramo: furgoneta, avión, tren, bus… con horas, número de vuelo, localizador, pasajeros y kilómetros. Se pueden añadir desde «Viajes» o con «Autocompletar viajes y billetes» (billetes en PDF o Gmail).');
     p('/evento/nuevo', '[data-dir="hotel"]', 'Hotel y habitaciones', 'Elige el hotel del directorio y apunta localizador, check-in, check-out, desayuno, parking y trayecto al recinto. «Copiar rooming de la banda» rellena las habitaciones con el rooming fijo de la banda.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="entradas.anticipada"])', 'Entradas y acreditaciones', 'Precios, puntos de venta, reporte de venta e instrucciones de invitaciones y acreditaciones. Lo ve la banda.');
     p('/evento/nuevo', '#f-ev fieldset:has([name="hosp.camerino"])', 'Hospitality', 'Camerino, cena, bebida, duchas y toallas, y dietas si no hay cena.');
@@ -178,7 +178,8 @@ function capitulos() {
 
   // 8. Gmail
   if (puedeEditarAlgo()) {
-    p = cap('gmail', 'Gmail', 'Rellenar hojas de ruta con tus correos de reservas');
+    p = cap('gmail', 'Autocompletar viajes y billetes', 'Rellenar hojas de ruta con billetes en PDF y correos de reservas');
+    p('/gmail', '#b-pdf', 'Billetes en PDF', 'Sube billetes de avión, tren o autobús o reservas de hotel en PDF: la app los lee en tu dispositivo y te propone el tramo o el hotel.');
     p('/gmail', '#g-q', 'Busca en tu correo', 'Conecta tu Gmail (solo lectura) y busca confirmaciones de vuelos, trenes, hoteles o contrataciones.');
     p('/gmail', '#g-res', 'Rellena la hoja', 'Abre un correo: la app detecta localizadores, horarios, hoteles y direcciones. Elige qué se copia a la hoja de ruta. Tus correos nunca se guardan.');
   }

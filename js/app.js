@@ -279,7 +279,7 @@ function vistaMas(_, __, main) {
     veRecursos() && ['material', '/material', 'Material', 'Inventario de la oficina y de cada banda; lista de carga por fecha'],
     veRecursos() && bandasMerch().length && ['material', '/merch', 'Merchandising', 'Productos, stock por talla, ventas en cada concierto y pedidos al proveedor'],
     esStaff() && veFinanzas() && ['calendario', '/finanzas', 'Resumen económico', 'Liquidaciones y resultados por banda y periodo'],
-    puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar con Gmail', 'Lee reservas de vuelos, trenes y hoteles'],
+    puedeEditarAlgo() && ['gmail', '/gmail', 'Autocompletar viajes y billetes', 'Billetes en PDF y reservas de Gmail: vuelos, trenes y hoteles'],
     ['ajustes', '/ajustes', 'Ajustes', 'Seguridad y biometría, tema, combustible, instalación'],
     ['documento', '/sugerencias', 'Comentarios y sugerencias', state.esSuper ? 'Lo que os escriben los usuarios, y escribir uno' : '¿Algo no funciona o se te ocurre una mejora? Cuéntanoslo'],
     ['ayuda', '#tour', 'Guía paso a paso', 'Un recorrido por la app adaptado a tu rol']

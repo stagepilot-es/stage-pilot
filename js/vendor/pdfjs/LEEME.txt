@@ -1,0 +1,2 @@
+pdf.js 4.10.38 (Mozilla, Apache 2.0), build «legacy» para navegadores antiguos (iPhone/iPad).
+Solo se usa para leer el texto de billetes en PDF (js/billetes.js). Se carga al usarlo; no hace falta conexión.

@@ -465,7 +465,7 @@ export async function editar(id, params = {}, main = $('#vista')) {
           <label class="campo inline"><select id="sel-party" aria-label="Añadir persona de la banda"><option value="">+ Añadir de la banda…</option></select></label></div>
         ${listaEd('party', ev.party || [], '+ Añadir otra persona')}</fieldset>
       <fieldset><legend>Viajes</legend>${listaEd('viajes', ev.viajes || [], '+ Añadir tramo')}
-        <p class="muted">Consejo: calcula kilómetros y tiempos en «Viajes» y añade el tramo desde allí, o importa vuelos y trenes desde Gmail.</p></fieldset>
+        <p class="muted">Consejo: calcula kilómetros y tiempos en «Viajes» y añade el tramo desde allí, o importa vuelos y trenes con «Autocompletar viajes y billetes» (billetes en PDF o Gmail).</p></fieldset>
 
       <fieldset><legend>Hotel</legend><div class="campos">
         ${campo('Hotel', 'hotel.nombre', ho.nombre, { lugar: 'sitio', rellena: { direccion: 'hotel.direccion' } })}${campo('Dirección', 'hotel.direccion', ho.direccion, { full: true , lugar: 'direccion' })}
